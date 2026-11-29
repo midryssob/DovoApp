@@ -1,22 +1,3 @@
-function smazatVsechnyZapisyAZadosti() {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-  try {
-    const props = PropertiesService.getScriptProperties();
-    const all = props.getProperties();
-    let n = 0;
-    Object.keys(all).forEach(k => {
-      if (/^(zap_|req_)/.test(k)) { props.deleteProperty(k); n++; }
-    });
-    const cache = CacheService.getScriptCache();
-    cache.removeAll(['dt_n', 'dt_i']);
-    Logger.log('Smazáno záznamů a žádostí: ' + n);
-    return n;
-  } finally {
-    lock.releaseLock();
-  }
-}
-
 /**
  * Jednorázové nastavení dema. Spusťte v editoru funkci setup() a potvrďte oprávnění.
  * Nic nevytváří ani nezapisuje do tabulek: jen nastaví vlastnosti skriptu a ověří čtení ze SPRÁVCE.
@@ -45,6 +26,25 @@ function setup() {
   if (bezObsazeni.length) Logger.log('Bez záznamu v OSOBY: ' + bezObsazeni.map(function (p) { return p.name; }).join(', '));
   Logger.log('Rok ' + d.settings.year + ', stanice: ' + d.settings.stations.join(', ') + ', kódů: ' + d.codes.length + ', svátků: ' + d.holidays.length);
   Logger.log('Správci aplikace: ' + spravci.join(', '));
+}
+
+function smazatVsechnyZapisyAZadosti() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const all = props.getProperties();
+    let n = 0;
+    Object.keys(all).forEach(k => {
+      if (/^(zap_|req_)/.test(k)) { props.deleteProperty(k); n++; }
+    });
+    const cache = CacheService.getScriptCache();
+    cache.removeAll(['dt_n', 'dt_i']);
+    Logger.log('Smazáno záznamů a žádostí: ' + n);
+    return n;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /** Přidá správce aplikace (e-mail). Spusťte po úpravě e-mailu v kódu níže. */

@@ -1,6 +1,7 @@
 # Konfigurace s ID tabulek a jmény osob – nikdy do repozitáře
 api/Config.gs
-**/Config.gs
+api/Config.*.gs
+!api/Config.example.gs
 .clasprc.json
 .env*
 

@@ -1,5 +1,12 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-29 – fáze 2a (API a vývojový server)
+- `doPost` jako JSON API pro rozhraní na GitHub Pages: tělo `text/plain` s JSON `{action, token, args}`, token jen v těle; jednotné odpovědi `{ok, data}` / `{ok:false, error, code}` (`BAD_JSON`, `NO_ACTION`, `TOO_LARGE`, `AUTH`, `ERROR`); limit těla 100 000 znaků.
+- Akce `ping` bez přihlášení: název, verze (`DOVOAPP_VERZE`), prostředí, čas.
+- Rozlišení prostředí `DOVOAPP_PROSTREDI` (VÝVOJ / PROVOZ) v `Config.gs`; ve vývoji aplikace zobrazuje upozornění, že data jsou z kopií „VÝVOJ …“.
+- `setup()` přesunuto na začátek `Setup.gs`, aby po autorizaci v editoru neběžela jako výchozí funkce mazání zápisů.
+- Vývojový server: projekt Apps Script „DovoApp API – VÝVOJ“ (účet stanice) nad „VÝVOJ SPRÁVCE CENTRÁLNÍ“.
+
 ## 2026-11-29 – fáze 1 (repozitář)
 - Založena struktura repozitáře (`api/`, `web/`, `docs/`), README s rozlišením DovoApp / DovoTab, pravidla v `CLAUDE.md`.
 - Převzat kód B1 z projektu Apps Script „DovoTab demo“ (stav 29. 11. 2026) do `api/`: Code, Auth, Data, Setup, Logic, Api, Index, Styles, App, appsscript.json.

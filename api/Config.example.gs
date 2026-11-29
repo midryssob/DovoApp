@@ -6,6 +6,9 @@
  * do něj tento vzor s vyplněnými hodnotami.
  */
 
+/** Prostředí serveru DovoApp: 'VÝVOJ' (kopie DovoTab „VÝVOJ …“) nebo 'PROVOZ' (živé DovoTab). */
+var DOVOAPP_PROSTREDI = 'VÝVOJ';
+
 /** ID sešitu „SPRÁVCE CENTRÁLNÍ“ (DovoTab). Vývoj = kopie „VÝVOJ SPRÁVCE CENTRÁLNÍ“. */
 var SPRAVCE_ID_DEFAULT = 'DOPLNTE_ID_SESITU_SPRAVCE';
 

@@ -19,9 +19,10 @@ var CACHE_TTL = 300; // mezipaměť dat ze SPRÁVCE: 5 minut
  * EMAILY_NAVIC ve tvaru  Příjmení:email, Příjmení:email  (nastavuje funkce nastavitEmailyNavic v Setup.gs). */
 function prijmeni_(name) { return String(name || '').split(/[\s,]+/)[0]; }
 var DEMO_NOTICE = 'Demo: lidé a obsazení ze SPRÁVCE, zápisy jsou jen zkušební a do tabulek se neukládají.';
+var VYVOJ_NOTICE = 'VÝVOJ: data z vývojových kopií tabulek DovoTab („VÝVOJ …“), ne z provozu.';
 
 var Server = {
-  notice: DEMO_NOTICE,
+  get notice() { return (typeof DOVOAPP_PROSTREDI !== 'undefined' && DOVOAPP_PROSTREDI === 'VÝVOJ') ? VYVOJ_NOTICE : DEMO_NOTICE; },
   auth: {
     requestCode: function (e) { return Auth.requestCode(e); },
     verifyCode: function (e, c) { return Auth.verifyCode(e, c); },
