@@ -1,5 +1,9 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-29 – web zveřejněn na GitHub Pages
+- Zapnuty GitHub Pages (zdroj GitHub Actions), první nasazení proběhlo: `https://midryssob.github.io/DovoApp/`.
+- Ověřeno na nasazeném webu: přihlašovací obrazovka, spojení s vývojovým API přes CSP (`ping` OK, neplatný token → `AUTH`), service worker aktivní, konzole bez chyb.
+
 ## 2026-11-29 – fáze 2b dokončena (test zápisu prošel)
 - Test `testZapisuDoTabulek` ve vývojovém projektu: 13/13 kontrol OK (zápis kódu do ZÁPISU, ochrana obsazené buňky, hodiny do FPD, doplnění do jiné směny, načtení zpět a storno všech tří); načtení 9 směn 1 492 záznamů za 3,8 s.
 - Oprava limitu Sheets API (60 čtení za minutu na uživatele): mezipaměť zápisů je nově po jednotlivých souborech směn, zápis a storno smažou jen soubor, do kterého se zapisovalo (dřív se po každé operaci četlo všech 9 souborů). Při vyčerpání limitu se soubor načte přes SpreadsheetApp.
