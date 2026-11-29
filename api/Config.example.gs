@@ -22,3 +22,9 @@ var ROLE_PODLE_PRIJMENI = {
   'Prijmeni2': { role: 'Velitel čety' },
   'Prijmeni3': { role: 'Velitel stanice', station: 'Chrudim' }
 };
+
+/** ID auditní tabulky „DovoApp – auditní záznam“ (kdo, kdy, co zapsal / stornoval). */
+var AUDIT_ID = 'DOPLNTE_ID_AUDITNI_TABULKY';
+
+/** Zápis do tabulek DovoTab v PROVOZU (ve VÝVOJI je zapnutý vždy). Zapnout až po schválení. */
+var ZAPIS_DO_TABULEK = false;

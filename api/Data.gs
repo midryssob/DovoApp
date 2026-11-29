@@ -1,11 +1,11 @@
 /**
- * Datová vrstva dema: ČTE živý sešit SPRÁVCE CENTRÁLNÍ, NIKDY do něj nezapisuje.
- *  - lidé a e-maily: list APLIKACE (jen Aktivní = ANO; víc e-mailů oddělených čárkou)
+ * Datová vrstva DovoApp.
+ *  - lidé a e-maily: list APLIKACE ve SPRÁVCI (jen Aktivní = ANO; víc e-mailů oddělených čárkou)
  *  - hodnost, funkční obsazení, počáteční stavy: list OSOBY (spojeno podle jména)
  *  - pravidla: NASTAVENÍ, KÓDY, SVÁTKY
- * Čte se přes Google Sheets API (služba „Sheets“) s oprávněním jen pro čtení (spreadsheets.readonly),
- * takže zápis do tabulek není technicky možný. Zkušební zápisy z aplikace se ukládají
- * jen do vlastností skriptu (Script Properties) a smaže je funkce smazatZkusebniZapisy().
+ *  - zápisy: ve VÝVOJI (nebo při ZAPIS_DO_TABULEK = true) přímo listy ZÁPIS a FPD v souborech směn (Tab.gs);
+ *    jinak jen zkušební zápisy ve vlastnostech skriptu (zap_*), do tabulek se nic nezapisuje.
+ *  - žádosti a výměny: vlastnosti skriptu (req_*); do tabulek se propíše až schválený výsledek.
  */
 var TZ = 'Europe/Prague';
 /* SPRAVCE_ID_DEFAULT je v Config.gs (mimo repozitář, vzor Config.example.gs). */
@@ -19,7 +19,7 @@ var CACHE_TTL = 300; // mezipaměť dat ze SPRÁVCE: 5 minut
  * EMAILY_NAVIC ve tvaru  Příjmení:email, Příjmení:email  (nastavuje funkce nastavitEmailyNavic v Setup.gs). */
 function prijmeni_(name) { return String(name || '').split(/[\s,]+/)[0]; }
 var DEMO_NOTICE = 'Demo: lidé a obsazení ze SPRÁVCE, zápisy jsou jen zkušební a do tabulek se neukládají.';
-var VYVOJ_NOTICE = 'VÝVOJ: data z vývojových kopií tabulek DovoTab („VÝVOJ …“), ne z provozu.';
+var VYVOJ_NOTICE = 'VÝVOJ: data i zápisy jdou do vývojových kopií tabulek DovoTab („VÝVOJ …“), ne do provozu.';
 
 var Server = {
   get notice() { return (typeof DOVOAPP_PROSTREDI !== 'undefined' && DOVOAPP_PROSTREDI === 'VÝVOJ') ? VYVOJ_NOTICE : DEMO_NOTICE; },
@@ -35,7 +35,7 @@ var Server = {
   requests: function () { var all = PropertiesService.getScriptProperties().getProperties(); return Object.keys(all).filter(function (k) { return k.indexOf('req_') === 0; }).map(function (k) { try { return JSON.parse(all[k]); } catch (e) { return null; } }).filter(Boolean); },
   load: function () {
     var base = cacheGet_() || (function () { var d = readSpravce_(); cachePut_(d); return d; })();
-    base.records = testRecords_();
+    base.records = tabZapisZapnut_() ? tabZaznamy_() : testRecords_();
     return base;
   },
   today: function (model) {
@@ -49,10 +49,24 @@ var Server = {
     var lock = LockService.getScriptLock();
     lock.waitLock(15000);
     try {
+      var tab = tabZapisZapnut_();
+      if (tab) tabSmazCache_(); // pod zámkem vždy čerstvá data ze směn
       var data = Server.load();
       var res = fn(data);
       var props = PropertiesService.getScriptProperties();
       var ts = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss");
+      if (tab && res.add) {
+        var saved = tabZapis_(res.add, new Logic.Model(data));
+        SpreadsheetApp.flush(); tabSmazCache_();
+        saved.at = ts; saved.status = '';
+        return saved;
+      }
+      if (tab && res.storno) {
+        var rec = data.records.filter(function (x) { return x.id === res.storno; })[0];
+        tabStorno_(rec, res.by);
+        SpreadsheetApp.flush(); tabSmazCache_();
+        return { id: res.storno };
+      }
       if (res.add) {
         var r = res.add;
         r.id = 'Z' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
@@ -83,7 +97,7 @@ function spravceName_() {
   return Sheets.Spreadsheets.get(spravceId_(), { fields: 'properties/title' }).properties.title;
 }
 
-/** Načte celé listy přes Google Sheets API (služba „Sheets“, oprávnění jen pro čtení). */
+/** Načte celé listy SPRÁVCE přes Google Sheets API (služba „Sheets“). */
 function sheetValues_(names) {
   var res = Sheets.Spreadsheets.Values.batchGet(spravceId_(), {
     ranges: names.map(function (n) { return "'" + n + "'"; }),
