@@ -1,0 +1,268 @@
+/* Generováno z src/Logic.js – upravujte zdroj, ne tento soubor. */
+/* DovoTab – výpočetní logika (sdílená pro Apps Script i náhled v prohlížeči).
+ * Pravidla: turnus A/B/C, fond pracovní doby (FPD), dovolená, VZS/VVS (FIFO, propadnutí),
+ * kontroly zápisu, minima směn. Data jsou čistý JSON: {settings, codes, holidays, persons, records}. */
+var Logic = (function () {
+  var DAY = 86400000;
+  var ORDER = ['A', 'B', 'C'];
+  var WD = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
+  var EXTRA_TYPE = 'Mimořádná přítomnost';
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function parse(s) { var p = String(s).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+  function fmt(t) { var d = new Date(t); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+  function addDays(s, n) { return fmt(parse(s) + n * DAY); }
+  function addMonths(s, n) {
+    var p = String(s).split('-'); var y = +p[0], m = +p[1] - 1 + n, d = +p[2];
+    y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+    var last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return y + '-' + pad(m + 1) + '-' + pad(Math.min(d, last));
+  }
+  function diffDays(a, b) { return Math.round((parse(b) - parse(a)) / DAY); }
+  function weekday(s) { return (new Date(parse(s)).getUTCDay() + 6) % 7; } // 0 = pondělí
+  function czDate(s) { var p = String(s).split('-'); return (+p[2]) + '. ' + (+p[1]) + '.'; }
+  function czDay(s) { return WD[weekday(s)] + ' ' + czDate(s); }
+  function lastSunday(y, m0) { var t = Date.UTC(y, m0 + 1, 0); return fmt(t - new Date(t).getUTCDay() * DAY); }
+  function round(h) { return Math.round(h * 2) / 2; }
+
+  function Model(data) {
+    this.d = data; this.s = data.settings;
+    this.codes = {}; this.hol = {}; this.persons = {};
+    this.byPD = {}; this.byP = {}; this.cache = {}; this.korCache = {};
+    var self = this;
+    data.codes.forEach(function (c) { self.codes[c.code] = c; });
+    data.holidays.forEach(function (h) { self.hol[h.date] = h.name; });
+    data.persons.forEach(function (p) { self.persons[p.id] = p; });
+    data.records.forEach(function (r) { if (r.status !== 'storno') self._idx(r); });
+  }
+  var M = Model.prototype;
+  M._idx = function (r) {
+    var k = r.pid + '|' + r.date;
+    (this.byPD[k] = this.byPD[k] || []).push(r);
+    (this.byP[r.pid] = this.byP[r.pid] || []).push(r);
+  };
+  M.add = function (r) { this.d.records.push(r); this._idx(r); this.cache = {}; };
+  M.yearStart = function () { return this.s.year + '-01-01'; };
+  M.yearEnd = function () { return this.s.year + '-12-31'; };
+  M.shiftOn = function (date) {
+    var i = ORDER.indexOf(this.s.anchorShift), diff = diffDays(this.s.anchorDate, date);
+    return ORDER[((i + diff) % 3 + 3) % 3];
+  };
+  M.isHol = function (date) { return !!this.hol[date]; };
+  // Změna času: sobotní služba před přechodem – jaro −1 h, podzim +1 h
+  M.hourAdj = function (date) {
+    var y = +date.slice(0, 4);
+    if (date === addDays(lastSunday(y, 2), -1)) return -1;
+    if (date === addDays(lastSunday(y, 9), -1)) return 1;
+    return 0;
+  };
+  // VZS za službu dne D: D i D+1 svátek = 16 h, jen D = 15 h, jen D+1 = 1 h
+  M.vzsCredit = function (date) {
+    var a = this.isHol(date), b = this.isHol(addDays(date, 1));
+    return a && b ? 16 : a ? 15 : b ? 1 : 0;
+  };
+  M.recs = function (pid, date) { return this.byPD[pid + '|' + date] || []; };
+  M.isExtra = function (r) { var c = this.codes[r.code]; return !!c && c.type === EXTRA_TYPE && +r.hours > 0; };
+  M.shiftCode = function (pid, date) {
+    var self = this;
+    return this.recs(pid, date).filter(function (r) { return !self.isExtra(r) && r.code !== 'DOPL'; })[0] || null;
+  };
+  M.dopl = function (pid, date) { return this.recs(pid, date).filter(function (r) { return r.code === 'DOPL'; })[0] || null; };
+  M.isServiceDay = function (p, date) { return ORDER.indexOf(p.shift) >= 0 && this.shiftOn(date) === p.shift; };
+  M.serves = function (p, date) {
+    if (this.dopl(p.id, date)) return true;
+    return this.isServiceDay(p, date) && !this.shiftCode(p.id, date);
+  };
+  // Korekce čtvrtletí = směnový fond − denní fond (po–pá × hodiny denního úvazku)
+  M.korekce = function (shift, q) {
+    var key = shift + q;
+    if (key in this.korCache) return this.korCache[key];
+    var qs = this.s.year + '-' + pad(q * 3 + 1) + '-01', qe = addDays(addMonths(qs, 3), -1), sh = 0, wd = 0;
+    for (var d = qs; d <= qe; d = addDays(d, 1)) {
+      if (this.shiftOn(d) === shift) sh += this.s.shiftHours + this.hourAdj(d);
+      if (weekday(d) < 5) wd++;
+    }
+    return (this.korCache[key] = round(sh - wd * this.s.dayHours));
+  };
+
+  /* Bilance osoby k datu upTo: FPD, dovolená, VZS po položkách (FIFO, propadnutí datum + 3 měsíce). */
+  M.ledger = function (p, upTo) {
+    var ck = p.id + '|' + upTo;
+    if (this.cache[ck]) return this.cache[ck];
+    var y = this.s.year, start = this.yearStart(), end = this.yearEnd();
+    var fpd = +p.fpd0 || 0, lots = [], expired = 0, dovUsed = 0, hist = [], self = this;
+    var stop = upTo < end ? upTo : end;
+    if (ORDER.indexOf(p.shift) >= 0) {
+      for (var q = 0; q < 4; q++) {
+        var qs = y + '-' + pad(q * 3 + 1) + '-01';
+        if (qs <= stop) {
+          var k = this.korekce(p.shift, q);
+          if (k) { fpd += k; hist.push({ date: qs, text: 'Korekce ' + (q + 1) + '. čtvrtletí', fpd: k }); }
+        }
+      }
+    }
+    for (var d = start; d <= stop; d = addDays(d, 1)) {
+      lots = lots.filter(function (l) {
+        if (l.expires <= d) { expired += l.left; hist.push({ date: l.expires, text: 'Propadlo VZS ze služby ' + czDate(l.date), vzs: -l.left }); return false; }
+        return true;
+      });
+      if (this.serves(p, d)) {
+        var c = this.vzsCredit(d);
+        if (c) {
+          lots.push({ date: d, hours: c, left: c, expires: addMonths(d, 3) });
+          hist.push({ date: d, text: 'Služba ' + (this.isHol(d) ? 've svátek' : 'před svátkem'), vzs: c });
+        }
+      }
+      this.recs(p.id, d).forEach(function (r) {
+        var code = self.codes[r.code];
+        if (!code) return;
+        if (self.isExtra(r)) { fpd += +r.hours; hist.push({ date: d, text: code.desc + ' (mimo směnu)', fpd: +r.hours }); return; }
+        if (code.dov) { dovUsed++; hist.push({ date: d, text: code.desc, dov: -1 }); }
+        if (code.fpd) { fpd += code.fpd; hist.push({ date: d, text: code.desc, fpd: code.fpd }); }
+        if (r.code === 'VZS' || r.code === 'VVS') {
+          var need = self.s.shiftHours;
+          lots.forEach(function (l) { var t = Math.min(l.left, need); l.left -= t; need -= t; });
+          lots = lots.filter(function (l) { return l.left > 0; });
+          if (need) fpd -= need;
+          hist.push({ date: d, text: code.desc, vzs: -(self.s.shiftHours - need), fpd: need ? -need : 0 });
+        }
+      });
+    }
+    var vzs = lots.reduce(function (a, l) { return a + l.left; }, 0);
+    var total = this.s.leave - (+p.dov0 || 0);
+    var res = {
+      fpd: round(fpd), vzs: vzs, expired: expired, lots: lots.map(function (l) { return { date: l.date, left: l.left, expires: l.expires }; }),
+      dovUsed: dovUsed, dovTotal: total, dovLeft: total - dovUsed, hist: hist
+    };
+    this.cache[ck] = res;
+    return res;
+  };
+
+  /* Stav směny na stanici v den D (slouží směna, která je ten den na řadě). */
+  /* Počty funkcí ve službě – stejně jako tabulky (OSOBY S/T, řádek Strojníci v ZÁPISU):
+   * každá osoba se do počtu osob počítá jednou; lezec (i instruktor lezení) se počítá do lezců zvlášť;
+   * velí = velitel, nebo zástupce velitele bez funkce strojníka; zástupce velitele, který je zároveň strojník,
+   * se počítá jen jako velitel, když bez něj chybí velitelé do minima – strojníků pak ubude
+   * MIN(počet takových zástupců; minimum velitelů − počet těch, kdo velí). */
+  function countCrew(pres, m) {
+    var has = function (f) { return pres.filter(f).length; };
+    var veli = has(function (p) { return p.vel || (p.zv && !p.str && !p.zs); });
+    var zvs = has(function (p) { return !p.vel && p.zv && (p.str || p.zs); });
+    var str = has(function (p) { return p.str || p.zs; });
+    return {
+      osob: pres.length,
+      vel: has(function (p) { return p.vel || p.zv; }),
+      str: str - Math.min(zvs, Math.max(0, ((m && m.vel) || 0) - veli)),
+      lez: has(function (p) { return p.lez; })
+    };
+  }
+
+  /* První volný kód dovolené D n ve směně a dni (D 1, po jeho zápisu D 2 …); '' = všechny obsazené. */
+  M.nextSlot = function (p, date) {
+    for (var k = 1; this.codes['D ' + k]; k++) if (!this.slotTaken(p, date, 'D ' + k)) return 'D ' + k;
+    return '';
+  };
+  M.isSlotCode = function (code) { return /^D \d+$/.test(String(code || '')); };
+
+  M.crew = function (station, date, shiftOverride) {
+    var self = this, sh = shiftOverride || this.shiftOn(date);
+    var rows = this.d.persons.filter(function (p) { return p.station === station && p.shift === sh; })
+      .map(function (p) { var r = self.shiftCode(p.id, date); return { p: p, rec: r, present: !r, dopl: false }; });
+    var dop = this.d.persons.filter(function (p) { var r = self.dopl(p.id, date); return r && r.target === station; })
+      .map(function (p) { return { p: p, rec: self.dopl(p.id, date), present: true, dopl: true }; });
+    var pres = rows.filter(function (x) { return x.present; }).concat(dop).map(function (x) { return x.p; });
+    var m = (this.s.minima || {})[station] || { min: 0, vel: 0, str: 0, lez: 0, max: 0 };
+    var cnt = countCrew(pres, m);
+    var lacks = [];
+    if (cnt.osob < m.min) lacks.push('osoby ' + (m.min - cnt.osob));
+    if (cnt.vel < m.vel) lacks.push('velitelé ' + (m.vel - cnt.vel));
+    if (cnt.str < m.str) lacks.push('strojníci ' + (m.str - cnt.str));
+    if (cnt.lez < m.lez) lacks.push('lezci ' + (m.lez - cnt.lez));
+    var status = lacks.length ? 'POD MINIMEM' : (m.max && cnt.osob > m.max ? 'NAD MAXIMEM' : 'OK');
+    return { date: date, shift: sh, holiday: this.hol[date] || '', rows: rows, dop: dop, pres: pres, cnt: cnt, min: m, status: status, lacks: lacks };
+  };
+
+  /* Oprávnění k zápisu podle role. target = stanice při doplnění. */
+  M.canEdit = function (u, p, date, target) {
+    if (!u || !p) return false;
+    if (u.role === 'Správce') return true;
+    if (u.role === 'Velitel stanice') return p.station === u.station || target === u.station;
+    if (u.role === 'Velitel čety' || u.role === 'Velitel družstva') {
+      if (target) return target === u.station && this.shiftOn(date) === u.shift;
+      return p.station === u.station && p.shift === u.shift;
+    }
+    return false;
+  };
+  M.canSeeCodes = function (u, p) { return u.role !== 'Příslušník' || u.id === p.id; };
+
+  /* Dovolená D n se ve směně dne (stanice + směna na službě) smí zapsat jen jednou. */
+  M.slotTaken = function (p, date, code) {
+    var self = this, sh = this.shiftOn(date);
+    return this.d.records.some(function (r) {
+      var pr = self.persons[r.pid];
+      return r.date === date && r.code === code && r.status !== 'storno' && !!pr && pr.station === p.station && pr.shift === sh;
+    });
+  };
+
+  /* Kontrola zápisu – vrací text chyby, nebo '' když je zápis přípustný. */
+  M.validate = function (u, p, date, code, hours, target) {
+    if (!p) return 'Osoba neexistuje.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return 'Neplatné datum.';
+    if (date < this.yearStart() || date > this.yearEnd()) return 'Datum mimo evidovaný rok ' + this.s.year + '.';
+    var c = this.codes[code];
+    if (!c) return 'Neznámý kód.';
+    if (!this.canEdit(u, p, date, code === 'DOPL' ? target : null)) return 'K tomuto zápisu nemáte oprávnění.';
+    var svc = this.isServiceDay(p, date);
+    if (code === 'DOPL') {
+      if (!target) return 'Chybí stanice, kterou osoba doplňuje.';
+      if (p.station === target && p.shift === this.shiftOn(date)) return 'Osoba je členem doplňované směny.';
+      if (svc) return 'Osoba má ten den službu na své směně.';
+      if (this.recs(p.id, date).length) return 'Osoba má na tento den už jiný záznam.';
+      return '';
+    }
+    if (c.type === EXTRA_TYPE && +hours > 0) {
+      var h = +hours;
+      if (!(h > 0 && h <= 24) || Math.round(h * 2) !== h * 2) return 'Hodiny zadejte po 0,5 h (0,5–24).';
+      if (svc) return 'Hodiny mimo směnu nelze zapsat v den služby osoby (' + czDay(date) + ' slouží směna ' + p.shift + ').';
+      if (this.dopl(p.id, date)) return 'Osoba ten den doplňuje jinou směnu.';
+      return '';
+    }
+    if (!svc) return 'Kód lze zapsat jen na den služby osoby (' + czDay(date) + ' slouží směna ' + this.shiftOn(date) + ').';
+    var ex = this.shiftCode(p.id, date);
+    if (ex) return 'Na tento den už je zapsán kód „' + ex.code + '“. Nejdřív ho stornujte.';
+    if (code === 'VVS' && !this.isHol(date)) return 'VVS lze zapsat jen ve službě připadající na svátek.';
+    if (c.type === 'Přeřazení směny' && code === 'Směna ' + p.shift) return 'Osoba už je na směně ' + p.shift + '.';
+    if (c.type === 'Přeřazení' && code === p.station) return 'Osoba už je na stanici ' + p.station + '.';
+    if (c.dov && this.ledger(p, this.yearEnd()).dovLeft < 1) return 'Nárok na dovolenou je vyčerpán.';
+    var slot = /^D (\d+)$/.exec(code);
+    if (slot) {
+      var k = +slot[1];
+      for (var j = 1; j < k; j++) if (!this.slotTaken(p, date, 'D ' + j)) return 'Nejdřív musí být ve směně zapsáno D ' + j + ' (' + czDay(date) + ').';
+      if (this.slotTaken(p, date, code)) return 'Na tento den už je ve směně zapsáno ' + code + ' (jen jednou).';
+    }
+    return '';
+  };
+
+  /* Kódy, které lze osobě v daný den zapsat (pro nabídku ve spodním panelu). */
+  M.allowedCodes = function (u, p, date) {
+    var self = this;
+    return this.d.codes.filter(function (c) {
+      return c.code !== 'DOPL' && !self.validate(u, p, date, c.code, 0, null);
+    });
+  };
+
+  /* Kandidáti na doplnění: nejsou z doplňované směny a ten den nemají službu ani záznam. */
+  M.candidates = function (station, date) {
+    var self = this, sh = this.shiftOn(date);
+    return this.d.persons.filter(function (p) {
+      return ORDER.indexOf(p.shift) >= 0 && !(p.station === station && p.shift === sh) &&
+        !self.isServiceDay(p, date) && !self.recs(p.id, date).length;
+    });
+  };
+
+  return {
+    Model: Model, addDays: addDays, addMonths: addMonths, czDate: czDate, czDay: czDay,
+    weekday: weekday, diffDays: diffDays, pad: pad, round: round, ORDER: ORDER, EXTRA_TYPE: EXTRA_TYPE, countCrew: countCrew
+  };
+})();
+if (typeof module !== 'undefined') module.exports = Logic;

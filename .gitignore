@@ -1,0 +1,10 @@
+# Konfigurace s ID tabulek a jmény osob – nikdy do repozitáře
+api/Config.gs
+**/Config.gs
+.clasprc.json
+.env*
+
+# Systémové soubory
+.DS_Store
+Thumbs.db
+node_modules/

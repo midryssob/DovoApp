@@ -1,0 +1,238 @@
+/**
+ * Datová vrstva dema: ČTE živý sešit SPRÁVCE CENTRÁLNÍ, NIKDY do něj nezapisuje.
+ *  - lidé a e-maily: list APLIKACE (jen Aktivní = ANO; víc e-mailů oddělených čárkou)
+ *  - hodnost, funkční obsazení, počáteční stavy: list OSOBY (spojeno podle jména)
+ *  - pravidla: NASTAVENÍ, KÓDY, SVÁTKY
+ * Čte se přes Google Sheets API (služba „Sheets“) s oprávněním jen pro čtení (spreadsheets.readonly),
+ * takže zápis do tabulek není technicky možný. Zkušební zápisy z aplikace se ukládají
+ * jen do vlastností skriptu (Script Properties) a smaže je funkce smazatZkusebniZapisy().
+ */
+var TZ = 'Europe/Prague';
+/* SPRAVCE_ID_DEFAULT je v Config.gs (mimo repozitář, vzor Config.example.gs). */
+var CACHE_TTL = 300; // mezipaměť dat ze SPRÁVCE: 5 minut
+
+/* Role v aplikaci podle příjmení (první slovo jména v APLIKACE/OSOBY). Kdo není v seznamu a má v OSOBY
+ * zaškrtnuto „Velitel“, je Velitel družstva (stejná práva jako Velitel čety); ostatní jsou Příslušník.
+ * Navíc: Správce = e-maily ve vlastnosti skriptu SPRAVCI (setup() tam zapíše účet, pod kterým běží). */
+/* ROLE_PODLE_PRIJMENI je v Config.gs (mimo repozitář, vzor Config.example.gs). */
+/* Lidé s rolí, kteří nejsou v APLIKACE (např. denní směna), dostanou e-mail z vlastnosti skriptu
+ * EMAILY_NAVIC ve tvaru  Příjmení:email, Příjmení:email  (nastavuje funkce nastavitEmailyNavic v Setup.gs). */
+function prijmeni_(name) { return String(name || '').split(/[\s,]+/)[0]; }
+var DEMO_NOTICE = 'Demo: lidé a obsazení ze SPRÁVCE, zápisy jsou jen zkušební a do tabulek se neukládají.';
+
+var Server = {
+  notice: DEMO_NOTICE,
+  auth: {
+    requestCode: function (e) { return Auth.requestCode(e); },
+    verifyCode: function (e, c) { return Auth.verifyCode(e, c); },
+    login: function (e, p) { return Auth.login(e, p); },
+    setPassword: function (t, p) { return Auth.setPassword(t, p); },
+    hasPassword: function (e) { return Auth.hasPassword(e); },
+    check: function (t) { return Auth.check(t); },
+    revoke: function (t) { return Auth.revoke(t); }
+  },
+  requests: function () { var all = PropertiesService.getScriptProperties().getProperties(); return Object.keys(all).filter(function (k) { return k.indexOf('req_') === 0; }).map(function (k) { try { return JSON.parse(all[k]); } catch (e) { return null; } }).filter(Boolean); },
+  load: function () {
+    var base = cacheGet_() || (function () { var d = readSpravce_(); cachePut_(d); return d; })();
+    base.records = testRecords_();
+    return base;
+  },
+  today: function (model) {
+    var p = PropertiesService.getScriptProperties().getProperty('DEMO_DNES');
+    if (p) return p;
+    var real = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), start = model.yearStart();
+    return real < start ? start : real;
+  },
+  /** Zkušební zápis pod zámkem: ověří pravidla nad čerstvými daty a uloží JEN do vlastností skriptu. */
+  transact: function (fn) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      var data = Server.load();
+      var res = fn(data);
+      var props = PropertiesService.getScriptProperties();
+      var ts = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss");
+      if (res.add) {
+        var r = res.add;
+        r.id = 'Z' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+        r.at = ts; r.status = ''; r.test = true;
+        props.setProperty('zap_' + r.id, JSON.stringify(r));
+        return r;
+      }
+      if (res.storno) {
+        var key = 'zap_' + res.storno, raw = props.getProperty(key);
+        if (!raw) throw new Error('Záznam neexistuje.');
+        var o = JSON.parse(raw); o.status = 'storno'; o.stornoBy = res.by; o.stornoAt = ts;
+        props.setProperty(key, JSON.stringify(o));
+        return { id: res.storno };
+      }
+    } finally {
+      if (res && res.reqPatch) { var pk = 'req_' + res.reqPatch.id, pr = props.getProperty(pk); if (!pr) { lock.releaseLock(); throw new Error('Žádost neexistuje.'); } var po = JSON.parse(pr); if (po.status !== (res.reqPatch.expect || 'čeká')) { lock.releaseLock(); throw new Error('Žádost už byla mezitím změněna.'); } Object.keys(res.reqPatch.patch).forEach(function (k) { po[k] = res.reqPatch.patch[k]; }); po.updatedAt = ts; props.setProperty(pk, JSON.stringify(po)); lock.releaseLock(); return po; }
+      if (res && res.req) { var q = res.req; q.id = 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 10); q.at = ts; q.status = 'čeká'; props.setProperty('req_' + q.id, JSON.stringify(q)); return q; }
+      if (res && res.reqDecide) { var rk = 'req_' + res.reqDecide.id, rr = props.getProperty(rk); if (!rr) { lock.releaseLock(); throw new Error('Žádost neexistuje.'); } var ro = JSON.parse(rr); if (ro.status !== 'čeká') { lock.releaseLock(); throw new Error('Žádost už je vyřízena.'); } ro.status = res.reqDecide.status; ro.decidedBy = res.reqDecide.by; ro.decidedAt = ts; ro.pid = res.reqDecide.pid || ''; props.setProperty(rk, JSON.stringify(ro)); return ro; }
+      lock.releaseLock();
+    }
+  }
+};
+
+function spravceId_() {
+  return PropertiesService.getScriptProperties().getProperty('SPRAVCE_ID') || SPRAVCE_ID_DEFAULT;
+}
+function spravceName_() {
+  return Sheets.Spreadsheets.get(spravceId_(), { fields: 'properties/title' }).properties.title;
+}
+
+/** Načte celé listy přes Google Sheets API (služba „Sheets“, oprávnění jen pro čtení). */
+function sheetValues_(names) {
+  var res = Sheets.Spreadsheets.Values.batchGet(spravceId_(), {
+    ranges: names.map(function (n) { return "'" + n + "'"; }),
+    valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER'
+  });
+  var out = {};
+  (res.valueRanges || []).forEach(function (vr, i) { out[names[i]] = vr.values || []; });
+  return out;
+}
+
+/** Datum ze sériového čísla tabulky (1899-12-30 = 0) na 'yyyy-MM-dd'. */
+function serialDate_(v) {
+  if (typeof v === 'number') return Utilities.formatDate(new Date(Math.round((v - 25569) * 864e5)), 'UTC', 'yyyy-MM-dd');
+  return String(v == null ? '' : v).trim();
+}
+function cell_(v) { return typeof v === 'string' ? v.trim() : (v == null ? '' : v); }
+
+/** Hodnoty listu s hlavičkou na řádku headRow (1 = první řádek) → pole objektů podle názvů sloupců. */
+function table_(vals, headRow) {
+  vals = vals.slice(headRow - 1);
+  var head = (vals.shift() || []).map(function (h) { return String(h).trim(); });
+  return vals.filter(function (r) { return r && String(r[0] == null ? '' : r[0]).trim() !== ''; }).map(function (r) {
+    var o = {}; head.forEach(function (h, i) { if (h) o[h] = cell_(r[i]); }); return o;
+  });
+}
+function col_(o, prefix) { // hodnota sloupce podle začátku názvu (názvy sloupců mají dlouhé popisky)
+  for (var k in o) if (k.indexOf(prefix) === 0) return o[k];
+  return '';
+}
+
+function readSpravce_() {
+  var V = sheetValues_(['OSOBY', 'APLIKACE', 'KÓDY', 'SVÁTKY', 'NASTAVENÍ']);
+  var props = PropertiesService.getScriptProperties();
+  var tick = function (v) { return v === true || v === '✔' || String(v).toLowerCase() === 'ano'; };
+
+  // OSOBY: funkční obsazení a počáteční stavy, klíč = jméno
+  var osoby = {};
+  table_(V['OSOBY'], 1).forEach(function (r) { osoby[r['Jméno']] = r; });
+
+  // role
+  var spravci = String(props.getProperty('SPRAVCI') || '').toLowerCase().split(/[,;\s]+/).filter(String);
+  var navic = {};
+  String(props.getProperty('EMAILY_NAVIC') || '').split(',').forEach(function (x) {
+    var p = x.split(':'); if (p.length === 2) navic[p[0].trim()] = p[1].trim().toLowerCase();
+  });
+  function person(name, station, shift, emails) {
+    var o = osoby[name] || {};
+    var p = {
+      id: name, name: name, rank: o['Hodnost'] || '',
+      station: o['Stanice'] || station, shift: o['Směna'] || shift,
+      email: emails[0] || '', emails: emails,
+      vel: tick(o['Velitel']), zv: tick(o['Zástupce velitele']), str: tick(o['Strojník']), zs: tick(o['Zástupce strojníka']), lez: tick(o['Lezec']) || tick(o['Instruktor lezení']), inl: tick(o['Instruktor lezení']),
+      fpd0: +col_(o, 'Počáteční FPD') || 0,
+      dov0: (+col_(o, 'Dovolená už čerpána') || 0) - (+col_(o, 'Převod dovolené') || 0),
+      role: 'Příslušník'
+    };
+    var r = ROLE_PODLE_PRIJMENI[prijmeni_(name)];
+    if (r) { p.role = r.role; if (r.station) p.station = r.station; }
+    else if (p.vel) p.role = 'Velitel družstva';
+    emails.forEach(function (e) { if (spravci.indexOf(e) >= 0) p.role = 'Správce'; });
+    return p;
+  }
+
+  // APLIKACE: seznam lidí (hlavička na 2. řádku)
+  var persons = table_(V['APLIKACE'], 2)
+    .filter(function (r) { return String(r['Aktivní'] || 'ANO').toUpperCase() !== 'NE'; })
+    .map(function (r) {
+      var emails = String(r['E-mail'] || '').toLowerCase().split(/[,;\s]+/).filter(function (e) { return e.indexOf('@') > 0; });
+      if (navic[prijmeni_(r['Jméno'])]) emails.push(navic[prijmeni_(r['Jméno'])]);
+      return person(r['Jméno'], r['Stanice'], r['Směna'], emails);
+    });
+
+  // Lidé s rolí z OSOBY, kteří v APLIKACE nejsou (velitelé stanic na denní směně)
+  var inApp = {}; persons.forEach(function (p) { inApp[p.name] = 1; });
+  Object.keys(osoby).forEach(function (name) {
+    if (inApp[name] || !ROLE_PODLE_PRIJMENI[prijmeni_(name)]) return;
+    var e = navic[prijmeni_(name)];
+    persons.push(person(name, osoby[name]['Stanice'], osoby[name]['Směna'], e ? [e] : []));
+  });
+
+  // Správce, který není v seznamu lidí (např. provozní účet, pod kterým skript běží)
+  var known = {}; persons.forEach(function (p) { p.emails.forEach(function (e) { known[e] = 1; }); });
+  spravci.filter(function (e) { return !known[e]; }).forEach(function (e, i) {
+    persons.push({ id: '__spravce' + i, name: 'Správce aplikace', rank: '', station: 'Chrudim', shift: '', email: e, emails: [e], role: 'Správce', vel: false, zv: false, str: false, zs: false, lez: false, fpd0: 0, dov0: 0 });
+  });
+
+  // KÓDY + kód pro doplnění (v tabulkách se doplnění zapisuje jménem, ne kódem)
+  var codes = table_(V['KÓDY'], 1).map(function (r) {
+    return { code: String(r['Kód']), desc: r['Popis'], type: r['Typ'], fpd: +col_(r, 'FPD') || 0, dov: +col_(r, 'Čerpá dovolenou') || 0, abs: +col_(r, 'Nepřítomen na směně (1/0)') || 0 };
+  });
+  codes.push({ code: 'DOPL', desc: 'Doplnění jiné směny', type: 'Doplnění', fpd: 0, dov: 0 });
+
+  var holidays = V['SVÁTKY'].slice(1)
+    .filter(function (r) { return r && typeof r[0] === 'number'; })
+    .map(function (r) { return { date: serialDate_(r[0]), name: String(r[1] || '') }; });
+
+  return { settings: readSettings_(V['NASTAVENÍ']), codes: codes, holidays: holidays, persons: persons, records: [] };
+}
+
+function readSettings_(vals) {
+  var s = { minima: {}, stations: [] }, state = 0; // 0 před minimy, 1 v tabulce minim, 2 po ní
+  for (var i = 0; i < vals.length; i++) {
+    var r = vals[i] || [], k = String(r[0] == null ? '' : r[0]).trim(), v = cell_(r[1]);
+    if (state === 1) {
+      if (!k) { state = 2; continue; }
+      s.minima[k] = { min: +r[1] || 0, vel: +r[2] || 0, str: +r[3] || 0, lez: +r[4] || 0, max: +r[5] || 0 };
+      s.stations.push(k); continue;
+    }
+    if (!k) continue;
+    if (k === 'Stanice' && state === 0) { state = 1; continue; }
+    if (k === 'Rok') s.year = +v;
+    else if (k.indexOf('Kotva cyklu – datum') === 0) s.anchorDate = serialDate_(r[1]);
+    else if (k.indexOf('Kotva cyklu – směna') === 0) s.anchorShift = String(v);
+    else if (k.indexOf('Nárok dovolené') === 0) s.leave = +v;
+    else if (k.indexOf('Hodiny směny') === 0) s.shiftHours = +v;
+    else if (k.indexOf('Hodiny denního') === 0) s.dayHours = +v;
+  }
+  return s;
+}
+
+/** Zkušební zápisy z aplikace (jen ve vlastnostech skriptu). */
+function testRecords_() {
+  var all = PropertiesService.getScriptProperties().getProperties(), out = [];
+  Object.keys(all).forEach(function (k) { if (k.indexOf('zap_') === 0) { try { out.push(JSON.parse(all[k])); } catch (e) { } } });
+  return out.sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+}
+
+/** Spustit ručně v editoru: smaže všechny zkušební zápisy z dema. */
+function smazatZkusebniZapisy() {
+  var props = PropertiesService.getScriptProperties(), all = props.getProperties(), n = 0;
+  Object.keys(all).forEach(function (k) { if (k.indexOf('zap_') === 0) { props.deleteProperty(k); n++; } });
+  Logger.log('Smazáno zkušebních zápisů: ' + n);
+}
+
+/** Spustit ručně v editoru po úpravě APLIKACE/OSOBY, pokud nechcete čekat 5 minut. */
+function obnovitData() { cacheClear_(); Logger.log('Mezipaměť vymazána, data ze SPRÁVCE se načtou znovu.'); }
+
+/* Mezipaměť dat ze SPRÁVCE (dělená na části kvůli limitu 100 kB na hodnotu). */
+function cachePut_(d) {
+  var json = JSON.stringify(d), size = 40000, parts = {}, n = Math.ceil(json.length / size);
+  for (var i = 0; i < n; i++) parts['dt_' + i] = json.substr(i * size, size);
+  parts.dt_n = String(n);
+  try { CacheService.getScriptCache().putAll(parts, CACHE_TTL); } catch (e) { }
+}
+function cacheGet_() {
+  var c = CacheService.getScriptCache(), n = +(c.get('dt_n') || 0);
+  if (!n) return null;
+  var keys = []; for (var i = 0; i < n; i++) keys.push('dt_' + i);
+  var got = c.getAll(keys), json = '';
+  for (var j = 0; j < n; j++) { if (got['dt_' + j] == null) return null; json += got['dt_' + j]; }
+  return JSON.parse(json);
+}
+function cacheClear_() { CacheService.getScriptCache().remove('dt_n'); }

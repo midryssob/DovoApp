@@ -1,0 +1,21 @@
+/**
+ * DovoApp – konfigurace serveru (VZOR).
+ *
+ * Skutečný soubor Config.gs se do repozitáře NEUKLÁDÁ (je v .gitignore), protože obsahuje
+ * ID tabulek DovoTab a jména osob. V editoru Apps Script vytvořte soubor „Config“ a vložte
+ * do něj tento vzor s vyplněnými hodnotami.
+ */
+
+/** ID sešitu „SPRÁVCE CENTRÁLNÍ“ (DovoTab). Vývoj = kopie „VÝVOJ SPRÁVCE CENTRÁLNÍ“. */
+var SPRAVCE_ID_DEFAULT = 'DOPLNTE_ID_SESITU_SPRAVCE';
+
+/**
+ * Role v aplikaci podle příjmení (první slovo jména v APLIKACE/OSOBY).
+ * Kdo není v seznamu a má v OSOBY zaškrtnuto „Velitel“, je Velitel družstva;
+ * ostatní jsou Příslušník. Správci se doplňují i přes vlastnost skriptu SPRAVCI.
+ */
+var ROLE_PODLE_PRIJMENI = {
+  'Prijmeni1': { role: 'Správce' },
+  'Prijmeni2': { role: 'Velitel čety' },
+  'Prijmeni3': { role: 'Velitel stanice', station: 'Chrudim' }
+};
