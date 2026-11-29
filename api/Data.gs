@@ -50,21 +50,20 @@ var Server = {
     lock.waitLock(15000);
     try {
       var tab = tabZapisZapnut_();
-      if (tab) tabSmazCache_(); // pod zámkem vždy čerstvá data ze směn
       var data = Server.load();
       var res = fn(data);
       var props = PropertiesService.getScriptProperties();
       var ts = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss");
       if (tab && res.add) {
         var saved = tabZapis_(res.add, new Logic.Model(data));
-        SpreadsheetApp.flush(); tabSmazCache_();
+        SpreadsheetApp.flush(); tabSmazCache_(saved.id); // znovu se načte jen tento soubor
         saved.at = ts; saved.status = '';
         return saved;
       }
       if (tab && res.storno) {
         var rec = data.records.filter(function (x) { return x.id === res.storno; })[0];
         tabStorno_(rec, res.by);
-        SpreadsheetApp.flush(); tabSmazCache_();
+        SpreadsheetApp.flush(); tabSmazCache_(res.storno);
         return { id: res.storno };
       }
       if (res.add) {

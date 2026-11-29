@@ -36,35 +36,85 @@ function tabSoubory_() {
   return out;
 }
 
-/** Všechny zápisy ze směn ve tvaru záznamů aplikace. */
+/**
+ * Všechny zápisy ze směn ve tvaru záznamů aplikace.
+ * Mezipaměť je po souborech: zápis z aplikace smaže jen soubor, do kterého zapisoval,
+ * takže se znovu čte 1 soubor místo 9 (limit Sheets API je 60 čtení za minutu).
+ */
 function tabZaznamy_() {
-  var c = CacheService.getScriptCache(), n = +(c.get('tab_rec_n') || 0);
-  if (n) {
-    var keys = []; for (var i = 0; i < n; i++) keys.push('tab_rec_' + i);
-    var got = c.getAll(keys), json = '', ok = true;
-    for (var j = 0; j < n; j++) { if (got['tab_rec_' + j] == null) { ok = false; break; } json += got['tab_rec_' + j]; }
-    if (ok) return JSON.parse(json);
-  }
   var files = tabSoubory_(), out = [];
-  Object.keys(files).forEach(function (k) {
-    var res;
-    try {
-      res = Sheets.Spreadsheets.Values.batchGet(files[k], {
-        ranges: ["'ZÁPIS'!A1:L" + (TAB_BLOK * 12), "'FPD'!A2:E400"],
-        valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER'
-      });
-    } catch (e) { throw new Error('Nelze načíst soubor směny ' + k.replace('|', ' ') + ': ' + e.message); }
-    var vr = res.valueRanges || [];
-    tabParsuj_(k, (vr[0] && vr[0].values) || [], (vr[1] && vr[1].values) || [], out);
+  Object.keys(files).sort().forEach(function (k) {
+    var recs = tabCacheGet_(k);
+    if (!recs) { recs = tabNactiSoubor_(k, files[k]); tabCachePut_(k, recs); }
+    Array.prototype.push.apply(out, recs);
   });
-  var s = JSON.stringify(out), size = 40000, parts = {}, cnt = Math.ceil(s.length / size) || 1;
-  for (var p = 0; p < cnt; p++) parts['tab_rec_' + p] = s.substr(p * size, size);
-  parts.tab_rec_n = String(cnt);
-  try { c.putAll(parts, TAB_CACHE_TTL); } catch (e) { }
   return out;
 }
 
-function tabSmazCache_() { CacheService.getScriptCache().remove('tab_rec_n'); }
+/** Načte jeden soubor směny. Při vyčerpání limitu Sheets API přejde na SpreadsheetApp (jiný limit). */
+function tabNactiSoubor_(k, id) {
+  var zapis, fpd, out = [];
+  try {
+    var res = Sheets.Spreadsheets.Values.batchGet(id, {
+      ranges: ["'ZÁPIS'!A1:L" + (TAB_BLOK * 12), "'FPD'!A2:E400"],
+      valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER'
+    });
+    var vr = res.valueRanges || [];
+    zapis = (vr[0] && vr[0].values) || []; fpd = (vr[1] && vr[1].values) || [];
+  } catch (e) {
+    if (!/quota|rate limit|429/i.test(e.message)) throw new Error('Nelze načíst soubor směny ' + k.replace('|', ' ') + ': ' + e.message);
+    try {
+      var ss = SpreadsheetApp.openById(id), shZ = ss.getSheetByName('ZÁPIS'), shF = ss.getSheetByName('FPD');
+      zapis = shZ ? tabNaSerial_(shZ.getRange(1, 1, TAB_BLOK * 12, 12).getValues()) : [];
+      fpd = shF ? tabNaSerial_(shF.getRange(2, 1, 399, 5).getValues()) : [];
+    } catch (e2) { throw new Error('Nelze načíst soubor směny ' + k.replace('|', ' ') + ': ' + e2.message); }
+  }
+  tabParsuj_(k, zapis, fpd, out);
+  return out;
+}
+
+/** Hodnoty ze SpreadsheetApp do tvaru Sheets API (datum → sériové číslo, prázdné → ''). */
+function tabNaSerial_(rows) {
+  return rows.map(function (r) {
+    return r.map(function (v) {
+      if (v instanceof Date) {
+        var p = Utilities.formatDate(v, TZ, 'yyyy-MM-dd').split('-');
+        return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5 + 25569;
+      }
+      return v;
+    });
+  });
+}
+
+function tabCacheKlic_(k) { return 'tab_rec_' + Utilities.base64EncodeWebSafe(k, Utilities.Charset.UTF_8).replace(/=+$/, ''); }
+
+function tabCacheGet_(k) {
+  var c = CacheService.getScriptCache(), base = tabCacheKlic_(k), n = +(c.get(base + '_n') || 0);
+  if (!n) return null;
+  var keys = []; for (var i = 0; i < n; i++) keys.push(base + '_' + i);
+  var got = c.getAll(keys), json = '';
+  for (var j = 0; j < n; j++) { if (got[base + '_' + j] == null) return null; json += got[base + '_' + j]; }
+  try { return JSON.parse(json); } catch (e) { return null; }
+}
+
+function tabCachePut_(k, recs) {
+  var c = CacheService.getScriptCache(), base = tabCacheKlic_(k);
+  var s = JSON.stringify(recs), size = 40000, parts = {}, cnt = Math.ceil(s.length / size) || 1;
+  for (var p = 0; p < cnt; p++) parts[base + '_' + p] = s.substr(p * size, size);
+  parts[base + '_n'] = String(cnt);
+  try { c.putAll(parts, TAB_CACHE_TTL); } catch (e) { }
+}
+
+/** Smaže mezipaměť jednoho souboru směny (klíč 'Stanice|Směna' nebo id záznamu 'T~Stanice|Směna~…'), bez klíče všech. */
+function tabSmazCache_(kOrId) {
+  var c = CacheService.getScriptCache();
+  if (kOrId) {
+    var k = String(kOrId).indexOf('T~') === 0 ? String(kOrId).split('~')[1] : String(kOrId);
+    c.remove(tabCacheKlic_(k) + '_n');
+    return;
+  }
+  Object.keys(tabSoubory_()).forEach(function (key) { c.remove(tabCacheKlic_(key) + '_n'); });
+}
 
 /** Převod hodnot jednoho souboru směny na záznamy. */
 function tabParsuj_(key, zapis, fpd, out) {
