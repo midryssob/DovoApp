@@ -23,11 +23,11 @@ var Auth = {
       cache.put('otp_' + h, JSON.stringify({ c: authHash_(code), t: 0 }), AUTH_CODE_TTL);
       MailApp.sendEmail({
         to: email,
-        subject: 'DovoTab – ověřovací kód ' + code,
-        body: 'Váš ověřovací kód do aplikace DovoTab je ' + code + '.\nPlatí 10 minut. Pokud jste o kód nežádali, zprávu ignorujte.',
-        htmlBody: '<p>Váš ověřovací kód do aplikace DovoTab:</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">' + code +
+        subject: 'DovoApp – ověřovací kód ' + code,
+        body: 'Váš ověřovací kód do aplikace DovoApp je ' + code + '.\nPlatí 10 minut. Pokud jste o kód nežádali, zprávu ignorujte.',
+        htmlBody: '<p>Váš ověřovací kód do aplikace DovoApp:</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">' + code +
           '</p><p>Platí 10 minut. Pokud jste o kód nežádali, zprávu ignorujte.</p>',
-        name: 'DovoTab'
+        name: 'DovoApp'
       });
     }
     return { sent: true }; // vždy stejná odpověď – nejde zjistit, kdo v evidenci je

@@ -1,5 +1,5 @@
 /* Generováno z src/Logic.js – upravujte zdroj, ne tento soubor. */
-/* DovoTab – výpočetní logika (sdílená pro Apps Script i náhled v prohlížeči).
+/* DovoApp – výpočetní logika (sdílená pro Apps Script i náhled v prohlížeči).
  * Pravidla: turnus A/B/C, fond pracovní doby (FPD), dovolená, VZS/VVS (FIFO, propadnutí),
  * kontroly zápisu, minima směn. Data jsou čistý JSON: {settings, codes, holidays, persons, records}. */
 var Logic = (function () {

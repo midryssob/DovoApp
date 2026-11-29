@@ -1,5 +1,5 @@
 <script>
-/* DovoTab – rozhraní (mobil první). Veškerá data a kontroly jdou přes server: google.script.run.api(). */
+/* DovoApp – rozhraní (mobil první). Veškerá data a kontroly jdou přes server: google.script.run.api(). */
 (function () {
   'use strict';
   var PREVIEW = !(window.google && google.script && google.script.run);
@@ -106,7 +106,7 @@
       body = '<p class="muted" style="margin:0 0 4px">Ověřeno. Nastavte si heslo, příště se přihlásíte jen e-mailem a heslem. Na tomto zařízení zůstanete přihlášeni.</p>' +
         pwdFields('p1', 'p2') + '<button id="save" class="btn block mt">Uložit heslo</button><button id="later" class="btn ghost block mt">Nastavit později</button>';
     }
-    $('#app').innerHTML = '<div class="login"><div class="card"><div class="brand"><div class="mark">DT</div><div><h1>DovoTab</h1><p>Směny, FPD, dovolené a svátky</p></div></div>' +
+    $('#app').innerHTML = '<div class="login"><div class="card"><div class="brand"><div class="mark">DA</div><div><h1>DovoApp</h1><p>Směny, FPD, dovolené a svátky</p></div></div>' +
       body + (msg ? '<div class="err">' + esc(msg) + '</div>' : '') + '</div></div>';
     function keep(t) { S.token = t; store.set('dt_token', t); }
     if (mode === 'login') {
@@ -332,7 +332,7 @@
       if (role !== 'Kdokoliv') note = 'Hledám: ' + role.toLowerCase() + (note ? '. ' + note : '');
       call('swapCreate', { date: d, station: st, shift: '*', note: note }).then(function () { sent = 1; }, function (e) { toast(e.message); }).then(function () {
         sb.disabled = false;
-        if (sent) { window.SWTEXT = ('Shánám výměnu směny dne ' + czd(d) + ' (stanice ' + st + ')' + (note ? '. ' + note : '') + '. Přihlaste se do aplikace DovoTab a žádost převezměte.'); }
+        if (sent) { window.SWTEXT = ('Shánám výměnu směny dne ' + czd(d) + ' (stanice ' + st + ')' + (note ? '. ' + note : '') + '. Přihlaste se do aplikace DovoApp a žádost převezměte.'); }
         toast('Odesláno na ' + sent + ' směny'); window.SWSCROLL = !!sent; go(S.tab);
       });
     };
