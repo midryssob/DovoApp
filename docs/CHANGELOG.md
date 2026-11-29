@@ -1,14 +1,14 @@
 # CHANGELOG – DovoApp
 
 ## 2026-11-29 – fáze 2b (zápis do tabulek DovoTab)
-- Nový `api/Tab.gs`: zápisy se čtou přímo z 9 souborů směn (listy ZÁPIS a FPD, paralelně přes Sheets API, mezipaměť 2 min, po zápisu se maže); adresy souborů z listu PŘIPOJENÍ ve SPRÁVCI.
+- Nový `api/Tab.gs`: zápisy se čtou přímo z 9 souborů směn (listy ZÁPIS a FPD přes službu Sheets, mezipaměť 2 min, po zápisu se maže); adresy souborů z listu PŘIPOJENÍ ve SPRÁVCI.
 - Zápis: kód do buňky osoba × den v ZÁPISU domovské směny; doplnění = jméno do řádku Doplnění 4/5 směny, která má ten den službu (řádky 1–3 „z předání“ plní tabulka sama a nelze je stornovat z aplikace); hodiny mimo směnu = nový řádek v listu FPD. Obsazená buňka se nikdy nepřepíše.
 - Storno vymaže buňku / řádek FPD jen tehdy, když tam je stále stejná hodnota.
 - Výměna po schválení: kdo předává službu, dostane kód „Výměna“ ve své buňce; kdo ji přebírá, zapíše se jménem do Doplnění směny, za kterou slouží.
 - Žádosti a výměny zůstávají do schválení jen v aplikaci (vlastnosti skriptu), do tabulek jde až schválený výsledek.
 - Auditní záznam každého zápisu a storna do samostatné tabulky „DovoApp – auditní záznam“ (`AUDIT_ID` v Config.gs); struktura DovoTab se nemění.
 - Zápis do tabulek je zapnutý jen ve VÝVOJI; v provozu až po schválení přepínačem `ZAPIS_DO_TABULEK = true`.
-- Oprávnění serveru: `spreadsheets` (místo `spreadsheets.readonly`) a `script.external_request`.
+- Oprávnění serveru: `spreadsheets` (místo `spreadsheets.readonly`). Paralelní čtení přes UrlFetch (`script.external_request`) vypuštěno – o oprávnění méně, čtení 9 souborů postupně.
 - `api/TestZapis.gs`: automatický test zápisu, načtení a storna (jen VÝVOJ).
 
 ## 2026-11-29 – fáze 2a (API a vývojový server)

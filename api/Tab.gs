@@ -1,7 +1,7 @@
 /**
  * DovoApp – čtení a zápis do tabulek DovoTab (soubory směn).
  *
- * Čtení: přímo z 9 souborů směn (list ZÁPIS + list FPD), adresy souborů z listu PŘIPOJENÍ ve SPRÁVCI.
+ * Čtení: přímo z 9 souborů směn (list ZÁPIS + list FPD) přes Sheets API, adresy souborů z listu PŘIPOJENÍ ve SPRÁVCI.
  * Zápis: kód do buňky osoba × den v ZÁPISU domovské směny; doplnění = jméno do řádku Doplnění 4/5
  *        směny, která má ten den službu; hodiny mimo směnu = nový řádek v listu FPD.
  * Storno: vymaže buňku (řádek FPD), jen když v ní je stále stejná hodnota.
@@ -45,20 +45,17 @@ function tabZaznamy_() {
     for (var j = 0; j < n; j++) { if (got['tab_rec_' + j] == null) { ok = false; break; } json += got['tab_rec_' + j]; }
     if (ok) return JSON.parse(json);
   }
-  var files = tabSoubory_(), keysF = Object.keys(files), token = ScriptApp.getOAuthToken();
-  var reqs = keysF.map(function (k) {
-    return {
-      url: 'https://sheets.googleapis.com/v4/spreadsheets/' + files[k] + '/values:batchGet?ranges=' +
-        encodeURIComponent("'ZÁPIS'!A1:L" + (TAB_BLOK * 12)) + '&ranges=' + encodeURIComponent("'FPD'!A2:E400") +
-        '&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER',
-      headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true
-    };
-  });
-  var res = UrlFetchApp.fetchAll(reqs), out = [];
-  res.forEach(function (r, i) {
-    if (r.getResponseCode() !== 200) throw new Error('Nelze načíst soubor směny ' + keysF[i].replace('|', ' ') + ' (' + r.getResponseCode() + ').');
-    var vr = JSON.parse(r.getContentText()).valueRanges || [];
-    tabParsuj_(keysF[i], (vr[0] && vr[0].values) || [], (vr[1] && vr[1].values) || [], out);
+  var files = tabSoubory_(), out = [];
+  Object.keys(files).forEach(function (k) {
+    var res;
+    try {
+      res = Sheets.Spreadsheets.Values.batchGet(files[k], {
+        ranges: ["'ZÁPIS'!A1:L" + (TAB_BLOK * 12), "'FPD'!A2:E400"],
+        valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER'
+      });
+    } catch (e) { throw new Error('Nelze načíst soubor směny ' + k.replace('|', ' ') + ': ' + e.message); }
+    var vr = res.valueRanges || [];
+    tabParsuj_(k, (vr[0] && vr[0].values) || [], (vr[1] && vr[1].values) || [], out);
   });
   var s = JSON.stringify(out), size = 40000, parts = {}, cnt = Math.ceil(s.length / size) || 1;
   for (var p = 0; p < cnt; p++) parts['tab_rec_' + p] = s.substr(p * size, size);
