@@ -1,5 +1,8 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-29 – první test na telefonu (iOS)
+- iPhone: aplikace přidána na plochu, přihlášení OK, zápis „Kurz“ na 5. 10. 2027 se propsal do vývojové tabulky směny, storno záznam z tabulky smazalo. Celý řetězec web → API → DovoTab ověřen uživatelem.
+
 ## 2026-11-29 – web zveřejněn na GitHub Pages
 - Zapnuty GitHub Pages (zdroj GitHub Actions), první nasazení proběhlo: `https://midryssob.github.io/DovoApp/`.
 - Ověřeno na nasazeném webu: přihlašovací obrazovka, spojení s vývojovým API přes CSP (`ping` OK, neplatný token → `AUTH`), service worker aktivní, konzole bez chyb.
