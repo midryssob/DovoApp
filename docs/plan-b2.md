@@ -22,7 +22,7 @@ Tabulky DovoTab zůstávají zdrojem pravdy. Provozní náklady 0 Kč. Odhad 15�
 | # | Fáze | Obsah | Kdo | Stav |
 |---|---|---|---|---|
 | 0 | GitHub | Repozitář `midryssob/DovoApp`, přístup pro Claude; test domén na služebním PC | Mirek | repozitář hotov, test PC čeká |
-| 1 | Repozitář + vývojová data | Struktura, převzetí kódu B1, kopie DovoTab „VÝVOJ …“ přepojené mezi sebou | Claude | probíhá |
+| 1 | Repozitář + vývojová data | Struktura, převzetí kódu B1, kopie DovoTab „VÝVOJ …“ přepojené mezi sebou | Claude | hotovo 29. 11. |
 | 2 | API | `doPost` router, jednotný JSON, `ping`/`verze`, zámky, limity; vývojové nasazení nad kopiemi; zápis do DovoTab | Claude | |
 | 3 | Rozhraní | `google.script.run` → `fetch`, konfigurace adresy API, přejmenování na DovoApp | Claude | |
 | 4 | PWA | Manifest, ikona, service worker, offline, iOS meta, odhlášení maže mezipaměť | Claude | |
