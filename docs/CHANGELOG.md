@@ -5,7 +5,8 @@
 - Akce `ping` bez přihlášení: název, verze (`DOVOAPP_VERZE`), prostředí, čas.
 - Rozlišení prostředí `DOVOAPP_PROSTREDI` (VÝVOJ / PROVOZ) v `Config.gs`; ve vývoji aplikace zobrazuje upozornění, že data jsou z kopií „VÝVOJ …“.
 - `setup()` přesunuto na začátek `Setup.gs`, aby po autorizaci v editoru neběžela jako výchozí funkce mazání zápisů.
-- Vývojový server: projekt Apps Script „DovoApp API – VÝVOJ“ (účet stanice) nad „VÝVOJ SPRÁVCE CENTRÁLNÍ“.
+- Vývojový server: projekt Apps Script „DovoApp API – VÝVOJ“ (účet stanice) nad „VÝVOJ SPRÁVCE CENTRÁLNÍ“, nasazení verze 1 (webová aplikace, Spustit jako: Já, Přístup: Kdokoli). Adresa je v `docs/prostredi.md`.
+- Test z cizí domény (fetch POST text/plain bez preflightu): `ping` OK, chybové kódy `AUTH`, `BAD_JSON`, `NO_ACTION` OK; odezva 0,9–1,4 s.
 
 ## 2026-11-29 – fáze 1 (repozitář)
 - Založena struktura repozitáře (`api/`, `web/`, `docs/`), README s rozlišením DovoApp / DovoTab, pravidla v `CLAUDE.md`.
