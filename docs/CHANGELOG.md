@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-29 – provozní server nasazen, web přepnut na provoz
+- `setup()` v projektu „DovoApp API – PROVOZ“: čtení živého SPRÁVCE OK, 91 lidí (12 s e-mailem → mohou se přihlásit), role nalezeny (velitelé stanic bez e-mailu), 159 zápisů ze živých souborů směn; zápis do tabulek vypnutý.
+- Nasazení verze 1 (webová aplikace, Spustit jako: Já, Přístup: Kdokoli); `ping` → PROVOZ, neplatný token → `AUTH`.
+- `https://midryssob.github.io/DovoApp/` = provoz (zkušební, bez zápisu), `/vyvoj/` = vývoj.
+
 ## 2026-11-29 – příprava provozu (zkušební provoz bez zápisu)
 - Server: oddělené přepínače čtení a zápisu. V provozu se živé tabulky DovoTab jen čtou (`CTENI_Z_TABULEK`, výchozí zapnuto), zápisy z aplikace jsou do schválení zkušební (vlastnosti skriptu) a zobrazí se spolu se skutečnými daty; záznam z tabulky nelze z aplikace stornovat. Upozornění v aplikaci: „Zkušební provoz …“.
 - `setup()` navíc vypíše prostředí, stav zápisu a počet zápisů načtených ze souborů směn.

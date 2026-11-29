@@ -26,7 +26,7 @@ Tabulky DovoTab zůstávají zdrojem pravdy. Provozní náklady 0 Kč. Odhad 15�
 | 2 | API | `doPost` router, jednotný JSON, `ping`/`verze`, zámky, limity; vývojové nasazení nad kopiemi; zápis do DovoTab | Claude | hotovo 29. 11. (test zápisu 13/13 OK, API verze 2) |
 | 3 | Rozhraní | `google.script.run` → `fetch`, konfigurace adresy API, přejmenování na DovoApp | Claude | hotovo 29. 11. (`web/`) |
 | 4 | PWA | Manifest, ikona, service worker, offline, iOS meta, odhlášení maže mezipaměť | Claude | hotovo 29. 11. |
-| 5 | Nasazení | GitHub Pages (Actions), provozní nasazení API | Claude; Pages případně Mirek | web na Pages od 29. 11. (vývojové API); provozní API čeká |
+| 5 | Nasazení | GitHub Pages (Actions), provozní nasazení API | Claude; Pages případně Mirek | hotovo 29. 11. (web na Pages; provozní API bez zápisu, `/vyvoj/` = vývoj) |
 | 6 | Testy | Automatické testy; služební PC, Android, iPhone | Claude + Mirek | iPhone OK 29. 11.; služební PC a Android čekají |
 | 7 | Přechod uživatelů | B1 odkáže na novou adresu, nové přihlášení, zpráva testerům | Claude připraví, Mirek rozešle | |
 | 8 | Úklid | B1 jen přesměrování, dokumentace | Claude | |
