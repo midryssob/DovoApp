@@ -2,11 +2,13 @@
 
 | | VÝVOJ | PROVOZ |
 |---|---|---|
-| Web DovoApp | `https://midryssob.github.io/DovoApp/` (`web/config.js`) | – |
-| Server (Apps Script) | projekt „DovoApp API – VÝVOJ“ | zatím B1 „DovoTab demo“ (bude přejmenováno/nahrazeno) |
+| Web DovoApp | `https://midryssob.github.io/DovoApp/vyvoj/` (`web/config.js`) | `https://midryssob.github.io/DovoApp/` (`web/config.provoz.js`; dokud v něm není adresa API, je v kořeni vývoj) |
+| Server (Apps Script) | projekt „DovoApp API – VÝVOJ“ | projekt „DovoApp API – PROVOZ“ (B1 „DovoTab demo“ do přechodu uživatelů) |
 | Adresa API | `https://script.google.com/macros/s/AKfycbwWJH1UvaINyFkagiwBNsQ2rtctwX2IcnublH9l_O3KwuwrgleLFQEX2-guVfd84Ga69A/exec` | – |
 | Tabulky DovoTab | kopie „VÝVOJ …“ | živé tabulky |
 | `DOVOAPP_PROSTREDI` | `VÝVOJ` | `PROVOZ` |
+| Zápis do tabulek | vždy | až po schválení (`ZAPIS_DO_TABULEK = true`); do té doby živá data jen čte a zápisy z aplikace jsou zkušební |
+| Přihlášení (localStorage) | klíče bez předpony | předpona `p_` – vývoj a provoz se na stejné doméně nepletou |
 
 Adresa API není tajemství (bez platného tokenu vrací jen `ping` a chybu `AUTH`).
 

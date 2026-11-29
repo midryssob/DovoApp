@@ -26,6 +26,8 @@ function setup() {
   if (bezObsazeni.length) Logger.log('Bez záznamu v OSOBY: ' + bezObsazeni.map(function (p) { return p.name; }).join(', '));
   Logger.log('Rok ' + d.settings.year + ', stanice: ' + d.settings.stations.join(', ') + ', kódů: ' + d.codes.length + ', svátků: ' + d.holidays.length);
   Logger.log('Správci aplikace: ' + spravci.join(', '));
+  Logger.log('Prostředí: ' + DOVOAPP_PROSTREDI + ', zápis do tabulek: ' + (tabZapisZapnut_() ? 'ANO' : 'ne (zkušební zápisy jen v aplikaci)'));
+  if (tabCteniZapnuto_()) { tabSmazCache_(); Logger.log('Zápisy načtené ze souborů směn: ' + tabZaznamy_().length); }
 }
 
 function smazatVsechnyZapisyAZadosti() {

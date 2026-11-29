@@ -9,6 +9,7 @@
  *
  * Zápis do tabulek je zapnutý jen ve vývojovém prostředí (DOVOAPP_PROSTREDI = 'VÝVOJ'),
  * nebo když je v Config.gs výslovně ZAPIS_DO_TABULEK = true (provoz až po schválení).
+ * V provozu bez zápisu se tabulky jen čtou a zápisy z aplikace jsou zkušební (vlastnosti skriptu).
  */
 var TAB_BLOK = 29;          // řádků na měsíc v listu ZÁPIS
 var TAB_OSOB = 15;          // řádků osob v bloku
@@ -19,6 +20,15 @@ var TAB_CACHE_TTL = 120;    // mezipaměť zápisů ze směn (s)
 function tabZapisZapnut_() {
   if (typeof ZAPIS_DO_TABULEK !== 'undefined' && ZAPIS_DO_TABULEK === true) return true;
   return typeof DOVOAPP_PROSTREDI !== 'undefined' && DOVOAPP_PROSTREDI === 'VÝVOJ';
+}
+
+/**
+ * Čtení zápisů ze souborů směn. Zapnuto vždy (i v provozu bez zápisu, aby lidé viděli skutečný stav);
+ * vypnout lze v Config.gs: CTENI_Z_TABULEK = false (pak jen zkušební zápisy jako v B1).
+ */
+function tabCteniZapnuto_() {
+  if (tabZapisZapnut_()) return true;
+  return !(typeof CTENI_Z_TABULEK !== 'undefined' && CTENI_Z_TABULEK === false);
 }
 
 /** Soubory směn z listu PŘIPOJENÍ ve SPRÁVCI: { 'Chrudim|A': id, ... }. */

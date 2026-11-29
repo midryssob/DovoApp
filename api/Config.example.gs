@@ -28,3 +28,6 @@ var AUDIT_ID = 'DOPLNTE_ID_AUDITNI_TABULKY';
 
 /** Zápis do tabulek DovoTab v PROVOZU (ve VÝVOJI je zapnutý vždy). Zapnout až po schválení. */
 var ZAPIS_DO_TABULEK = false;
+
+/** Čtení zápisů ze souborů směn (výchozí zapnuto). false = jen zkušební zápisy jako v demu B1. */
+var CTENI_Z_TABULEK = true;

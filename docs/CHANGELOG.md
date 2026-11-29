@@ -1,5 +1,14 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-29 – příprava provozu (zkušební provoz bez zápisu)
+- Server: oddělené přepínače čtení a zápisu. V provozu se živé tabulky DovoTab jen čtou (`CTENI_Z_TABULEK`, výchozí zapnuto), zápisy z aplikace jsou do schválení zkušební (vlastnosti skriptu) a zobrazí se spolu se skutečnými daty; záznam z tabulky nelze z aplikace stornovat. Upozornění v aplikaci: „Zkušební provoz …“.
+- `setup()` navíc vypíše prostředí, stav zápisu a počet zápisů načtených ze souborů směn.
+- Projekt Apps Script „DovoApp API – PROVOZ“ (kopie vývojového, Config = provoz, zápis vypnutý).
+- Web: kořen `https://midryssob.github.io/DovoApp/` = provoz (`web/config.provoz.js`), `/vyvoj/` = vývoj; dokud není adresa provozního API, je v kořeni vývoj. Sestavení v `pages.yml`.
+- Oddělené přihlášení provozu a vývoje v prohlížeči (předpona klíčů `p_`) a mezipaměti service workeru podle rozsahu.
+- Hláška po zápisu rozlišuje „Zapsáno do tabulky“ a „Zkušebně zapsáno (mimo tabulky)“.
+- `docs/pro-testery.md`: text pro testery.
+
 ## 2026-11-29 – první test na telefonu (iOS)
 - iPhone: aplikace přidána na plochu, přihlášení OK, zápis „Kurz“ na 5. 10. 2027 se propsal do vývojové tabulky směny, storno záznam z tabulky smazalo. Celý řetězec web → API → DovoTab ověřen uživatelem.
 

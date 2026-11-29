@@ -20,9 +20,14 @@ var CACHE_TTL = 300; // mezipaměť dat ze SPRÁVCE: 5 minut
 function prijmeni_(name) { return String(name || '').split(/[\s,]+/)[0]; }
 var DEMO_NOTICE = 'Demo: lidé a obsazení ze SPRÁVCE, zápisy jsou jen zkušební a do tabulek se neukládají.';
 var VYVOJ_NOTICE = 'VÝVOJ: data i zápisy jdou do vývojových kopií tabulek DovoTab („VÝVOJ …“), ne do provozu.';
+var PILOT_NOTICE = 'Zkušební provoz: data jsou živá z tabulek DovoTab, zápisy z aplikace se zatím do tabulek neukládají.';
 
 var Server = {
-  get notice() { return (typeof DOVOAPP_PROSTREDI !== 'undefined' && DOVOAPP_PROSTREDI === 'VÝVOJ') ? VYVOJ_NOTICE : DEMO_NOTICE; },
+  get notice() {
+    if (typeof DOVOAPP_PROSTREDI !== 'undefined' && DOVOAPP_PROSTREDI === 'VÝVOJ') return VYVOJ_NOTICE;
+    if (tabZapisZapnut_()) return '';
+    return tabCteniZapnuto_() ? PILOT_NOTICE : DEMO_NOTICE;
+  },
   auth: {
     requestCode: function (e) { return Auth.requestCode(e); },
     verifyCode: function (e, c) { return Auth.verifyCode(e, c); },
@@ -35,7 +40,9 @@ var Server = {
   requests: function () { var all = PropertiesService.getScriptProperties().getProperties(); return Object.keys(all).filter(function (k) { return k.indexOf('req_') === 0; }).map(function (k) { try { return JSON.parse(all[k]); } catch (e) { return null; } }).filter(Boolean); },
   load: function () {
     var base = cacheGet_() || (function () { var d = readSpravce_(); cachePut_(d); return d; })();
-    base.records = tabZapisZapnut_() ? tabZaznamy_() : testRecords_();
+    if (tabZapisZapnut_()) base.records = tabZaznamy_();
+    else if (tabCteniZapnuto_()) base.records = tabZaznamy_().concat(testRecords_()); // provoz bez zápisu: živá data + zkušební zápisy
+    else base.records = testRecords_();
     return base;
   },
   today: function (model) {
@@ -74,6 +81,7 @@ var Server = {
         return r;
       }
       if (res.storno) {
+        if (String(res.storno).indexOf('T~') === 0) throw new Error('Záznam z tabulky DovoTab lze ve zkušebním provozu změnit jen přímo v tabulce.');
         var key = 'zap_' + res.storno, raw = props.getProperty(key);
         if (!raw) throw new Error('Záznam neexistuje.');
         var o = JSON.parse(raw); o.status = 'storno'; o.stornoBy = res.by; o.stornoAt = ts;

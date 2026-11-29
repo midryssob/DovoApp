@@ -2,9 +2,11 @@
  * DovoApp – service worker.
  * Ukládá do mezipaměti jen statickou kostru aplikace (HTML, CSS, JS, ikony), aby se rychle otevřela.
  * Data ze serveru (API) se NIKDY neukládají – jdou vždy živě přes síť.
- * Při nové verzi stačí zvýšit VERZE; staré mezipaměti se smažou.
+ * Při nové verzi stačí zvýšit číslo ve VERZE; staré mezipaměti téhož rozsahu se smažou.
  */
-var VERZE = 'dovoapp-v0.3.0';
+// Vývoj (/vyvoj/) a provoz (/) běží na stejné doméně → mezipaměti se rozlišují podle rozsahu (scope).
+var PREFIX = 'dovoapp|' + self.registration.scope + '|';
+var VERZE = PREFIX + 'v0.3.1';
 var KOSTRA = [
   './', 'index.html', 'styles.css', 'config.js', 'api.js', 'pwa.js', 'app.js', 'offline.html',
   'manifest.webmanifest', 'ikony/ikona.svg', 'ikony/ikona-192.png', 'ikony/ikona-512.png', 'ikony/apple-touch-icon.png'
@@ -16,7 +18,7 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== VERZE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return (k.indexOf(PREFIX) === 0 && k !== VERZE) || /^dovoapp-v/.test(k); /* + starý název z 0.3.0 */ }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
@@ -40,7 +42,7 @@ self.addEventListener('message', function (e) {
   if (e.data === 'odhlaseni') {
     // Kostra neobsahuje osobní data; přesto po odhlášení smažeme vše kromě aktuální kostry.
     e.waitUntil(caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== VERZE; }).map(function (k) { return caches.delete(k); }));
+      return Promise.all(keys.filter(function (k) { return k.indexOf(PREFIX) === 0 && k !== VERZE; }).map(function (k) { return caches.delete(k); }));
     }));
   }
 });

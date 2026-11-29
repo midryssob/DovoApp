@@ -2,9 +2,10 @@
 (function () {
   'use strict';
   var PREVIEW = !(window.google && google.script && google.script.run);
+  var PREF = (window.DOVOAPP_CONFIG && window.DOVOAPP_CONFIG.klicUloziste) || ''; // vývoj a provoz na stejné doméně mají oddělené přihlášení
   var store = {
-    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } }
+    get: function (k) { try { return localStorage.getItem(PREF + k); } catch (e) { return null; } },
+    set: function (k, v) { try { if (v == null) localStorage.removeItem(PREF + k); else localStorage.setItem(PREF + k, v); } catch (e) { } }
   };
   var S = { token: store.get('dt_token'), me: null, tab: 'moje', date: null, station: null, ym: null, shift: null, cmd: null, theme: store.get('dt_theme') || 'auto' };
   var MONTHS = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
@@ -552,7 +553,7 @@
     $('#bk').onclick = function () { codeSheet(c.person.id, c.date); };
     $('#ok').onclick = function () {
       this.disabled = true;
-      call('write', { pid: c.person.id, date: c.date, code: code, note: $('#note').value }).then(function () { closeSheet(); toast((PREVIEW ? 'Zapsáno: ' : 'Zkušebně zapsáno (mimo tabulky): ') + code); go(S.tab); })
+      call('write', { pid: c.person.id, date: c.date, code: code, note: $('#note').value }).then(function (r) { closeSheet(); toast((PREVIEW ? 'Zapsáno: ' : (r && String(r.id || '').indexOf('T~') === 0 ? 'Zapsáno do tabulky: ' : 'Zkušebně zapsáno (mimo tabulky): ')) + code); go(S.tab); })
         .catch(function (e) { $('#msg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; $('#ok').disabled = false; });
     };
   }
