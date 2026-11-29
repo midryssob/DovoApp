@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-29 – fáze 3–5 (statický web, PWA, nasazení)
+- `web/`: rozhraní B1 převedeno na statický web – `index.html`, `styles.css`, `app.js` (logika beze změny), `config.js` (adresa vývojového API), `api.js` (fetch POST `text/plain`, časový limit 30 s, české chybové hlášky; napodobuje `google.script.run…api()`).
+- Bezpečnost stránky: Content-Security-Policy (skripty jen vlastní, spojení jen na script.google.com), `no-referrer`, požadavky bez cookies.
+- PWA: manifest, ikony „DA“ (vč. maskable a iPhone), service worker – mezipaměť jen pro statickou kostru, data z API se nikdy neukládají; offline stránka; po odhlášení se maže mezipaměť a sessionStorage.
+- `.github/workflows/pages.yml`: nasazení složky `web/` na GitHub Pages (kontrola syntaxe JS před nasazením). Vyžaduje zapnout Pages se zdrojem „GitHub Actions“.
+
 ## 2026-11-29 – fáze 2b (zápis do tabulek DovoTab)
 - Nový `api/Tab.gs`: zápisy se čtou přímo z 9 souborů směn (listy ZÁPIS a FPD přes službu Sheets, mezipaměť 2 min, po zápisu se maže); adresy souborů z listu PŘIPOJENÍ ve SPRÁVCI.
 - Zápis: kód do buňky osoba × den v ZÁPISU domovské směny; doplnění = jméno do řádku Doplnění 4/5 směny, která má ten den službu (řádky 1–3 „z předání“ plní tabulka sama a nelze je stornovat z aplikace); hodiny mimo směnu = nový řádek v listu FPD. Obsazená buňka se nikdy nepřepíše.
