@@ -2,7 +2,7 @@
 
 ## 2026-11-29 – B1 přesměrována na DovoApp (fáze 7)
 - Projekt Apps Script „DovoTab demo“ (B1), nasazení verze 35 (stejná adresa `/exec`): `doGet` ukáže stránku „Aplikace se přestěhovala“ s tlačítkem na `https://midryssob.github.io/DovoApp/` a pokusí se přesměrovat automaticky. Původní rozhraní zůstalo jako `doGetPuvodni_` (návrat = přejmenovat zpět a nasadit novou verzi, nebo v Spravovat implementace vybrat verzi 34).
-- Ověřeno spuštěním `doGet` v editoru; v prohlížeči s více přihlášenými účty Google vrací adresa `/exec` chybu 404 (známé chování Googlu), ověření proběhne na telefonu.
+- Ověřeno na telefonu: stránka se zobrazí, tlačítko „Otevřít DovoApp“ funguje. Automatické přesměrování Google v rámečku Apps Scriptu nepovolí (přesměrovat lze jen po kliknutí) – je to očekávané, tlačítko stačí.
 
 ## 2026-11-29 – provozní server nasazen, web přepnut na provoz
 - `setup()` v projektu „DovoApp API – PROVOZ“: čtení živého SPRÁVCE OK, 91 lidí (12 s e-mailem → mohou se přihlásit), role nalezeny (velitelé stanic bez e-mailu), 159 zápisů ze živých souborů směn; zápis do tabulek vypnutý.
