@@ -106,7 +106,7 @@
       body = '<p class="muted" style="margin:0 0 4px">Ověřeno. Nastavte si heslo, příště se přihlásíte jen e-mailem a heslem. Na tomto zařízení zůstanete přihlášeni.</p>' +
         pwdFields('p1', 'p2') + '<button id="save" class="btn block mt">Uložit heslo</button><button id="later" class="btn ghost block mt">Nastavit později</button>';
     }
-    $('#app').innerHTML = '<div class="login"><div class="card"><div class="brand"><div class="mark">DA</div><div><h1>DovoApp</h1><p>Směny, FPD, dovolené a svátky</p></div></div>' +
+    $('#app').innerHTML = '<div class="login"><div class="card"><div class="brand"><img class="mark" src="ikony/znak-144.png" alt="" width="56" height="56"><div><h1>DovoApp</h1><p>Směny, FPD, dovolené a svátky</p></div></div>' +
       body + (msg ? '<div class="err">' + esc(msg) + '</div>' : '') + '</div></div>';
     function keep(t) { S.token = t; store.set('dt_token', t); }
     if (mode === 'login') {

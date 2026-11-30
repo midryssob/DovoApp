@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – ikona jen se znakem a nápisem DovoApp
+- Ikona aplikace: znak (přilba, kalendář, hodiny, ruce) + nápis „DovoApp“, bez řádků „CHRUDIM“ a „ÚZEMNÍ ODBOR“ (na ploše nebyly čitelné); znak mírně zvětšen.
+- Přihlašovací obrazovka: místo „DA“ znak loga (`ikony/znak-144.png`); favicon = znak.
+- Mezipaměť kostry `v0.3.3`.
+
 ## 2026-11-30 – nová ikona aplikace
 - Ikona na plochu podle loga „DovoApp Chrudim – územní odbor“ (dodal Mirek): `apple-touch-icon` 180 px (iPhone), 192/512 px (Android, PC), maskable verze s bezpečným okrajem 20 %, favicon 64 px. Staré „DA“ (`ikona.svg`) odstraněno.
 - Barva úvodní obrazovky PWA tmavě modrá podle loga; mezipaměť kostry `v0.3.2`.
