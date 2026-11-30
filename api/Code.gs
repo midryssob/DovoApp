@@ -4,11 +4,12 @@
  * Dva vstupy se stejnou logikou (Api.dispatch):
  *  - doPost  = JSON API pro rozhraní na GitHub Pages (B2). Tělo požadavku: text/plain s JSON
  *              {"action": "...", "token": "...", "args": {...}}. Token jen v těle, nikdy v URL.
- *  - doGet   = původní rozhraní B1 přímo z Apps Scriptu (dočasně, do přechodu uživatelů).
+ *  - doGet   = jen informační stránka s odkazem na rozhraní (staré rozhraní B1 odstraněno 30. 11. 2026).
  *
  * Nasazení: Implementovat → Nové nasazení → Webová aplikace, Spustit jako: Já, Přístup: Kdokoli.
  */
-var DOVOAPP_VERZE = '0.2.0-b2';
+var DOVOAPP_VERZE = '0.2.8';
+var DOVOAPP_ADRESA = 'https://midryssob.github.io/DovoApp/';
 var API_MAX_TELO = 100000; // max. velikost těla požadavku (znaky)
 
 /** JSON API (B2). Apps Script nevidí hlavičky ani Origin – ochranu nese token a role. */
@@ -30,23 +31,17 @@ function doPost(e) {
   return jsonOut_(res);
 }
 
-/** Původní rozhraní B1 (HTML z Apps Scriptu). */
+/** Otevření adresy serveru v prohlížeči: jen odkaz na rozhraní DovoApp (data se tu nezobrazují). */
 function doGet() {
-  return HtmlService.createTemplateFromFile('Index').evaluate()
-    .setTitle('DovoApp')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
+  var u = DOVOAPP_ADRESA;
+  return HtmlService.createHtmlOutput(
+    '<!DOCTYPE html><html lang="cs"><head><base target="_top"><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1"></head>' +
+    '<body style="font-family:system-ui,sans-serif;margin:40px auto;max-width:420px;padding:0 16px;text-align:center">' +
+    '<h1 style="font-size:20px">DovoApp – server</h1><p>Tohle je adresa serveru aplikace. Aplikace samotná je na:</p>' +
+    '<p><a href="' + u + '" style="font-weight:700">' + u + '</a></p></body></html>')
+    .setTitle('DovoApp – server')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
-}
-
-/** Vloží obsah dalšího HTML souboru do stránky (styly, skripty). */
-function include(name) {
-  return HtmlService.createHtmlOutputFromFile(name).getContent();
-}
-
-/** Vstup pro rozhraní B1: google.script.run.api({token, action, args}). */
-function api(req) {
-  if (req && req.action === 'ping') return { ok: true, data: apiInfo_() };
-  return Api.dispatch(req, Server);
 }
 
 /** Veřejné informace o serveru (bez přihlášení): název, verze, prostředí, čas. */

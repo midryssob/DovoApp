@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – úklid po přechodu (fáze 8)
+- Plán B2: fáze 7 hotová (zprávu testerům rozeslal Mirek ručně), fáze 8 hotová. Hlavní adresa zůstává na tabulkách VÝVOJ (rozhodnutí Mirka).
+- Editor starého projektu B1 („DovoTab demo“) srovnán s nasazenou verzí 36: Kód.gs = stránka „Aplikace se přestěhovala“, ostatní soubory = verze 34. V editoru předtím zůstal kód ze starší kopie (verze 33) bez přesměrování – nová verze z editoru by obnovila staré rozhraní. Nasazení B1 beze změny (verze 36).
+- Server DovoApp: odstraněno staré rozhraní B1 (`api/App.html`, `Index.html`, `Styles.html`, funkce `include` a `api` pro `google.script.run`). `doGet` (adresa serveru otevřená v prohlížeči) ukáže jen odkaz na https://midryssob.github.io/DovoApp/. Rozhraní DovoApp volá jen `doPost`. `DOVOAPP_VERZE` = 0.2.8.
+- Nasazeno: VÝVOJ verze 8 („DovoApp API VÝVOJ 0.2.8 (bez rozhraní B1)“). PROVOZ: soubory v editoru uklizeny a uloženy, nová verze zatím nevydána (hlavní adresa běží na VÝVOJ).
+
 ## 2026-11-30 – storno schválené výměny ruší oba zápisy
 - Chyba: po schválení výměny se zapíše kód „Výměna“ u předávajícího a jméno přebírajícího do Doplnění 4/5. Storno kódu „Výměna“ smazalo jen buňku předávajícího, přebírající zůstal v Doplnění (např. VÝVOJ 11. 1. 2027) a žádost zůstala „schváleno“.
 - Oprava (`storno` v `Api.gs`): když stornovaný zápis patří ke schválené výměně (stejné datum, předávající s kódem „Výměna“, nebo přebírající s doplněním na stanici předávajícího), stornuje se i protějšek a žádost dostane stav „zrušeno“ (`cancelledBy`). Funguje z obou stran. Doplnění z předání (`auto`) se nemaže.

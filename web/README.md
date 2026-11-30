@@ -1,7 +1,7 @@
 # web/ – rozhraní DovoApp
 
 Statický web (PWA) pro GitHub Pages. Volá JSON API v Apps Scriptu (`api/Code.gs` → `doPost`).
-Od fáze 3 je tato složka **zdrojem rozhraní**; `api/Index.html`, `Styles.html`, `App.html` zůstávají jen pro B1 do přechodu uživatelů.
+Tato složka je jediným zdrojem rozhraní DovoApp. Staré rozhraní B1 (`api/Index.html`, `Styles.html`, `App.html`) bylo 30. 11. 2026 odstraněno; adresa serveru otevřená v prohlížeči ukáže jen odkaz sem.
 
 | Soubor | Obsah |
 |---|---|

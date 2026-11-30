@@ -28,8 +28,12 @@ Tabulky DovoTab zůstávají zdrojem pravdy. Provozní náklady 0 Kč. Odhad 15�
 | 4 | PWA | Manifest, ikona, service worker, offline, iOS meta, odhlášení maže mezipaměť | Claude | hotovo 29. 11. |
 | 5 | Nasazení | GitHub Pages (Actions), provozní nasazení API | Claude; Pages případně Mirek | hotovo 29. 11. (web na Pages; provozní API bez zápisu, `/vyvoj/` = vývoj) |
 | 6 | Testy | Automatické testy; služební PC, Android, iPhone | Claude + Mirek | služební PC OK 30. 11., iPhone OK 29. 11., Android OK 30. 11. |
-| 7 | Přechod uživatelů | B1 odkáže na novou adresu, nové přihlášení, zpráva testerům | Claude připraví, Mirek rozešle | B1 přesměrována 29. 11.; text `docs/pro-testery.md` připraven, čeká rozeslání |
-| 8 | Úklid | B1 jen přesměrování, dokumentace | Claude | |
+| 7 | Přechod uživatelů | B1 odkáže na novou adresu, nové přihlášení, zpráva testerům | Claude připraví, Mirek rozešle | hotovo – B1 přesměrována 29. 11., zprávu testerům Mirek rozeslal 30. 11. |
+| 8 | Úklid | B1 jen přesměrování, dokumentace | Claude | hotovo 30. 11. – editor B1 srovnán s nasazenou verzí 36 (jen přesměrování), staré rozhraní B1 odstraněno ze serveru DovoApp |
+
+## Stav po dokončení (30. 11. 2026)
+- Hlavní adresa DovoApp dočasně pracuje nad tabulkami „VÝVOJ …“ (čtení i zápis), živé tabulky DovoTab se nemění. Přepnutí na provoz a zápis do živých tabulek jen po schválení Mirkem.
+- Zbývá: automatické testy do repozitáře; před zápisem do živých tabulek přesunout zápisy aplikace z vlastností skriptu do samostatného úložiště (limit 500 kB).
 
 ## Co musí udělat Mirek
 1. Povolit přístup Claude k repozitáři (hotovo).
