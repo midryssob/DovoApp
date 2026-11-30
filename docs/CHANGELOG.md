@@ -1,5 +1,8 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – logo bez státního znaku
+- Z přilby na logu odstraněn štít se lvem (státní znak); místo doplněno tmavým čelním dílem přilby. Všechny ikony přegenerovány, mezipaměť kostry `v0.3.6`.
+
 ## 2026-11-30 – logo podle Mirkova návrhu
 - Ikona aplikace z obrázku dodaného Mirkem (přilba ve fluorescenční žlutozelené se zlatým štítem, kalendář s hodinami, plameny), oříznuto uvnitř rámečku, rohy doplněny pozadím. Varianty: iPhone 180 px, 192/512 px, maskable (okraj 20 %), favicon, znak na přihlášení. Vektorové logo z předchozí verze odstraněno.
 - Mezipaměť kostry `v0.3.5`.
