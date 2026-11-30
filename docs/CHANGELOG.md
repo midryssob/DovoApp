@@ -1,5 +1,9 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – logo podle Mirkova návrhu
+- Ikona aplikace z obrázku dodaného Mirkem (přilba ve fluorescenční žlutozelené se zlatým štítem, kalendář s hodinami, plameny), oříznuto uvnitř rámečku, rohy doplněny pozadím. Varianty: iPhone 180 px, 192/512 px, maskable (okraj 20 %), favicon, znak na přihlášení. Vektorové logo z předchozí verze odstraněno.
+- Mezipaměť kostry `v0.3.5`.
+
 ## 2026-11-30 – nové logo (vektorové, bez nápisu)
 - Logo překresleno jako vektor (`web/ikony/logo.svg`, `logo-maskable.svg`): moderní evropská zásahová přilba (kopule se středovým hřebenem, kryté boky, zlatý štít, stříbrné reflexní pruhy) v signální žluté, kalendář s hodinami, pod ním žluto-oranžové plameny místo rukou. Bez nápisu – název zobrazí telefon pod ikonou.
 - Všechny ikony (iPhone, Android, maskable, favicon, znak na přihlášení) vygenerovány z SVG; mezipaměť kostry `v0.3.4`.
