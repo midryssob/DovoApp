@@ -11,7 +11,7 @@ Od fáze 3 je tato složka **zdrojem rozhraní**; `api/Index.html`, `Styles.html
 | `app.js` | logika rozhraní (z B1) |
 | `styles.css` | styly (z B1) |
 | `pwa.js`, `sw.js` | service worker: mezipaměť jen pro statickou kostru, data z API nikdy; po odhlášení úklid |
-| `manifest.webmanifest`, `ikony/` | instalace na plochu (Android, iPhone, PC) |
+| `manifest.webmanifest`, `ikony/` | instalace na plochu (Android, iPhone, PC); ikona podle loga DovoApp Chrudim |
 | `offline.html` | stránka při výpadku sítě |
 
 Nasazení: GitHub Actions (`.github/workflows/pages.yml`) při změně ve `web/` na větvi `main`.

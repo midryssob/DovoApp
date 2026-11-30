@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – nová ikona aplikace
+- Ikona na plochu podle loga „DovoApp Chrudim – územní odbor“ (dodal Mirek): `apple-touch-icon` 180 px (iPhone), 192/512 px (Android, PC), maskable verze s bezpečným okrajem 20 %, favicon 64 px. Staré „DA“ (`ikona.svg`) odstraněno.
+- Barva úvodní obrazovky PWA tmavě modrá podle loga; mezipaměť kostry `v0.3.2`.
+- Na iPhonu se ikona načítá při přidání na plochu: starou ikonu smazat a přidat znovu.
+
 ## 2026-11-30 – test na služebním PC HZS
 - Služební PC HZS: DovoApp na GitHub Pages se otevře a spojí se serverem Apps Script, test úspěšný. Riziko blokace domén ve služební síti odpadá.
 

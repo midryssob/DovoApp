@@ -6,10 +6,10 @@
  */
 // Vývoj (/vyvoj/) a provoz (/) běží na stejné doméně → mezipaměti se rozlišují podle rozsahu (scope).
 var PREFIX = 'dovoapp|' + self.registration.scope + '|';
-var VERZE = PREFIX + 'v0.3.1';
+var VERZE = PREFIX + 'v0.3.2';
 var KOSTRA = [
   './', 'index.html', 'styles.css', 'config.js', 'api.js', 'pwa.js', 'app.js', 'offline.html',
-  'manifest.webmanifest', 'ikony/ikona.svg', 'ikony/ikona-192.png', 'ikony/ikona-512.png', 'ikony/apple-touch-icon.png'
+  'manifest.webmanifest', 'ikony/favicon-64.png', 'ikony/ikona-192.png', 'ikony/ikona-512.png', 'ikony/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', function (e) {
