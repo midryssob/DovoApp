@@ -1,5 +1,8 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – finální logo
+- Ikona z finálního návrhu (přilba se štítem, kalendář s hodinami, plameny, tmavý znak v pozadí); štít se lvem odstraněn. Zdroj měl jen 270 px, proto zvětšeno s doostřením. Všechny ikony přegenerovány, mezipaměť kostry `v0.3.8`.
+
 ## 2026-11-30 – úpravy sekce Moje
 - Dlaždice FPD: zobrazuje jen FPD ke konci aktuálního čtvrtletí; klepnutím se rozbalí čtvrtletí a konec roku, dalším klepnutím se sbalí (nápověda „podrobnosti ▾“ / „sbalit ▴“).
 - „Moje dovolená a nepřítomnost“: nejdřív soupis záznamů, kalendář až pod ním (detail dne mezi soupisem a kalendářem).
