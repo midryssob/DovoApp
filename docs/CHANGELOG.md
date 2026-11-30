@@ -1,5 +1,12 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – zpětná vazba z aplikace
+- Web (`web/app.js`): v nabídce účtu (klepnutí na iniciály) nové tlačítko „Zpětná vazba“ nad „Změnit heslo“. Formulář: typ (Chyba / Návrh / Jiné), předmět (max. 120 znaků), popis (max. 4000 znaků). Automaticky se přiloží prostředí, obrazovka, zobrazený den/stanice/směna, adresa, zařízení, displej a posledních 5 chyb spojení.
+- Server: akce `feedback` (`Api.gs`) – smí každý přihlášený, i Čtenář; odeslání `Server.feedback` → nový soubor `ZpetnaVazba.gs`. E-mail jde na účet, pod kterým běží server (gmail stanice), a osobám ze `ZPETNA_VAZBA_JMENA` v `Config.gs` (e-mail se dohledá v APLIKACE, v repozitáři nejsou jména ani adresy; nouzově vlastnost skriptu `ZPETNA_VAZBA_EMAILY`). Odpovědět = e-mail uživatele, předmět `[DovoApp PROSTŘEDÍ] Typ: …`, limit 5 hlášení za hodinu na uživatele. Funkce `zpetnaVazbaTest()` v editoru vypíše příjemce (nic neodesílá).
+- `Config.gs` (mimo repozitář) v obou projektech doplněn o `ZPETNA_VAZBA_JMENA` (2 osoby); kontrola `zpetnaVazbaTest()` ve VÝVOJI i PROVOZU našla všechny 3 příjemce.
+- Kód serveru v editorech byl před úpravou totožný s repozitářem (ověřeno otiskem SHA-256 u Api.gs a Data.gs).
+- Nasazeno: VÝVOJ verze 6, PROVOZ verze 6 („DovoApp API … 0.2.6 (zpětná vazba)“), poté web.
+
 ## 2026-11-30 – Směna: jméno ve tvaru „Příjmení J.“
 - Karta Směna, seznamy Členové směny a Doplnění z jiných směn: k příjmení přidáno první písmeno křestního jména s tečkou (funkce `shortName`), aby se odlišili lidé se stejným příjmením. Jen web.
 

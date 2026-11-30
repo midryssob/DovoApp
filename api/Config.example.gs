@@ -31,3 +31,9 @@ var ZAPIS_DO_TABULEK = false;
 
 /** Čtení zápisů ze souborů směn (výchozí zapnuto). false = jen zkušební zápisy jako v demu B1. */
 var CTENI_Z_TABULEK = true;
+
+/**
+ * Zpětná vazba z aplikace: e-mail jde vždy na účet, pod kterým běží server (gmail stanice),
+ * a navíc osobám uvedeným zde (jméno přesně jako v APLIKACE/OSOBY; e-mail se dohledá z APLIKACE).
+ */
+var ZPETNA_VAZBA_JMENA = ['Prijmeni1 Jmeno1', 'Prijmeni2 Jmeno2'];

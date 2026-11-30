@@ -37,6 +37,7 @@ var Server = {
     check: function (t) { return Auth.check(t); },
     revoke: function (t) { return Auth.revoke(t); }
   },
+  feedback: function (u, msg) { return zpetnaVazbaOdeslat_(u, msg); }, // ZpetnaVazba.gs
   requests: function () { var all = PropertiesService.getScriptProperties().getProperties(); return Object.keys(all).filter(function (k) { return k.indexOf('req_') === 0; }).map(function (k) { try { return JSON.parse(all[k]); } catch (e) { return null; } }).filter(Boolean); },
   load: function () {
     var base = cacheGet_() || (function () { var d = readSpravce_(); cachePut_(d); return d; })();

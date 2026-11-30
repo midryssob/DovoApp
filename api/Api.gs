@@ -391,6 +391,19 @@ var Api = (function () {
       return { ym: ym, shift: hasShift ? mine : '', list: list };
     },
 
+    /* Zpětná vazba z aplikace – smí každý přihlášený (i Čtenář); odeslání e-mailu zajistí backend. */
+    feedback: function (ctx, a) {
+      var TYPY = ['Chyba', 'Návrh', 'Jiné'], typ = TYPY.indexOf(String(a.type)) >= 0 ? String(a.type) : 'Jiné';
+      var subj = String(a.subject || '').replace(/\s+/g, ' ').trim().slice(0, 120), text = String(a.text || '').trim().slice(0, 4000);
+      if (!subj || !text) throw new Error('Vyplňte předmět i popis.');
+      var meta = {}, src = a.meta && typeof a.meta === 'object' ? a.meta : {};
+      Object.keys(src).slice(0, 12).forEach(function (k) { meta[String(k).slice(0, 30)] = String(src[k] == null ? '' : src[k]).slice(0, 1500); });
+      if (!ctx.backend.feedback) throw new Error('Zpětná vazba není na tomto serveru dostupná.');
+      var u = ctx.user;
+      ctx.backend.feedback({ name: u.name, email: u.email, role: u.role, opr: u.opr || '', station: u.station, shift: u.shift }, { type: typ, subject: subj, text: text, meta: meta });
+      return { sent: true };
+    },
+
     write: function (ctx, a) {
       var uid = ctx.user.id;
       var rec = ctx.backend.transact(function (data) {

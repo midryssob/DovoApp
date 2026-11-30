@@ -685,6 +685,7 @@
         return '<button data-th="' + t[0] + '" class="' + (S.theme === t[0] ? 'on' : '') + '">' + t[1] + '</button>';
       }).join('') + '</div>' +
       '<div class="note">Na plochu telefonu si aplikaci přidáte v prohlížeči: Sdílet → Přidat na plochu (iPhone), nebo nabídka ⋮ → Přidat na plochu (Android).</div>' +
+      '<button class="btn sec block mt" id="fb">Zpětná vazba</button>' +
       '<button class="btn sec block mt" id="chp">' + (S.me.hasPassword ? 'Změnit heslo' : 'Nastavit heslo') + '</button>' +
       '<button class="btn sec block mt" id="lo">Odhlásit z tohoto zařízení</button>');
     $('#chp').onclick = function () {
@@ -701,8 +702,40 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-th]'), function (b) {
       b.onclick = function () { S.theme = b.getAttribute('data-th'); store.set('dt_theme', S.theme); applyTheme(); accountSheet(); };
     });
+    $('#fb').onclick = feedbackSheet;
     $('#lo').onclick = function () {
       call('logout').catch(function () { }).then(function () { S.token = null; store.set('dt_token', null); S.me = null; if (window.DovoPwa) DovoPwa.poOdhlaseni(); renderLogin(); });
+    };
+  }
+
+  /* Zpětná vazba: typ, předmět a popis; server pošle e-mail na gmail stanice a určeným příjemcům. */
+  function feedbackSheet() {
+    var TYPY = ['Chyba', 'Návrh', 'Jiné'], typ = 'Chyba';
+    openSheet('<h3>Zpětná vazba</h3><div class="sh-sub">Hlášení dostane správa aplikace e-mailem. Odpověď přijde na ' + esc(S.me.user.email) + '.</div>' +
+      '<label class="f">Typ</label><div class="seg" id="fbt">' + TYPY.map(function (t) { return '<button data-fbt="' + t + '" class="' + (t === typ ? 'on' : '') + '">' + t + '</button>'; }).join('') + '</div>' +
+      '<label class="f">Předmět</label><input class="inp" id="fbs" maxlength="120" autocomplete="off" placeholder="Stručně, čeho se hlášení týká">' +
+      '<label class="f">Popis</label><textarea class="inp" id="fbd" maxlength="4000" style="height:140px;padding:10px 12px;resize:vertical" placeholder="Co se stalo, co jste čekali, případně postup, jak to zopakovat"></textarea>' +
+      '<div class="muted" id="fbc" style="font-size:12px;text-align:right">0 / 4000</div>' +
+      '<div class="note">K hlášení se automaticky přidá vaše jméno, stanice a směna, obrazovka, verze aplikace, typ zařízení a poslední chyby spojení.</div>' +
+      '<div class="row2"><button class="btn sec" id="bk">Zrušit</button><button class="btn" id="ok">Odeslat</button></div><div id="msg"></div>');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-fbt]'), function (b) {
+      b.onclick = function () { typ = b.getAttribute('data-fbt'); Array.prototype.forEach.call(document.querySelectorAll('[data-fbt]'), function (x) { x.classList.toggle('on', x === b); }); };
+    });
+    $('#fbd').oninput = function () { $('#fbc').textContent = this.value.length + ' / 4000'; };
+    $('#bk').onclick = closeSheet;
+    $('#ok').onclick = function () {
+      var subj = $('#fbs').value.trim(), text = $('#fbd').value.trim();
+      if (!subj || !text) { $('#msg').innerHTML = '<div class="err">Vyplňte předmět i popis.</div>'; return; }
+      var cfg = window.DOVOAPP_CONFIG || {}, err = [];
+      try { err = (window.DovoApi && DovoApi.chyby ? DovoApi.chyby() : []).slice(-5); } catch (e) { }
+      var meta = {
+        prostredi: cfg.prostredi || '', obrazovka: S.tab || '', datum: S.date || '', stanice: S.station || '', smena: S.shift || '',
+        adresa: location.href.split('?')[0].split('#')[0], zarizeni: navigator.userAgent, displej: screen.width + '×' + screen.height,
+        chyby: err.map(function (x) { return typeof x === 'string' ? x : JSON.stringify(x); }).join('\n').slice(0, 1500)
+      };
+      this.disabled = true;
+      call('feedback', { type: typ, subject: subj, text: text, meta: meta }).then(function () { closeSheet(); toast('Děkujeme, hlášení odesláno'); })
+        .catch(function (e) { $('#msg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; $('#ok').disabled = false; });
     };
   }
 
