@@ -1,5 +1,14 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – oprávnění Editor / Čtenář z listu OSOBY
+- Server: kdo smí v aplikaci zapisovat, určuje nový sloupec „Oprávnění“ v listu OSOBY (SPRÁVCE CENTRÁLNÍ, sloupec U; hodnoty Editor / Čtenář, velikost písmen nerozhoduje). Pole osoby `opr` a `canWrite` (`Data.gs`); Správce zapisuje vždy (i účet ze SPRAVCI).
+- `M.canEdit` (`Logic.gs`): Čtenář nezapisuje; Editor zapisuje na své stanici a směně, Velitel stanice s oprávněním Editor na celé své stanici. Role (Velitel čety / družstva / stanice) dál určují přehledy, Editor/Čtenář jen zápis.
+- `Api.gs`: `perms.write`, `canFill`, žádosti o doplnění (podání, příjemci, vyřízení) i schvalování výměn berou `canWrite` místo role – výměnu schvaluje Editor směny, ze které nebo na kterou se mění.
+- Bez sloupce „Oprávnění“ (např. kopie „VÝVOJ SPRÁVCE CENTRÁLNÍ“) platí původní pravidlo: zapisuje každý kromě Příslušníka.
+- Převzato z úprav kolegy v editoru projektu „DovoTab demo“ (B1) z 30. 11.; tam byly provedeny nad starší verzí kódu, do nasazení B1 se nedostaly (B1 dál jen přesměrovává).
+- Sloupec v provozu (30. 11.) vyplnil Mirek; velitelé stanic mají Editor.
+- Nasazeno: VÝVOJ verze 3, PROVOZ verze 4 („DovoApp API PROVOZ 0.2.4“), mezipaměť po nasazení vymazána a znovu zahřáta (provoz 160 zápisů ze směn, 9 s). Úpravy nahrány do editoru ručně – repozitář je potřeba srovnat tímto commitem.
+
 ## 2026-11-30 – spolehlivější spojení se serverem
 Příčiny občasného selhání (analýza): studený start Apps Scriptu + prázdná mezipaměť (čtení 10 tabulek), přerušení požadavku telefonem (zámek displeje, přepnutí sítě), chyby Googlu bez hlavičky CORS (prohlížeč je hlásí jako výpadek sítě), bez automatického opakování; výpadek při startu navíc vracel přihlašovací obrazovku.
 - Web (`api.js`): čtecí akce se při výpadku spojení opakují (3 pokusy, pauza 1,5 s a 4 s); zápisy, e-mail s kódem a přihlášení se neopakují. Hlášky rozlišují bez internetu / server neodpověděl včas / spojení selhalo. Posledních 20 chyb spojení se ukládá v telefonu (`DovoApi.chyby()`).

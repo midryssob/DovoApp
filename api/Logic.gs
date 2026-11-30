@@ -182,16 +182,16 @@ var Logic = (function () {
     return { date: date, shift: sh, holiday: this.hol[date] || '', rows: rows, dop: dop, pres: pres, cnt: cnt, min: m, status: status, lacks: lacks };
   };
 
-  /* Oprávnění k zápisu podle role. target = stanice při doplnění. */
+  /* Oprávnění k zápisu: Správce vždy; jinak jen s oprávněním Editor (OSOBY, sloupec Oprávnění).
+   * Velitel stanice zapisuje na své stanici, ostatní Editoři na své stanici a směně. Čtenář nezapisuje.
+   * target = stanice při doplnění. */
   M.canEdit = function (u, p, date, target) {
     if (!u || !p) return false;
     if (u.role === 'Správce') return true;
+    if (!u.canWrite) return false;
     if (u.role === 'Velitel stanice') return p.station === u.station || target === u.station;
-    if (u.role === 'Velitel čety' || u.role === 'Velitel družstva') {
-      if (target) return target === u.station && this.shiftOn(date) === u.shift;
-      return p.station === u.station && p.shift === u.shift;
-    }
-    return false;
+    if (target) return target === u.station && this.shiftOn(date) === u.shift;
+    return p.station === u.station && p.shift === u.shift;
   };
   M.canSeeCodes = function (u, p) { return u.role !== 'Příslušník' || u.id === p.id; };
 

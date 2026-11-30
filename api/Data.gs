@@ -143,6 +143,8 @@ function readSpravce_() {
   // OSOBY: funkční obsazení a počáteční stavy, klíč = jméno
   var osoby = {};
   table_(V['OSOBY'], 1).forEach(function (r) { osoby[r['Jméno']] = r; });
+  // Oprávnění k zápisu: sloupec „Oprávnění“ v OSOBY (Editor / Čtenář). Bez sloupce platí původní pravidlo podle role.
+  var oprCol = ((V['OSOBY'] || [])[0] || []).some(function (h) { return String(cell_(h)) === 'Oprávnění'; });
 
   // role
   var spravci = String(props.getProperty('SPRAVCI') || '').toLowerCase().split(/[,;\s]+/).filter(String);
@@ -165,6 +167,8 @@ function readSpravce_() {
     if (r) { p.role = r.role; if (r.station) p.station = r.station; }
     else if (p.vel) p.role = 'Velitel družstva';
     emails.forEach(function (e) { if (spravci.indexOf(e) >= 0) p.role = 'Správce'; });
+    p.opr = oprCol ? (String(cell_(o['Oprávnění'])).toLowerCase() === 'editor' ? 'Editor' : 'Čtenář') : (p.role !== 'Příslušník' ? 'Editor' : 'Čtenář');
+    p.canWrite = p.role === 'Správce' || p.opr === 'Editor';
     return p;
   }
 
@@ -188,7 +192,7 @@ function readSpravce_() {
   // Správce, který není v seznamu lidí (např. provozní účet, pod kterým skript běží)
   var known = {}; persons.forEach(function (p) { p.emails.forEach(function (e) { known[e] = 1; }); });
   spravci.filter(function (e) { return !known[e]; }).forEach(function (e, i) {
-    persons.push({ id: '__spravce' + i, name: 'Správce aplikace', rank: '', station: 'Chrudim', shift: '', email: e, emails: [e], role: 'Správce', vel: false, zv: false, str: false, zs: false, lez: false, fpd0: 0, dov0: 0 });
+    persons.push({ id: '__spravce' + i, name: 'Správce aplikace', rank: '', station: 'Chrudim', shift: '', email: e, emails: [e], role: 'Správce', opr: 'Editor', canWrite: true, vel: false, zv: false, str: false, zs: false, lez: false, fpd0: 0, dov0: 0 });
   });
 
   // KÓDY + kód pro doplnění (v tabulkách se doplnění zapisuje jménem, ne kódem)

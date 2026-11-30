@@ -52,7 +52,7 @@ var Api = (function () {
 
   function swapOf(B, id) { var q = (B && B.requests ? B.requests() : []).filter(function (x) { return x.kind === 'vymena' && x.id === id; })[0]; if (!q) throw new Error('Výměna neexistuje.'); return q; }
   function swapsFor(B, u) {
-    var cmd = !!u.role && u.role !== 'Příslušník', out = [], seen = {};
+    var cmd = !!u.canWrite, out = [], seen = {};
     (B && B.requests ? B.requests() : []).forEach(function (q) {
       if (q.kind !== 'vymena') return;
       if (q.status === 'zrušeno' || q.status === 'zamítnuto') return;
@@ -87,7 +87,7 @@ var Api = (function () {
         user: userOut(u), nextOwn: (function () { var d = t, i = 0; while (i < 400 && d <= m.yearEnd() && L.ORDER.indexOf(u.shift) >= 0 && m.shiftOn(d) !== u.shift) { d = L.addDays(d, 1); i++; } return d; })(), swaps: swapsFor(ctx.backend, u), reqs: (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (q) { return q.kind !== 'vymena' && q.status === 'čeká' && ((q.station === u.station && q.shift === u.shift && !!u.role && u.role !== 'Příslušník') || q.by === u.email); }).map(function (q) { return { id: q.id, date: q.date, by: q.byName, note: q.note || '', srcStation: q.station, srcShift: q.shift, forStation: q.forStation, forShift: q.forShift, incoming: q.station === u.station && q.shift === u.shift, canDecide: u.role === 'Správce' || (q.station === u.station && q.shift === u.shift && !!u.role && u.role !== 'Příslušník') }; }), today: t, year: m.s.year, stations: m.s.stations,
         fpd: now.fpd, fpdEnd: end.fpd, qcur: (function () { var qn = Math.ceil(+t.slice(5, 7) / 3), qd = m.s.year + (qn === 1 ? '-03-31' : qn === 2 ? '-06-30' : qn === 3 ? '-09-30' : '-12-31'); return { date: qd, fpd: m.ledger(u, qd).fpd }; })(), quarters: [1, 2, 3, 4].map(function (q) { var qe = m.s.year + (q === 1 ? '-03-31' : q === 2 ? '-06-30' : q === 3 ? '-09-30' : '-12-31'); return { q: q, date: qe, fpd: m.ledger(u, qe).fpd }; }), dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed,
         vzs: now.vzs, lots: now.lots, expired: now.expired, next: next, hist: hist,
-        perms: { write: u.role !== 'Příslušník', commander: COMMANDERS.indexOf(u.role) >= 0, allStations: u.role === 'Správce' }
+        perms: { write: !!u.canWrite, commander: COMMANDERS.indexOf(u.role) >= 0, allStations: u.role === 'Správce' }
       };
     },
 
@@ -105,10 +105,10 @@ var Api = (function () {
         };
       }
       return {
-        date: date, day: L.czDay(date), station: st, shift: c.shift, dutyShift: dutyShift, todayShift: m.shiftOn(ctx.today), reqs: pendingReqs(ctx.backend, date, st, c.shift).map(function (q) { return { id: q.id, date: q.date, by: q.byName, note: q.note || '', srcStation: q.station, srcShift: q.shift, forStation: q.forStation, forShift: q.forShift, incoming: q.station === st && q.shift === c.shift, canDecide: u.role === 'Správce' || (q.station === st && q.shift === c.shift && u.station === st && u.shift === c.shift && !!u.role && u.role !== 'Příslušník') }; }), dates: monthDates(m, sh || dutyShift, date), nearest: nextDates(m, sh || dutyShift, ctx.today, 1)[0] || null, nextFrom: nextDates(m, sh || dutyShift, date, 1)[0] || null, prevDate: stepDate(m, sh || dutyShift, date, -1), nextDate: stepDate(m, sh || dutyShift, date, 1), holiday: c.holiday, today: ctx.today,
+        date: date, day: L.czDay(date), station: st, shift: c.shift, dutyShift: dutyShift, todayShift: m.shiftOn(ctx.today), reqs: pendingReqs(ctx.backend, date, st, c.shift).map(function (q) { return { id: q.id, date: q.date, by: q.byName, note: q.note || '', srcStation: q.station, srcShift: q.shift, forStation: q.forStation, forShift: q.forShift, incoming: q.station === st && q.shift === c.shift, canDecide: u.role === 'Správce' || (q.station === st && q.shift === c.shift && u.station === st && u.shift === c.shift && !!u.canWrite) }; }), dates: monthDates(m, sh || dutyShift, date), nearest: nextDates(m, sh || dutyShift, ctx.today, 1)[0] || null, nextFrom: nextDates(m, sh || dutyShift, date, 1)[0] || null, prevDate: stepDate(m, sh || dutyShift, date, -1), nextDate: stepDate(m, sh || dutyShift, date, 1), holiday: c.holiday, today: ctx.today,
         status: off ? 'mimo službu' : c.status, lacks: off ? [] : c.lacks, cnt: c.cnt, min: c.min, rows: c.rows.map(row), dop: c.dop.map(row),
-        canFill: !off && (u.role === 'Správce' || (u.role === 'Velitel stanice' && u.station === st) ||
-          ((u.role === 'Velitel čety' || u.role === 'Velitel družstva') && u.station === st && u.shift === c.shift))
+        canFill: !off && (u.role === 'Správce' || (!!u.canWrite && u.station === st &&
+          (u.role === 'Velitel stanice' || u.shift === c.shift)))
       };
     },
 
@@ -294,12 +294,12 @@ var Api = (function () {
 
     reqFill: function (ctx, a) {
       var u = ctx.user, m = ctx.model, st = String(a.station || ''), sh = String(a.shift || ''), fst = String(a.forStation || ''), fsh = String(a.forShift || ''), date = String(a.date || '');
-      if (!u.role || u.role === 'Příslušník') throw new Error('Žádost může podat jen člen stanice.');
+      if (!u.canWrite) throw new Error('Žádost může podat jen editor (OSOBY, sloupec Oprávnění).');
       if (L.ORDER.indexOf(sh) < 0 || L.ORDER.indexOf(fsh) < 0) throw new Error('Vyberte směnu.');
       if (st === fst && sh === fsh) throw new Error('Vyberte jinou směnu, než je ta vaše.');
       if (m.shiftOn(date) !== fsh) throw new Error('Den není službou vaší směny.');
       if (pendingReqs(ctx.backend, date, fst, fsh).some(function (q) { return q.station === st && q.shift === sh; })) throw new Error('Tato žádost už čeká na vyřízení.');
-      var to = m.d.persons.filter(function (p) { return p.station === st && p.shift === sh && !!p.role && p.role !== 'Příslušník'; }).map(function (p) { return p.name; });
+      var to = m.d.persons.filter(function (p) { return p.station === st && p.shift === sh && !!p.canWrite; }).map(function (p) { return p.name; });
       if (!to.length) throw new Error('Na vybrané směně nejsou editoři.');
       var rec = ctx.backend.transact(function () { return { req: { date: date, station: st, shift: sh, forStation: fst, forShift: fsh, to: to, by: u.email, byName: u.name, note: String(a.note || '').slice(0, 200) } }; });
       return { saved: true, id: rec.id };
@@ -309,7 +309,7 @@ var Api = (function () {
       var u = ctx.user, m = ctx.model;
       var q = (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (x) { return x.kind !== 'vymena' && x.id === a.id; })[0];
       if (!q || q.status !== 'čeká') throw new Error('Žádost neexistuje nebo už je vyřízena.');
-      var canDecide = u.role === 'Správce' || (u.station === q.station && u.shift === q.shift && !!u.role && u.role !== 'Příslušník');
+      var canDecide = u.role === 'Správce' || (u.station === q.station && u.shift === q.shift && !!u.canWrite);
       if (!canDecide) throw new Error('Žádost vyřídí editoři směny, ke které byla odeslána.');
       if (a.decision === 'reject') { ctx.backend.transact(function () { return { reqDecide: { id: q.id, status: 'zamítnuto', by: u.email } }; }); return { saved: true }; }
       var p = m.persons[a.pid];
@@ -354,10 +354,10 @@ var Api = (function () {
     swapDecide: function (ctx, a) {
       var u = ctx.user, q = swapOf(ctx.backend, String(a.id || ''));
       if (q.status !== 'převzato') throw new Error('Výměna ještě není převzata příslušníkem.');
-      var cmd = !!u.role && u.role !== 'Příslušník';
+      var cmd = !!u.canWrite;
       var fromSide = cmd && u.station === q.from.station && u.shift === q.from.shift;
       var toSide = cmd && u.station === q.to.station && u.shift === q.to.shift;
-      if (!fromSide && !toSide) throw new Error('Výměnu schvaluje velitel směny, ze které nebo na kterou se mění.');
+      if (!fromSide && !toSide) throw new Error('Výměnu schvaluje editor směny, ze které nebo na kterou se mění.');
       if (a.decision === 'reject') {
         ctx.backend.transact(function () { return { reqPatch: { id: q.id, expect: 'převzato', patch: { status: 'zamítnuto', decidedBy: u.email } } }; });
         return { saved: true };

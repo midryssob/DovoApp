@@ -24,3 +24,14 @@ const odp = await r.json(); // { ok: true, data } | { ok: false, error, code }
 ```
 
 Nová verze serveru: Implementovat → Spravovat implementace → upravit → Verze: nová. Adresa `/exec` zůstává stejná.
+
+## Data mimo repozitář (tabulky DovoTab)
+
+Tyto části nastavení jsou v tabulkách, ne v kódu – při změně je potřeba je držet ručně (a zapsat do CHANGELOGu):
+
+| Kde | Co | Hodnoty |
+|---|---|---|
+| SPRÁVCE CENTRÁLNÍ → OSOBY, sloupec U „Oprávnění“ | kdo smí v DovoApp zapisovat | `Editor` = zápis na své stanici a směně (velitel stanice: celá stanice), `Čtenář` = jen čtení; Správce zapisuje vždy |
+| SPRÁVCE CENTRÁLNÍ → APLIKACE | kdo se může přihlásit (e-mail, Aktivní) | |
+
+Vývojová kopie „VÝVOJ SPRÁVCE CENTRÁLNÍ“ sloupec „Oprávnění“ zatím nemá – server pak použije původní pravidlo podle role.
