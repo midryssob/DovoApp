@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#4f6d94"/><stop offset="0.55" stop-color="#22385a"/><stop offset="1" stop-color="#0f1b35"/>
+    </linearGradient>
+    <linearGradient id="helm" x1="0.2" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#f6f26a"/><stop offset="0.45" stop-color="#e3dc1c"/><stop offset="1" stop-color="#a59a06"/>
+    </linearGradient>
+    <linearGradient id="helmDark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f8506"/><stop offset="0.5" stop-color="#c9c012"/><stop offset="1" stop-color="#8f8506"/>
+    </linearGradient>
+    <linearGradient id="visor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3d27a"/><stop offset="0.5" stop-color="#c8962e"/><stop offset="1" stop-color="#7a5414"/>
+    </linearGradient>
+    <linearGradient id="stripe" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9aa3ad"/><stop offset="0.5" stop-color="#f4f6f8"/><stop offset="1" stop-color="#9aa3ad"/>
+    </linearGradient>
+    <linearGradient id="flameO" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#e2380f"/><stop offset="0.55" stop-color="#f7841a"/><stop offset="1" stop-color="#ffc62b"/>
+    </linearGradient>
+    <linearGradient id="flameY" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#ff9a1f"/><stop offset="1" stop-color="#fff07a"/>
+    </linearGradient>
+    <linearGradient id="cal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe8f3"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#050b18" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+<g transform="translate(51.2 51.2) scale(0.8)">
+
+  <!-- plameny: kolébka pod helmou -->
+  <g filter="url(#sh)">
+    <path fill="url(#flameO)" d="M256 472 C190 470 118 442 96 384 C84 350 84 292 92 246 C100 282 112 300 128 310 C122 284 128 256 148 232 C150 262 160 284 176 298 C172 282 176 262 190 244 C196 276 204 304 218 326 C230 346 244 356 256 358 C268 356 282 346 294 326 C308 304 316 276 322 244 C336 262 340 282 336 298 C352 284 362 262 364 232 C384 256 390 284 384 310 C400 300 412 282 420 246 C428 292 428 350 416 384 C394 442 322 470 256 472 Z"/>
+    <path fill="url(#flameY)" d="M256 454 C206 452 150 430 132 386 C124 364 124 330 132 306 C138 328 148 340 162 348 C158 326 162 304 176 286 C180 312 192 334 208 350 C222 362 240 370 256 372 C272 370 290 362 304 350 C320 334 332 312 336 286 C350 304 354 326 350 348 C364 340 374 328 380 306 C388 330 388 364 380 386 C362 430 306 452 256 454 Z"/>
+  </g>
+
+  <!-- helma: moderní evropský typ (kopule s hřebenem, kryté boky, zlatý štít, reflexní pruhy) -->
+  <g filter="url(#sh)">
+    <path d="M118 238 C108 138 176 54 256 50 C336 54 404 138 394 238 L374 254 C370 224 340 204 256 202 C172 204 142 224 138 254 Z" fill="url(#helm)" stroke="#6b6404" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M138 254 C142 224 172 204 256 202 C340 204 370 224 374 254 L366 258 C360 232 332 214 256 212 C180 214 152 232 146 258 Z" fill="#26262a"/>
+    <path d="M152 258 C158 236 186 222 256 220 C326 222 354 236 360 258 C352 268 330 272 312 268 C296 262 278 260 256 260 C234 260 216 262 200 268 C182 272 160 268 152 258 Z" fill="url(#visor)"/>
+    <path d="M168 250 C190 236 222 230 256 230" stroke="#fff3c4" stroke-width="5" fill="none" opacity="0.6" stroke-linecap="round"/>
+    <path d="M236 54 C246 50 266 50 276 54 L284 202 C266 200 246 200 228 202 Z" fill="#fbf8a0" opacity="0.8"/>
+    <path d="M242 56 L234 202 M270 56 L278 202" stroke="#a59a06" stroke-width="3" fill="none"/>
+    <path d="M132 160 C160 134 196 122 230 120 L229 142 C198 144 168 156 140 180 Z" fill="url(#stripe)"/>
+    <path d="M380 160 C352 134 316 122 282 120 L283 142 C314 144 344 156 372 180 Z" fill="url(#stripe)"/>
+    <path d="M120 214 C122 204 126 196 132 190 L136 232 L124 236 Z" fill="url(#stripe)"/>
+    <path d="M392 214 C390 204 386 196 380 190 L376 232 L388 236 Z" fill="url(#stripe)"/>
+    <path d="M160 118 C180 88 208 70 232 64 C212 82 194 104 182 134 Z" fill="#ffffff" opacity="0.5"/>
+  </g>
+<!-- kalendář s hodinami -->
+  <g filter="url(#sh)" transform="translate(0 40)">
+    <rect x="182" y="226" width="134" height="118" rx="14" fill="url(#cal)" stroke="#1f3558" stroke-width="5"/>
+    <path d="M182 254 V240 a14 14 0 0 1 14 -14 H302 a14 14 0 0 1 14 14 V254 Z" fill="#3f78c0"/>
+    <rect x="208" y="214" width="9" height="26" rx="4.5" fill="#1f3558"/>
+    <rect x="281" y="214" width="9" height="26" rx="4.5" fill="#1f3558"/>
+    <g fill="#9fbbe0">
+      <rect x="198" y="266" width="20" height="16" rx="3"/><rect x="226" y="266" width="20" height="16" rx="3"/><rect x="254" y="266" width="20" height="16" rx="3"/><rect x="282" y="266" width="20" height="16" rx="3"/>
+      <rect x="198" y="290" width="20" height="16" rx="3"/><rect x="226" y="290" width="20" height="16" rx="3"/><rect x="254" y="290" width="20" height="16" rx="3"/>
+      <rect x="198" y="314" width="20" height="16" rx="3"/><rect x="226" y="314" width="20" height="16" rx="3"/>
+    </g>
+    <path d="M226 296 l14 14 l30 -32" fill="none" stroke="#d8261c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="314" cy="326" r="38" fill="#ffffff" stroke="#1f3558" stroke-width="6"/>
+    <circle cx="314" cy="326" r="29" fill="#e9f0f8"/>
+    <path d="M314 304 V326 H332" fill="none" stroke="#1f3558" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  </g>
+</svg>

@@ -1,5 +1,9 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – nové logo (vektorové, bez nápisu)
+- Logo překresleno jako vektor (`web/ikony/logo.svg`, `logo-maskable.svg`): moderní evropská zásahová přilba (kopule se středovým hřebenem, kryté boky, zlatý štít, stříbrné reflexní pruhy) v signální žluté, kalendář s hodinami, pod ním žluto-oranžové plameny místo rukou. Bez nápisu – název zobrazí telefon pod ikonou.
+- Všechny ikony (iPhone, Android, maskable, favicon, znak na přihlášení) vygenerovány z SVG; mezipaměť kostry `v0.3.4`.
+
 ## 2026-11-30 – ikona jen se znakem a nápisem DovoApp
 - Ikona aplikace: znak (přilba, kalendář, hodiny, ruce) + nápis „DovoApp“, bez řádků „CHRUDIM“ a „ÚZEMNÍ ODBOR“ (na ploše nebyly čitelné); znak mírně zvětšen.
 - Přihlašovací obrazovka: místo „DA“ znak loga (`ikony/znak-144.png`); favicon = znak.
