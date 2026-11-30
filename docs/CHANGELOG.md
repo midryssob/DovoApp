@@ -1,5 +1,8 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – test na Androidu
+- Mirek ověřil běh DovoApp na Androidu; plán B2, fáze 6 – ruční testy na všech zařízeních hotové (`docs/plan-b2.md`).
+
 ## 2026-11-30 – tabulky VÝVOJ srovnány se živými, hlavní adresa na serveru VÝVOJ
 - Tabulky „VÝVOJ …“ srovnány s živými DovoTab (stav 30. 11. 2026 večer) nástrojem `syncVyvojProvest` / `syncSpravceRucniProvest` v projektu Apps Script „DovoTab VÝVOJ – nástroje“ (mimo repozitář, patří k DovoTab). Mění jen ruční buňky:
   - 9 souborů směn: ZÁPIS – kódy osob (řádky osob, B:L, párování podle jména) a ruční Doplnění 4–5; list FPD A:E. Přepsáno 1 519 buněk ZÁPISU, FPD vyprázdněno (živé má 1 řádek – Hlinsko A). Vzorce, Doplnění 1–3 (z předání), PŘIPOJENÍ a importy beze změny.
