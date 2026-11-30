@@ -7,6 +7,8 @@ var Api = (function () {
   function build() {
   var L = typeof Logic !== 'undefined' ? Logic : require('./Logic.js');
   var COMMANDERS = ['Správce', 'Velitel stanice', 'Velitel čety', 'Velitel družstva'];
+  /* Karta Velitel: velitelská role a oprávnění Editor (Čtenář ji nevidí); Správce vždy. */
+  function isCommander(u) { return u.role === 'Správce' || (COMMANDERS.indexOf(u.role) >= 0 && !!u.canWrite); }
 
   function pub(p) {
     return {
@@ -87,7 +89,7 @@ var Api = (function () {
         user: userOut(u), nextOwn: (function () { var d = t, i = 0; while (i < 400 && d <= m.yearEnd() && L.ORDER.indexOf(u.shift) >= 0 && m.shiftOn(d) !== u.shift) { d = L.addDays(d, 1); i++; } return d; })(), swaps: swapsFor(ctx.backend, u), reqs: (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (q) { return q.kind !== 'vymena' && q.status === 'čeká' && ((q.station === u.station && q.shift === u.shift && !!u.role && u.role !== 'Příslušník') || q.by === u.email); }).map(function (q) { return { id: q.id, date: q.date, by: q.byName, note: q.note || '', srcStation: q.station, srcShift: q.shift, forStation: q.forStation, forShift: q.forShift, incoming: q.station === u.station && q.shift === u.shift, canDecide: u.role === 'Správce' || (q.station === u.station && q.shift === u.shift && !!u.role && u.role !== 'Příslušník') }; }), today: t, year: m.s.year, stations: m.s.stations,
         fpd: now.fpd, fpdEnd: end.fpd, qcur: (function () { var qn = Math.ceil(+t.slice(5, 7) / 3), qd = m.s.year + (qn === 1 ? '-03-31' : qn === 2 ? '-06-30' : qn === 3 ? '-09-30' : '-12-31'); return { date: qd, fpd: m.ledger(u, qd).fpd }; })(), quarters: [1, 2, 3, 4].map(function (q) { var qe = m.s.year + (q === 1 ? '-03-31' : q === 2 ? '-06-30' : q === 3 ? '-09-30' : '-12-31'); return { q: q, date: qe, fpd: m.ledger(u, qe).fpd }; }), dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed,
         vzs: now.vzs, lots: now.lots, expired: now.expired, next: next, hist: hist,
-        perms: { write: !!u.canWrite, commander: COMMANDERS.indexOf(u.role) >= 0, allStations: u.role === 'Správce' }
+        perms: { write: !!u.canWrite, commander: isCommander(u), allStations: u.role === 'Správce' }
       };
     },
 
@@ -133,7 +135,7 @@ var Api = (function () {
 
     commander: function (ctx, a) {
       var m = ctx.model, u = ctx.user;
-      if (COMMANDERS.indexOf(u.role) < 0) throw new Error('Přehled je jen pro velitele a správce.');
+      if (!isCommander(u)) throw new Error('Přehled je jen pro velitele s oprávněním Editor a správce.');
       var all = a.station === 'Vše';
       if (all && u.role !== 'Správce') throw new Error('Přehled napříč stanicemi je jen pro správce.');
       var sh = (a.shift === 'A' || a.shift === 'B' || a.shift === 'C') ? a.shift : '';

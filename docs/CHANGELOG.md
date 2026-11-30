@@ -1,5 +1,8 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – karta Velitel jen pro Editory
+- Karta „Velitel“ (přehled velitele) se zobrazí jen velitelské roli s oprávněním Editor (OSOBY, sloupec Oprávnění) a Správci; Čtenář ji nevidí ani při velitelské roli a server mu přehled odmítne (`isCommander` v `Api.gs`, `perms.commander`).
+
 ## 2026-11-30 – oprávnění Editor / Čtenář z listu OSOBY
 - Server: kdo smí v aplikaci zapisovat, určuje nový sloupec „Oprávnění“ v listu OSOBY (SPRÁVCE CENTRÁLNÍ, sloupec U; hodnoty Editor / Čtenář, velikost písmen nerozhoduje). Pole osoby `opr` a `canWrite` (`Data.gs`); Správce zapisuje vždy (i účet ze SPRAVCI).
 - `M.canEdit` (`Logic.gs`): Čtenář nezapisuje; Editor zapisuje na své stanici a směně, Velitel stanice s oprávněním Editor na celé své stanici. Role (Velitel čety / družstva / stanice) dál určují přehledy, Editor/Čtenář jen zápis.
