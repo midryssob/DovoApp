@@ -4,7 +4,7 @@
 Příčiny občasného selhání (analýza): studený start Apps Scriptu + prázdná mezipaměť (čtení 10 tabulek), přerušení požadavku telefonem (zámek displeje, přepnutí sítě), chyby Googlu bez hlavičky CORS (prohlížeč je hlásí jako výpadek sítě), bez automatického opakování; výpadek při startu navíc vracel přihlašovací obrazovku.
 - Web (`api.js`): čtecí akce se při výpadku spojení opakují (3 pokusy, pauza 1,5 s a 4 s); zápisy, e-mail s kódem a přihlášení se neopakují. Hlášky rozlišují bez internetu / server neodpověděl včas / spojení selhalo. Posledních 20 chyb spojení se ukládá v telefonu (`DovoApi.chyby()`).
 - Web (`app.js`): po 4 s čekání hláška „Server se probouzí…“; výpadek při startu už neodhlásí – zobrazí „Zkusit znovu“ (token zůstává); chyba na obrazovce má tlačítko „Zkusit znovu“; po návratu do aplikace po více než minutě se data obnoví (pokud není otevřený formulář).
-- Server: mezipaměť SPRÁVCE i souborů směn 20 min; nová funkce `zahrejMezipamet()` je předem načte. V provozu časovač každých 10 min (Spouštěče, cca 15 min běhu denně z limitu 90 min). Ruční změna v tabulce se v aplikaci projeví do 10 min, zápis z aplikace hned. Provozní API nasazeno ve verzi 2.
+- Server: mezipaměť SPRÁVCE i souborů směn 30 min; nová funkce `zahrejMezipamet()` je předem načte. Záznamy spuštění potvrdily příčinu: požadavek s prázdnou mezipamětí trval v provozu 19 s, zahřátí 26 s. V provozu časovač každých 15 min, v noci (22–5 h) se přeskakuje – cca 30 min běhu denně z limitu 90 min. Ruční změna v tabulce se v aplikaci projeví do 15 min, zápis z aplikace hned. Provozní API nasazeno ve verzi 3.
 - B1 (stránka „Aplikace se přestěhovala“): místo „DA“ logo DovoApp (verze 36).
 - Mezipaměť kostry `v0.3.9`.
 
