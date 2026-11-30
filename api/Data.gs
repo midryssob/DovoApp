@@ -9,7 +9,7 @@
  */
 var TZ = 'Europe/Prague';
 /* SPRAVCE_ID_DEFAULT je v Config.gs (mimo repozitář, vzor Config.example.gs). */
-var CACHE_TTL = 300; // mezipaměť dat ze SPRÁVCE: 5 minut
+var CACHE_TTL = 1200; // mezipaměť dat ze SPRÁVCE: 20 minut (obnovuje ji časovač zahrejMezipamet každých 10 min)
 
 /* Role v aplikaci podle příjmení (první slovo jména v APLIKACE/OSOBY). Kdo není v seznamu a má v OSOBY
  * zaškrtnuto „Velitel“, je Velitel družstva (stejná práva jako Velitel čety); ostatní jsou Příslušník.
@@ -239,7 +239,7 @@ function smazatZkusebniZapisy() {
   Logger.log('Smazáno zkušebních zápisů: ' + n);
 }
 
-/** Spustit ručně v editoru po úpravě APLIKACE/OSOBY, pokud nechcete čekat 5 minut. */
+/** Spustit ručně v editoru po úpravě APLIKACE/OSOBY, pokud nechcete čekat na časovač (max. 10 minut). */
 function obnovitData() { cacheClear_(); Logger.log('Mezipaměť vymazána, data ze SPRÁVCE se načtou znovu.'); }
 
 /* Mezipaměť dat ze SPRÁVCE (dělená na části kvůli limitu 100 kB na hodnotu). */
@@ -258,3 +258,20 @@ function cacheGet_() {
   return JSON.parse(json);
 }
 function cacheClear_() { CacheService.getScriptCache().remove('dt_n'); }
+
+/**
+ * Zahřátí mezipaměti – spouští časovač (Spouštěče → zahrejMezipamet, každých 10 minut).
+ * Načte SPRÁVCE i soubory směn předem a rovnou je uloží, takže uživatel skoro nikdy nečeká
+ * na čtení 10 tabulek (studený start). Do tabulek nic nezapisuje.
+ */
+function zahrejMezipamet() {
+  var t0 = Date.now();
+  cachePut_(readSpravce_());
+  CacheService.getScriptCache().remove('tab_files');
+  var n = 0;
+  if (tabCteniZapnuto_()) {
+    var files = tabSoubory_();
+    Object.keys(files).forEach(function (k) { var recs = tabNactiSoubor_(k, files[k]); tabCachePut_(k, recs); n += recs.length; });
+  }
+  Logger.log('Mezipaměť zahřáta: ' + n + ' zápisů ze směn, ' + (Date.now() - t0) + ' ms');
+}

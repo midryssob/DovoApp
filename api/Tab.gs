@@ -15,7 +15,7 @@ var TAB_BLOK = 29;          // řádků na měsíc v listu ZÁPIS
 var TAB_OSOB = 15;          // řádků osob v bloku
 var TAB_DNU = 11;           // sloupců B:L s daty služeb
 var TAB_RUCNI_DOPL = [3, 4]; // Doplnění 4 a 5 (0 = Doplnění 1) – ruční řádky; 1–3 plní tabulka sama (z předání)
-var TAB_CACHE_TTL = 120;    // mezipaměť zápisů ze směn (s)
+var TAB_CACHE_TTL = 1200;   // mezipaměť zápisů ze směn (s); obnovuje ji časovač zahrejMezipamet, zápis z aplikace maže svůj soubor hned
 
 function tabZapisZapnut_() {
   if (typeof ZAPIS_DO_TABULEK !== 'undefined' && ZAPIS_DO_TABULEK === true) return true;
@@ -42,7 +42,7 @@ function tabSoubory_() {
     if (st && /^[ABC]$/.test(sh) && m) out[st + '|' + sh] = m[1];
   });
   if (Object.keys(out).length < 9) throw new Error('V listu PŘIPOJENÍ ve SPRÁVCI chybí adresy souborů směn.');
-  c.put('tab_files', JSON.stringify(out), 600);
+  c.put('tab_files', JSON.stringify(out), 1800);
   return out;
 }
 

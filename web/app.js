@@ -54,6 +54,11 @@
   function call(action, args) {
     return new Promise(function (resolve, reject) {
       var req = { token: S.token, action: action, args: args || {} };
+      // Po 4 s bez odpovědi dát vědět, že se čeká na server (studený start Apps Scriptu).
+      var waitT = PREVIEW ? null : setTimeout(function () { toast('Server se probouzí, chvilku strpení…'); }, 4000);
+      var res0 = resolve, rej0 = reject;
+      resolve = function (v) { clearTimeout(waitT); res0(v); };
+      reject = function (e) { clearTimeout(waitT); rej0(e); };
       function done(r) {
         if (r && r.ok) return resolve(r.data);
         if (r && r.auth) { S.token = null; store.set('dt_token', null); if (window.DovoPwa) DovoPwa.poOdhlaseni(); renderLogin('', r.error); }
@@ -178,7 +183,7 @@
     $('#acct').onclick = accountSheet;
   }
   function setHead(t, s) { $('#ttl').textContent = t; $('#sub').textContent = s || ''; }
-  function fail(e) { $('#main').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>'; }
+  function fail(e) { var m = $('#main'); if (!m) return toast(e.message || e); m.innerHTML = '<div class="err">' + esc(e.message || e) + '</div><button class="btn sec block mt" id="retryView">Zkusit znovu</button>'; $('#retryView').onclick = function () { go(S.tab); }; }
 
   function go(tab) {
       if (S.me && S.tab !== tab && tab === 'smena' && !S.keepDate) S.date = S.me.nextOwn || S.me.today; S.keepDate = false;
@@ -197,8 +202,24 @@
       S.me = me; S.date = S.date || me.today; S.station = S.station || me.user.station; S.cmd = S.cmd || me.user.station;
       S.ym = S.ym || me.today.slice(0, 7); S.date = S.date || me.nextOwn || me.today; S.shift = S.shift || (['A', 'B', 'C'].indexOf(me.user.shift) >= 0 ? me.user.shift : 'A');
       go(S.tab);
-    }).catch(function (e) { if (S.token) renderLogin('', e.message); });
+    }).catch(function (e) {
+      if (!S.token) return; // neplatné přihlášení už vyřešil call() (přihlašovací obrazovka)
+      // Výpadek spojení neznamená odhlášení: nabídnout nový pokus, token zůstává.
+      $('#app').innerHTML = '<main style="padding-top:40px"><div class="err">' + esc(e.message || e) + '</div><button class="btn block mt" id="retryBoot">Zkusit znovu</button></main>';
+      $('#retryBoot').onclick = boot;
+    });
   }
+
+  // Po návratu do aplikace (odemčení, přepnutí zpět) po více než minutě obnovit data – pokud není otevřený formulář.
+  var hiddenAt = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (!hiddenAt || Date.now() - hiddenAt < 60000) return;
+    hiddenAt = 0;
+    if (!S.token) return;
+    if ($('#sheet-root') && $('#sheet-root').innerHTML) return;
+    if (!S.me || !$('#main')) boot(); else go(S.tab);
+  });
 
   /* ---------- Moje ---------- */
   function reqsHtml(reqs) {
