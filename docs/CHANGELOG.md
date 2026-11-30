@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – úpravy sekce Moje
+- Dlaždice FPD: zobrazuje jen FPD ke konci aktuálního čtvrtletí; klepnutím se rozbalí čtvrtletí a konec roku, dalším klepnutím se sbalí (nápověda „podrobnosti ▾“ / „sbalit ▴“).
+- „Moje dovolená a nepřítomnost“: nejdřív soupis záznamů, kalendář až pod ním (detail dne mezi soupisem a kalendářem).
+- Mezipaměť kostry `v0.3.7`.
+
 ## 2026-11-30 – logo bez státního znaku
 - Z přilby na logu odstraněn štít se lvem (státní znak); místo doplněno tmavým čelním dílem přilby. Všechny ikony přegenerovány, mezipaměť kostry `v0.3.6`.
 
