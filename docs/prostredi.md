@@ -1,5 +1,7 @@
 # Prostředí DovoApp
 
+> **Dočasně od 30. 11. 2026:** hlavní adresa `https://midryssob.github.io/DovoApp/` používá server **VÝVOJ** (tabulky „VÝVOJ …“, čtení i zápis), stejně jako `/vyvoj/`. Návrat na provoz = vrátit hodnoty v `web/config.provoz.js` (jsou v komentáři v souboru).
+
 | | VÝVOJ | PROVOZ |
 |---|---|---|
 | Web DovoApp | `https://midryssob.github.io/DovoApp/vyvoj/` (`web/config.js`) | `https://midryssob.github.io/DovoApp/` (`web/config.provoz.js`) |

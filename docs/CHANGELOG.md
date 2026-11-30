@@ -1,5 +1,14 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – tabulky VÝVOJ srovnány se živými, hlavní adresa na serveru VÝVOJ
+- Tabulky „VÝVOJ …“ srovnány s živými DovoTab (stav 30. 11. 2026 večer) nástrojem `syncVyvojProvest` / `syncSpravceRucniProvest` v projektu Apps Script „DovoTab VÝVOJ – nástroje“ (mimo repozitář, patří k DovoTab). Mění jen ruční buňky:
+  - 9 souborů směn: ZÁPIS – kódy osob (řádky osob, B:L, párování podle jména) a ruční Doplnění 4–5; list FPD A:E. Přepsáno 1 519 buněk ZÁPISU, FPD vyprázdněno (živé má 1 řádek – Hlinsko A). Vzorce, Doplnění 1–3 (z předání), PŘIPOJENÍ a importy beze změny.
+  - VÝVOJ SPRÁVCE: APLIKACE (+20 e-mailů) a OSOBY (nový sloupec U „Oprávnění“ – Editor/Čtenář jako v provozu). Sloupce s maticovými vzorci (pomocné sloupce OSOBY, „jméno“ ve VÝMĚNY) a odvozené listy (VZS, BILANCE, OBSAZENÍ, PŘEHLED …) se nepřepisují – přepočítají se samy. Listy VÝMĚNY jsou po srovnání prázdné jako v provozu.
+  - Před zápisem kontrola: cíle mají název „VÝVOJ …“, žádný neukazuje na živý soubor, data dnů ve všech blocích shodná, všechny osoby VÝVOJ mají řádek v živé tabulce. Původní stav lze vrátit historií verzí souborů na Disku.
+- Server VÝVOJ: smazány žádosti a výměny uložené v aplikaci (`smazatVsechnyZapisyAZadosti`, 2 záznamy), mezipaměť zahřáta (`zahrejMezipamet`: 159 zápisů ze směn, předtím 1 492 testovacích).
+- Web: hlavní adresa (`web/config.provoz.js`) dočasně přepnuta na server VÝVOJ, klíč úložiště sjednocen s `/vyvoj/` (přihlášení platí na obou adresách; kdo byl přihlášený jen na hlavní adrese, přihlásí se znovu – hesla nastavená v provozu na serveru VÝVOJ neplatí, funguje kód z e-mailu). Hodnoty pro návrat na provoz jsou v komentáři v souboru.
+- Server PROVOZ beze změny (dál čte živé tabulky, zkušební zápisy zůstávají v jeho vlastnostech skriptu).
+
 ## 2026-11-30 – zpětná vazba z aplikace
 - Web (`web/app.js`): v nabídce účtu (klepnutí na iniciály) nové tlačítko „Zpětná vazba“ nad „Změnit heslo“. Formulář: typ (Chyba / Návrh / Jiné), předmět (max. 120 znaků), popis (max. 4000 znaků). Automaticky se přiloží prostředí, obrazovka, zobrazený den/stanice/směna, adresa, zařízení, displej a posledních 5 chyb spojení.
 - Server: akce `feedback` (`Api.gs`) – smí každý přihlášený, i Čtenář; odeslání `Server.feedback` → nový soubor `ZpetnaVazba.gs`. E-mail jde na účet, pod kterým běží server (gmail stanice), a osobám ze `ZPETNA_VAZBA_JMENA` v `Config.gs` (e-mail se dohledá v APLIKACE, v repozitáři nejsou jména ani adresy; nouzově vlastnost skriptu `ZPETNA_VAZBA_EMAILY`). Odpovědět = e-mail uživatele, předmět `[DovoApp PROSTŘEDÍ] Typ: …`, limit 5 hlášení za hodinu na uživatele. Funkce `zpetnaVazbaTest()` v editoru vypíše příjemce (nic neodesílá).
