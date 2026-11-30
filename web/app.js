@@ -497,7 +497,7 @@
         if (r.fpdWarn != null && fpdCls(r.fpdWarn)) sub += ' · FPD ' + hrs(r.fpdWarn);
         var tag = r.canEdit ? 'button' : 'div';
         return '<' + tag + ' class="item' + (r.present ? '' : ' off') + '"' + (r.canEdit ? ' data-pid="' + esc(r.person.id) + '"' + (r.dopl ? ' data-target="' + esc(d.station) + '"' : '') : '') + '>' +
-          '<div class="main"><div class="t">' + esc(nameParts(r.person.name)[0] || '') + quals(r.person.q) + '</div><div class="s">' + esc(sub) + '</div></div><div class="end">' + right + '</div></' + tag + '>';
+          '<div class="main"><div class="t">' + esc(r.person.name ? shortName(r.person.name) : '') + quals(r.person.q) + '</div><div class="s">' + esc(sub) + '</div></div><div class="end">' + right + '</div></' + tag + '>';
       }
       html += '<h2 class="sec">Členové směny (' + d.rows.length + ')</h2><div class="list">' + d.rows.map(row).join('') + '</div>';
       if (d.dop.length) html += '<h2 class="sec">Doplnění z jiných směn</h2><div class="list">' + d.dop.map(row).join('') + '</div>';

@@ -1,5 +1,8 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – Směna: jméno ve tvaru „Příjmení J.“
+- Karta Směna, seznamy Členové směny a Doplnění z jiných směn: k příjmení přidáno první písmeno křestního jména s tečkou (funkce `shortName`), aby se odlišili lidé se stejným příjmením. Jen web.
+
 ## 2026-11-30 – Požádat o doplnění: jednoznačný výběr směny
 - Obrazovka Směna → Požádat o doplnění (`reqSheet` v `web/app.js`): po klepnutí na směnu ostatní možnosti zmizí, vybraná má červený proužek vlevo a místo stavu (např. „OK“) štítek „Zrušit výběr“. Klepnutí na vybranou směnu vrátí celý seznam a skryje poznámku a tlačítko Odeslat. Změna dne výběr zruší jako dřív.
 - Jen web (`web/app.js`, `web/styles.css`), server beze změny; staré rozhraní B1 (`api/App.html`) se neupravuje (B1 jen přesměrovává).
