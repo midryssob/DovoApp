@@ -416,15 +416,41 @@ var Api = (function () {
     },
 
     storno: function (ctx, a) {
-      var uid = ctx.user.id;
-      ctx.backend.transact(function (data) {
+      var uid = ctx.user.id, B = ctx.backend, hit = null;
+      B.transact(function (data) {
         var m = new L.Model(data), u = m.persons[uid];
         var r = data.records.filter(function (x) { return x.id === a.id && x.status !== 'storno'; })[0];
         if (!r) throw new Error('Záznam neexistuje nebo už je stornován.');
         if (!m.canEdit(u, m.persons[r.pid], r.date, r.code === 'DOPL' ? r.target : null)) throw new Error('K tomuto záznamu nemáte oprávnění.');
+        hit = { pid: r.pid, date: r.date, code: r.code, target: r.target || '' };
         return { storno: r.id, by: u.email };
       });
-      return { saved: true };
+      /* Schválená výměna = dva zápisy (kód „Výměna“ u předávajícího + doplnění u přebírajícího).
+       * Storno jednoho z nich zruší celou výměnu: stornuje i protějšek a žádost označí jako zrušenou. */
+      var out = { saved: true };
+      if (hit && (hit.code === 'Výměna' || hit.code === 'DOPL')) {
+        var q = (B.requests ? B.requests() : []).filter(function (x) {
+          return x.kind === 'vymena' && x.status === 'schváleno' && x.date === hit.date &&
+            ((x.from.pid === hit.pid && hit.code === 'Výměna') || (x.taker === hit.pid && (hit.code === 'Výměna' || hit.target === x.from.station)));
+        })[0];
+        if (q) {
+          var partner = q.from.pid === hit.pid ? q.taker : q.from.pid, pname = '';
+          try {
+            B.transact(function (data) {
+              var p = data.records.filter(function (x) {
+                return x.pid === partner && x.date === hit.date && x.status !== 'storno' && !x.auto &&
+                  (x.code === 'Výměna' || (x.code === 'DOPL' && x.target === q.from.station));
+              })[0];
+              if (!p) return {};
+              pname = p.pid;
+              return { storno: p.id, by: ctx.user.email };
+            });
+          } catch (e) { out.partnerError = String(e.message || e); }
+          B.transact(function () { return { reqPatch: { id: q.id, expect: 'schváleno', patch: { status: 'zrušeno', cancelledBy: ctx.user.email } } }; });
+          out.swapCancelled = true; out.partner = pname;
+        }
+      }
+      return out;
     }
   };
 

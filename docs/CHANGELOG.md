@@ -1,5 +1,12 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – storno schválené výměny ruší oba zápisy
+- Chyba: po schválení výměny se zapíše kód „Výměna“ u předávajícího a jméno přebírajícího do Doplnění 4/5. Storno kódu „Výměna“ smazalo jen buňku předávajícího, přebírající zůstal v Doplnění (např. VÝVOJ 11. 1. 2027) a žádost zůstala „schváleno“.
+- Oprava (`storno` v `Api.gs`): když stornovaný zápis patří ke schválené výměně (stejné datum, předávající s kódem „Výměna“, nebo přebírající s doplněním na stanici předávajícího), stornuje se i protějšek a žádost dostane stav „zrušeno“ (`cancelledBy`). Funguje z obou stran. Doplnění z předání (`auto`) se nemaže.
+- Web (`app.js`): po stornu výměny hláška „Výměna zrušena – odstraněn i zápis: Příjmení J.“.
+- Nasazeno: VÝVOJ verze 7 („DovoApp API VÝVOJ 0.2.7“) a web. PROVOZ: kód v editoru uložen, nová verze zatím nevydána (hlavní adresa běží na VÝVOJ).
+- Pozůstatek z doby před opravou (Štěrba 11. 1. v Doplnění VÝVOJ Chrudim) odstraní storno jeho doplnění v aplikaci – žádost se zároveň označí jako zrušená.
+
 ## 2026-11-30 – test na Androidu
 - Mirek ověřil běh DovoApp na Androidu; plán B2, fáze 6 – ruční testy na všech zařízeních hotové (`docs/plan-b2.md`).
 
