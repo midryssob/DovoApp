@@ -59,6 +59,7 @@ button.item:active { background: var(--soft); }
 .item .s { font-size: 13px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item .end { text-align: right; flex: none; }
 .item.off .t { color: var(--mute); }
+button.item.on { box-shadow: inset 4px 0 0 var(--accent); background: var(--soft); }
 .empty { padding: 18px 16px; color: var(--mute); text-align: center; }
 
 .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--soft); color: var(--mute); }

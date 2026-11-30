@@ -588,11 +588,27 @@
     function grid(date) {
       $('#rgrid').innerHTML = '<div class="skeleton mt"></div>';
       call('freeCrews', { date: date }).then(function (list) { var ORD = ['A', 'B', 'C'], mi = ORD.indexOf(d.shift), prev = ORD[(mi + 2) % 3], next = ORD[(mi + 1) % 3]; list = list.map(function (x) { x.rel = x.shift === prev ? 'přede mnou' : x.shift === next ? 'za mnou' : ''; return x; }).sort(function (a, b) { return (a.rel ? 0 : 1) - (b.rel ? 0 : 1); });
-        $('#rgrid').innerHTML = '<div class="note mt">Vyberte směnu a stanici, ze které chcete doplnit.</div><div class="list">' + list.map(function (x) {
-          return '<button class="item" data-rs="' + esc(x.station) + '|' + esc(x.shift) + '"><div class="main"><div class="t">' + esc(x.station + ' · směna ' + x.shift + (x.rel ? ' · bezprostředně ' + x.rel : '')) + '</div><div class="s">' + esc(x.osob + ' / ' + x.min + ' osob' + (x.lacks.length ? ' · chybí ' + x.lacks.join(', ') : '')) + '</div></div><div class="end"><span class="pill info">' + esc(x.status) + '</span></div></button>';
+        $('#rgrid').innerHTML = '<div class="note mt" id="rhint">Vyberte směnu a stanici, ze které chcete doplnit.</div><div class="list">' + list.map(function (x) {
+          return '<button class="item" aria-pressed="false" data-rs="' + esc(x.station) + '|' + esc(x.shift) + '"><div class="main"><div class="t">' + esc(x.station + ' · směna ' + x.shift + (x.rel ? ' · bezprostředně ' + x.rel : '')) + '</div><div class="s">' + esc(x.osob + ' / ' + x.min + ' osob' + (x.lacks.length ? ' · chybí ' + x.lacks.join(', ') : '')) + '</div></div><div class="end"><span class="pill info" data-st="' + esc(x.status) + '">' + esc(x.status) + '</span></div></button>';
         }).join('') + '</div>';
+        // Výběr směny: ostatní možnosti se skryjí, u vybrané je místo stavu „Zrušit výběr“; opětovné klepnutí vrátí celý seznam.
+        function select(btn) {
+          Array.prototype.forEach.call(document.querySelectorAll('[data-rs]'), function (b) {
+            var on = b === btn, pl = b.querySelector('.end .pill');
+            b.style.display = btn && !on ? 'none' : '';
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            pl.textContent = on ? 'Zrušit výběr' : pl.getAttribute('data-st');
+            pl.className = 'pill ' + (on ? 'accent' : 'info');
+          });
+          $('#rhint').textContent = btn ? 'Vybraná směna (klepnutím výběr zrušíte):' : 'Vyberte směnu a stanici, ze které chcete doplnit.';
+          if (!btn) $('#rpick').innerHTML = '';
+        }
         Array.prototype.forEach.call(document.querySelectorAll('[data-rs]'), function (b) {
-          b.onclick = function () { var p = b.getAttribute('data-rs').split('|'); pick(date, p[0], p[1]); };
+          b.onclick = function () {
+            if (b.classList.contains('on')) { select(null); return; }
+            var p = b.getAttribute('data-rs').split('|'); select(b); pick(date, p[0], p[1]);
+          };
         });
       }).catch(fail);
     }

@@ -1,5 +1,9 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – Požádat o doplnění: jednoznačný výběr směny
+- Obrazovka Směna → Požádat o doplnění (`reqSheet` v `web/app.js`): po klepnutí na směnu ostatní možnosti zmizí, vybraná má červený proužek vlevo a místo stavu (např. „OK“) štítek „Zrušit výběr“. Klepnutí na vybranou směnu vrátí celý seznam a skryje poznámku a tlačítko Odeslat. Změna dne výběr zruší jako dřív.
+- Jen web (`web/app.js`, `web/styles.css`), server beze změny; staré rozhraní B1 (`api/App.html`) se neupravuje (B1 jen přesměrovává).
+
 ## 2026-11-30 – karta Velitel jen pro Editory
 - Karta „Velitel“ (přehled velitele) se zobrazí jen velitelské roli s oprávněním Editor (OSOBY, sloupec Oprávnění) a Správci; Čtenář ji nevidí ani při velitelské roli a server mu přehled odmítne (`isCommander` v `Api.gs`, `perms.commander`).
 - Nasazeno: VÝVOJ verze 4 („DovoApp API VÝVOJ 0.2.5“), PROVOZ verze 5 („DovoApp API PROVOZ 0.2.5“). Web beze změny (karta se řídí `perms.commander`); projeví se po obnovení aplikace.
