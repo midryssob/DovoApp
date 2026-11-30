@@ -1,5 +1,8 @@
 # CHANGELOG – DovoApp
 
+## 2026-11-30 – test na služebním PC HZS
+- Služební PC HZS: DovoApp na GitHub Pages se otevře a spojí se serverem Apps Script, test úspěšný. Riziko blokace domén ve služební síti odpadá.
+
 ## 2026-11-29 – B1 přesměrována na DovoApp (fáze 7)
 - Projekt Apps Script „DovoTab demo“ (B1), nasazení verze 35 (stejná adresa `/exec`): `doGet` ukáže stránku „Aplikace se přestěhovala“ s tlačítkem na `https://midryssob.github.io/DovoApp/` a pokusí se přesměrovat automaticky. Původní rozhraní zůstalo jako `doGetPuvodni_` (návrat = přejmenovat zpět a nasadit novou verzi, nebo v Spravovat implementace vybrat verzi 34).
 - Ověřeno na telefonu: stránka se zobrazí, tlačítko „Otevřít DovoApp“ funguje. Automatické přesměrování Google v rámečku Apps Scriptu nepovolí (přesměrovat lze jen po kliknutí) – je to očekávané, tlačítko stačí.

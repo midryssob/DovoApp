@@ -21,13 +21,13 @@ Tabulky DovoTab zůstávají zdrojem pravdy. Provozní náklady 0 Kč. Odhad 15�
 ## Fáze
 | # | Fáze | Obsah | Kdo | Stav |
 |---|---|---|---|---|
-| 0 | GitHub | Repozitář `midryssob/DovoApp`, přístup pro Claude; test domén na služebním PC | Mirek | repozitář hotov, test PC čeká |
+| 0 | GitHub | Repozitář `midryssob/DovoApp`, přístup pro Claude; test domén na služebním PC | Mirek | hotovo (test služebního PC 30. 11. OK) |
 | 1 | Repozitář + vývojová data | Struktura, převzetí kódu B1, kopie DovoTab „VÝVOJ …“ přepojené mezi sebou | Claude | hotovo 29. 11. |
 | 2 | API | `doPost` router, jednotný JSON, `ping`/`verze`, zámky, limity; vývojové nasazení nad kopiemi; zápis do DovoTab | Claude | hotovo 29. 11. (test zápisu 13/13 OK, API verze 2) |
 | 3 | Rozhraní | `google.script.run` → `fetch`, konfigurace adresy API, přejmenování na DovoApp | Claude | hotovo 29. 11. (`web/`) |
 | 4 | PWA | Manifest, ikona, service worker, offline, iOS meta, odhlášení maže mezipaměť | Claude | hotovo 29. 11. |
 | 5 | Nasazení | GitHub Pages (Actions), provozní nasazení API | Claude; Pages případně Mirek | hotovo 29. 11. (web na Pages; provozní API bez zápisu, `/vyvoj/` = vývoj) |
-| 6 | Testy | Automatické testy; služební PC, Android, iPhone | Claude + Mirek | iPhone OK 29. 11.; služební PC a Android čekají |
+| 6 | Testy | Automatické testy; služební PC, Android, iPhone | Claude + Mirek | služební PC OK 30. 11., iPhone OK 29. 11.; Android čeká |
 | 7 | Přechod uživatelů | B1 odkáže na novou adresu, nové přihlášení, zpráva testerům | Claude připraví, Mirek rozešle | B1 přesměrována 29. 11.; text `docs/pro-testery.md` připraven, čeká rozeslání |
 | 8 | Úklid | B1 jen přesměrování, dokumentace | Claude | |
 
