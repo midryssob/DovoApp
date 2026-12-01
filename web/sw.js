@@ -2,13 +2,14 @@
  * DovoApp – service worker.
  * Ukládá do mezipaměti jen statickou kostru aplikace (HTML, CSS, JS, ikony), aby se rychle otevřela.
  * Data ze serveru (API) se NIKDY neukládají – jdou vždy živě přes síť.
- * Při nové verzi stačí zvýšit číslo ve VERZE; staré mezipaměti téhož rozsahu se smažou.
+ * Verzi (BUILD) doplní nasazení – každé nasazení tak nainstaluje nový service worker a staré mezipaměti téhož rozsahu se smažou.
  */
 // Vývoj (/vyvoj/) a provoz (/) běží na stejné doméně → mezipaměti se rozlišují podle rozsahu (scope).
 var PREFIX = 'dovoapp|' + self.registration.scope + '|';
-var VERZE = PREFIX + 'v0.3.9';
+var BUILD = 'dev';
+var VERZE = PREFIX + 'v0.4.0|' + BUILD;
 var KOSTRA = [
-  './', 'index.html', 'styles.css', 'config.js', 'api.js', 'pwa.js', 'app.js', 'offline.html',
+  './', 'index.html', 'styles.css', 'verze.js', 'config.js', 'api.js', 'pwa.js', 'app.js', 'offline.html',
   'manifest.webmanifest', 'ikony/favicon-64.png', 'ikony/ikona-192.png', 'ikony/ikona-512.png', 'ikony/apple-touch-icon.png', 'ikony/znak-144.png'
 ];
 
@@ -27,8 +28,13 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   // Jen GET na vlastní adrese; API (jiná doména, POST) jde mimo service worker.
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  // verze.json se nikdy neukládá (kontrola aktualizace).
+  if (/\/verze\.json$/.test(url.pathname)) return;
   // Síť napřed (vždy čerstvá verze), mezipaměť jen při výpadku sítě.
-  e.respondWith(fetch(req).then(function (res) {
+  // cache: 'no-cache' = prohlížeč si u serveru ověří, že soubor není starší (GitHub Pages jinak dovolí až 10 min starou kopii).
+  var sit;
+  try { sit = req.mode === 'navigate' ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : new Request(req, { cache: 'no-cache' }); } catch (x) { sit = req; }
+  e.respondWith(fetch(sit).then(function (res) {
     if (res && res.ok) { var kopie = res.clone(); caches.open(VERZE).then(function (c) { c.put(req, kopie); }); }
     return res;
   }).catch(function () {

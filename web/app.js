@@ -210,10 +210,44 @@
     });
   }
 
+  /* ---------- aktualizace aplikace ----------
+   * Při spuštění, po návratu do aplikace a každých 30 min se porovná verze běžící aplikace (verze.js) s verzí na serveru (verze.json).
+   * Novější verze se načte sama, pokud není otevřený formulář; jinak se nahoře ukáže pruh s tlačítkem „Aktualizovat“. */
+  var BUILD = window.DOVOAPP_BUILD || 'dev', updChecked = 0;
+  function reloadForUpdate(nova) {
+    try { sessionStorage.setItem('dt_upd', nova); } catch (e) { }
+    try { navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }); } catch (e) { }
+    location.reload();
+  }
+  function updateBar(nova) {
+    if ($('#updbar')) return;
+    var d = document.createElement('div');
+    d.id = 'updbar';
+    d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:60;background:var(--accent);color:#fff;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25)';
+    d.innerHTML = '<span>Je k dispozici nová verze aplikace.</span><button class="pill" id="updgo" style="background:#fff;color:var(--accent);border:0;font-weight:600">Aktualizovat</button>';
+    document.body.appendChild(d);
+    $('#updgo').onclick = function () { reloadForUpdate(nova); };
+  }
+  function checkUpdate(force) {
+    if (BUILD === 'dev' || location.protocol === 'file:') return;
+    if (!force && Date.now() - updChecked < 60000) return;
+    updChecked = Date.now();
+    fetch('verze.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.build || j.build === BUILD) return;
+      var uz = ''; try { uz = sessionStorage.getItem('dt_upd') || ''; } catch (e) { }
+      var formular = $('#sheet-root') && $('#sheet-root').innerHTML;
+      if (uz === j.build || formular) { updateBar(j.build); return; } // už jsme jednou načítali (soubory se ještě šíří) nebo je rozepsaný formulář
+      toast('Načítám novou verzi aplikace…');
+      setTimeout(function () { reloadForUpdate(j.build); }, 800);
+    }).catch(function () { /* bez sítě se nic nekontroluje */ });
+  }
+  setInterval(function () { if (!document.hidden) checkUpdate(); }, 30 * 60000);
+
   // Po návratu do aplikace (odemčení, přepnutí zpět) po více než minutě obnovit data – pokud není otevřený formulář.
   var hiddenAt = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { hiddenAt = Date.now(); return; }
+    checkUpdate();
     if (!hiddenAt || Date.now() - hiddenAt < 60000) return;
     hiddenAt = 0;
     if (!S.token) return;
@@ -700,6 +734,7 @@
   /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
   var NOVINKY = [
     { d: '2026-12-01', t: [
+      'Aplikace se sama aktualizuje: při spuštění a po návratu do ní zkontroluje, jestli je k dispozici nová verze, a načte ji. Když máte rozepsaný formulář, ukáže nahoře pruh „Aktualizovat“. Verzi najdete v nabídce účtu.',
       'Výměna směny: v „Potřebuji“ můžete zvolit funkci – velitel, strojník, lezec, nebo kombinaci strojník + lezec či velitel + lezec. Žádost pak uvidí a převezme jen ten, kdo funkci má v evidenci (u kombinace obě).',
       'Převzatou nebo schválenou výměnu lze zrušit tlačítkem „Zrušit výměnu“ (potvrzuje se druhým klepnutím). U schválené výměny se z tabulky smažou oba zápisy. Schválenou výměnu ruší editor dotčené směny.',
       'Žádosti o doplnění vidí a vyřizují editoři směny podle oprávnění Editor.',
@@ -741,7 +776,9 @@
       '<button class="btn sec block mt" id="fb">Zpětná vazba</button>' +
       '<button class="btn sec block mt" id="news">Novinky' + (newsUnseen() ? ' <span class="pill accent" style="margin-left:6px">nové</span>' : '') + '</button>' +
       '<button class="btn sec block mt" id="chp">' + (S.me.hasPassword ? 'Změnit heslo' : 'Nastavit heslo') + '</button>' +
-      '<button class="btn sec block mt" id="lo">Odhlásit z tohoto zařízení</button>');
+      '<button class="btn sec block mt" id="lo">Odhlásit z tohoto zařízení</button>' +
+      '<div class="muted" style="font-size:12px;text-align:center;margin-top:12px">Verze aplikace: ' + esc(BUILD) + ' · <a href="#" id="updchk" style="color:var(--accent)">zkontrolovat aktualizaci</a></div>');
+    $('#updchk').onclick = function (e) { e.preventDefault(); closeSheet(); toast('Kontroluji verzi…'); updChecked = 0; checkUpdate(true); setTimeout(function () { if (!$('#updbar')) toast('Máte nejnovější verzi'); }, 2500); };
     $('#chp').onclick = function () {
       openSheet('<h3>' + (S.me.hasPassword ? 'Změnit heslo' : 'Nastavit heslo') + '</h3><div class="sh-sub">Ostatní zařízení se po změně hesla odhlásí.</div>' + pwdFields('n1', 'n2') +
         '<div class="row2"><button class="btn sec" id="bk">Zrušit</button><button class="btn" id="ok">Uložit</button></div><div id="msg"></div>');
@@ -784,7 +821,7 @@
       var cfg = window.DOVOAPP_CONFIG || {}, err = [];
       try { err = (window.DovoApi && DovoApi.chyby ? DovoApi.chyby() : []).slice(-5); } catch (e) { }
       var meta = {
-        prostredi: cfg.prostredi || '', obrazovka: S.tab || '', datum: S.date || '', stanice: S.station || '', smena: S.shift || '',
+        prostredi: cfg.prostredi || '', verze: BUILD, obrazovka: S.tab || '', datum: S.date || '', stanice: S.station || '', smena: S.shift || '',
         adresa: location.href.split('?')[0].split('#')[0], zarizeni: navigator.userAgent, displej: screen.width + '×' + screen.height,
         chyby: err.map(function (x) { return typeof x === 'string' ? x : JSON.stringify(x); }).join('\n').slice(0, 1500)
       };
@@ -950,4 +987,5 @@
 
   if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { } }
   boot();
+  setTimeout(function () { checkUpdate(true); }, 1500);
 })();

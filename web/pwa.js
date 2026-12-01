@@ -9,6 +9,6 @@
   };
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () { /* bez service workeru aplikace funguje dál */ });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () { /* bez service workeru aplikace funguje dál */ });
   });
 })();

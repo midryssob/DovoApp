@@ -29,6 +29,14 @@ jobs:
           mkdir -p _site/vyvoj
           rsync -a --exclude config.provoz.js web/ _site/vyvoj/
           rsync -a --exclude config.provoz.js web/ _site/
+          # Označení verze (datum a čas nasazení + commit) – aplikace podle něj pozná, že má načíst novou verzi.
+          B="$(TZ=Europe/Prague date +'%Y-%m-%d %H:%M') · ${GITHUB_SHA::7}"
+          for d in _site _site/vyvoj; do
+            printf '{ "build": "%s" }\n' "$B" > "$d/verze.json"
+            sed -i "s|window.DOVOAPP_BUILD = 'dev';|window.DOVOAPP_BUILD = '$B';|" "$d/verze.js"
+            sed -i "s|var BUILD = 'dev';|var BUILD = '$B';|" "$d/sw.js"
+          done
+          grep -h "DOVOAPP_BUILD =" _site/verze.js _site/vyvoj/verze.js
           if grep -qE "urlApi: *'https://" web/config.provoz.js; then
             echo "Kořen webu: PROVOZ"
             cp web/config.provoz.js _site/config.js

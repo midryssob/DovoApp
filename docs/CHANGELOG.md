@@ -1,5 +1,12 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-01 – automatická aktualizace aplikace
+- Nasazení (`pages.yml`) doplní do `verze.js`, `verze.json` a `sw.js` označení verze (datum a čas nasazení + commit). Každé nasazení tak nainstaluje nový service worker a smaže starou mezipaměť.
+- Service worker: soubory webu bere ze sítě s ověřením u serveru (`cache: 'no-cache'`), takže už se nenačte až 10 min stará kopie z mezipaměti prohlížeče; `verze.json` se nikdy neukládá. Registrace s `updateViaCache: 'none'`.
+- Web (`app.js`): při spuštění, po návratu do aplikace (nejvýš 1× za minutu) a každých 30 min porovná svou verzi s `verze.json`. Při rozdílu se sama znovu načte; je-li otevřený formulář (spodní panel), ukáže pruh „Je k dispozici nová verze – Aktualizovat“. Pojistka proti smyčce: po jednom automatickém načtení pro tutéž verzi už jen pruh.
+- Nabídka účtu: „Verze aplikace: …“ a odkaz „zkontrolovat aktualizaci“. Verze se přidává i do zpětné vazby („Verze webu“).
+- Mezipaměť kostry `v0.4.0`.
+
 ## 2026-12-01 – opravy z testu, zrušení výměny, Novinky
 - Server (`Api.gs`, `me`): příchozí žádosti o doplnění a tlačítko Schválit se řídí oprávněním Editor (`canWrite`), ne rolí – stejně jako server při vyřízení (dřív je viděl Čtenář s velitelskou rolí a Editor s rolí Příslušník je neviděl).
 - Server: `swapCancel` umí zrušit i převzatou výměnu (žadatel) a schválenou výměnu (Správce nebo Editor předávající či přebírající směny) – stornuje oba zápisy v tabulce, pokud ještě existují, a žádost označí „zrušeno“ (`cancelledBy`). `swapsFor` a `swapsApproved` vracejí `canCancel`.
