@@ -435,7 +435,7 @@
       var soon = m.lots.slice().sort(function (a, b) { return a.expires < b.expires ? -1 : 1; })[0];
       var html = '<div class="tiles">' +
         '<div class="tile ' + (+m.qcur.fpd === 0 ? 'good' : fpdCls(m.qcur.fpd)) + '" id="fpdTile" style="cursor:pointer"><div class="lab">FPD ke konci čtvrtletí · ' + esc(czd(m.qcur.date)) + '</div><div class="val">' + esc(hrs(m.qcur.fpd)) + '</div><div class="hint" id="fpdHint">podrobnosti ▾</div><div id="qrows" style="display:none;margin-top:8px">' + m.quarters.map(function (x) { return '<div>' + x.q + '. čtvrtletí · ' + esc(czd(x.date)) + ': <b>' + esc(hrs(x.fpd)) + '</b></div>'; }).join('') + '<div style="margin-top:4px">Konec roku: <b>' + esc(hrs(m.fpdEnd)) + '</b></div></div></div>' +
-        '<div class="tile ' + (m.dovLeft <= 0 ? 'good' : '') + '" id="dovTile" style="cursor:pointer;"><div class="lab">Dovolená</div><div class="val">' + esc(m.dovLeft) + ' <small>z ' + esc(m.dovTotal) + '</small></div><div class="hint">' + (m.dovLeft <= 0 ? (m.nextLeave ? 'nejbližší: ' + esc(czd(m.nextLeave.date)) : 'vše naplánováno') : 'zbývá naplánovat') + '</div></div>' +
+        '<div class="tile ' + (m.dovLeft <= 0 ? 'good' : '') + '" id="dovTile" style="cursor:pointer;"><div class="lab">Dovolená</div>' + (m.dovLeft <= 0 && m.nextLeave ? '<div class="val">' + esc(czd(m.nextLeave.date)) + '</div><div class="hint">' + esc(m.dovLeft) + ' z ' + esc(m.dovTotal) + '</div>' : '<div class="val">' + esc(m.dovLeft) + ' <small>z ' + esc(m.dovTotal) + '</small></div><div class="hint">' + (m.dovLeft <= 0 ? 'vše naplánováno' : 'zbývá naplánovat') + '</div>') + '</div>' +
         '<div class="tile ' + (+m.vzs > 0 ? 'warn' : '') + '"><div class="lab">Volno za svátek</div><div class="val">' + esc(num(m.vzs)) + ' <small>h</small></div><div class="hint">' +
         (soon ? 'propadne ' + esc(cz(soon.expires)) + ': ' + esc(num(soon.left)) + ' h' : 'nic nepropadá') + '</div></div></div>';
       if (m.lots.length) {
@@ -735,7 +735,7 @@
   var NOVINKY = [
     { d: '2026-12-01', t: [
       'Dovolená nebo výběr FPD (FPD 16, FPD 15,5 …) zapsaný na den svátku se zapíše jako VVS (volno ve svátek) – stejně jako v tabulkách. Na svátek se proto tyto kódy v nabídce nezobrazují. Na běžné dny se nic nemění.',
-      'Moje: když máte naplánovanou celou dovolenou, dlaždice Dovolená ukazuje datum nejbližší naplánované dovolené.',
+      'Moje: když máte naplánovanou celou dovolenou, dlaždice Dovolená ukazuje velkým písmem datum nejbližší dovolené a pod ním počet dnů (např. 0 z 14).',
       'Aplikace se sama aktualizuje: při spuštění a po návratu do ní zkontroluje, jestli je k dispozici nová verze, a načte ji. Když máte rozepsaný formulář, ukáže nahoře pruh „Aktualizovat“. Verzi najdete v nabídce účtu.',
       'Výměna směny: v „Potřebuji“ můžete zvolit funkci – velitel, strojník, lezec, nebo kombinaci strojník + lezec či velitel + lezec. Žádost pak uvidí a převezme jen ten, kdo funkci má v evidenci (u kombinace obě).',
       'Převzatou nebo schválenou výměnu lze zrušit tlačítkem „Zrušit výměnu“ (potvrzuje se druhým klepnutím). U schválené výměny se z tabulky smažou oba zápisy. Schválenou výměnu ruší editor dotčené směny.',

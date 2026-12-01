@@ -2,7 +2,7 @@
 
 ## 2026-12-01 – svátek → VVS, dlaždice Dovolená, statistika jen pro správce
 - Pravidlo z DovoTab (Správa stanic): dovolená (kód s `dov`, D 1–D 4) nebo výběr FPD (`FPD …`) zapsaný na den svátku se zapíše jako VVS. `Logic.gs`: nová `holidayCode(date, code)`; `allowedCodes` na svátek tyto kódy nenabízí. `Api.gs`: `write` převede kód před kontrolou (`validate`) a vrátí `code` + `note`, `writeLeave` převádí po přidělení D-slotu a vrací seznam `vvs`. Web ukáže vysvětlující hlášku.
-- `me` vrací `nextLeave` (nejbližší budoucí záznam s dovolenou); dlaždice Dovolená při 0 zbývajících dnech ukazuje „nejbližší: …“ (bez naplánované „vše naplánováno“).
+- `me` vrací `nextLeave` (nejbližší budoucí záznam s dovolenou); dlaždice Dovolená při 0 zbývajících dnech ukazuje „nejbližší: …“ (bez naplánované „vše naplánováno“). Úprava: datum nejbližší dovolené je hlavní (velký) údaj, „0 z 14“ je pod ním jako doplňkový.
 - Novinky: odebrán bod o statistice využití (statistika je nástroj jen pro správce, uživatelé se neupozorňují).
 - Nasazeno: VÝVOJ verze 13 („DovoApp API VÝVOJ 0.2.13“) a web. PROVOZ zatím ne.
 
