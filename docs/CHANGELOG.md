@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-01 – výměna podle funkce; Směna z Měsíce ukazuje správnou směnu
+- Výměna („Vyměnit směnu“ → „Potřebuji“): volby Kdokoliv / Velitel / Strojník / Lezec / Strojník + lezec / Velitel + lezec. Funkce se ukládá do žádosti (`need`) a žádost vidí a převezme jen člen volné směny stanice, který funkci má v OSOBY (Velitel = velitel nebo zástupce velitele, Strojník = strojník nebo zástupce strojníka, Lezec = lezec nebo instruktor lezení; kombinace vyžaduje obě). „Kdokoliv“ beze změny. Text „Hledám: …“ v poznámce a ve zprávě pro WhatsApp zůstává. Server (`Api.gs`: `SWAP_NEEDS`, `needOk` v `swapsFor`, `swapCreate`, `swapTake`) i web.
+- Oprava: klik na den v Měsíci (i z „Moje dovolená → Ukázat v měsíci“), v seznamu Velitel a v „Moje nejbližší služby“ otevřel Směnu se členy naposledy zobrazené směny. Řádky dne nesou `data-sh` (směna, která ten den slouží) a `bindDays` ji nastaví do `S.shift`. Šipky a „zpět na dnes“ směnu zachovávají jako dřív.
+- Nasazeno: VÝVOJ verze 9 („DovoApp API VÝVOJ 0.2.9“) a web. PROVOZ zatím ne.
+
 ## 2026-11-30 – úklid po přechodu (fáze 8)
 - Plán B2: fáze 7 hotová (zprávu testerům rozeslal Mirek ručně), fáze 8 hotová. Hlavní adresa zůstává na tabulkách VÝVOJ (rozhodnutí Mirka).
 - Editor starého projektu B1 („DovoTab demo“) srovnán s nasazenou verzí 36: Kód.gs = stránka „Aplikace se přestěhovala“, ostatní soubory = verze 34. V editoru předtím zůstal kód ze starší kopie (verze 33) bez přesměrování – nová verze z editoru by obnovila staré rozhraní. Nasazení B1 beze změny (verze 36).

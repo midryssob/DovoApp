@@ -257,7 +257,7 @@
       '<div id="swStrip" style="display:flex;gap:6px;overflow-x:auto;padding:4px 0"></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><input type="date" id="swDate" style="flex:1;min-width:150px"><select id="swSt" style="flex:1;min-width:110px">' + st + '</select></div>' +
       '<div class="muted">Žádost se pošle na všechny ostatní směny.</div>' +
-      '<label>Potřebuji<select id="swRole"><option>Kdokoliv</option><option>Lezec</option><option>Strojník</option><option>Velitel</option></select></label>' + '<label>Poznámka<input type="text" id="swNote" maxlength="200"></label>' + share +
+      '<label>Potřebuji<select id="swRole"><option>Kdokoliv</option><option>Velitel</option><option>Strojník</option><option>Lezec</option><option>Strojník + lezec</option><option>Velitel + lezec</option></select></label>' + '<div class="muted" style="font-size:12px">Při výběru funkce uvidí a převezme žádost jen ten, kdo ji má v evidenci (u kombinace obě).</div>' + '<label>Poznámka<input type="text" id="swNote" maxlength="200"></label>' + share +
       '<button class="btn block" id="swGo">Odeslat žádost</button></div></div></div>';
   }
   function swMonth(ym, n) { var d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); }
@@ -351,7 +351,7 @@
       sb.disabled = true;
       var mineSh = (S.me && S.me.user && S.me.user.shift) || '', st = $('#swSt').value, note = $('#swNote').value, role = $('#swRole') ? $('#swRole').value : 'Kdokoliv', sent = 0;
       if (role !== 'Kdokoliv') note = 'Hledám: ' + role.toLowerCase() + (note ? '. ' + note : '');
-      call('swapCreate', { date: d, station: st, shift: '*', note: note }).then(function () { sent = 1; }, function (e) { toast(e.message); }).then(function () {
+      call('swapCreate', { date: d, station: st, shift: '*', note: note, need: role === 'Kdokoliv' ? '' : role }).then(function () { sent = 1; }, function (e) { toast(e.message); }).then(function () {
         sb.disabled = false;
         if (sent) { window.SWTEXT = ('Shánám výměnu směny dne ' + czd(d) + ' (stanice ' + st + ')' + (note ? '. ' + note : '') + '. Přihlaste se do aplikace DovoApp a žádost převezměte.'); }
         toast('Odesláno na ' + sent + ' směny'); window.SWSCROLL = !!sent; go(S.tab);
@@ -393,7 +393,7 @@
       }
       html += '<h2 class="sec">Moje nejbližší služby</h2><div class="list">' + (m.next.length ? m.next.map(function (n) {
         var right = n.code ? '<span class="code">' + esc(n.code.code) + '</span>' : n.dopl ? '<span class="pill info">doplnění ' + esc(n.dopl) + '</span>' : '<span class="pill ok"><span class="dot"></span>slouží</span>';
-        return '<button class="item" data-day="' + esc(n.date) + '"><div class="main"><div class="t">' + esc(n.day) + (n.date === m.today ? ' · dnes' : '') + '</div><div class="s">' +
+        return '<button class="item" data-day="' + esc(n.date) + '"' + (n.dopl ? '' : ' data-sh="' + esc(u.shift) + '"') + '><div class="main"><div class="t">' + esc(n.day) + (n.date === m.today ? ' · dnes' : '') + '</div><div class="s">' +
           esc(n.holiday ? 'svátek: ' + n.holiday : n.code ? n.code.desc : 'směna ' + u.shift) + '</div></div><div class="end">' + right + '</div></button>';
       }).join('') : '<div class="empty">Žádné služby v nejbližších týdnech.</div>') + '</div>';
       html += '<h2 class="sec">Poslední pohyby</h2><div class="list">' + (m.hist.length ? m.hist.map(function (x) {
@@ -451,7 +451,7 @@
   }
   function bindDays() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-day]'), function (b) {
-      b.onclick = function () { S.date = b.getAttribute('data-day'); S.keepDate = true; if (b.getAttribute('data-st')) S.station = b.getAttribute('data-st'); go('smena'); };
+      b.onclick = function () { S.date = b.getAttribute('data-day'); S.keepDate = true; if (b.getAttribute('data-st')) S.station = b.getAttribute('data-st'); if (b.getAttribute('data-sh')) S.shift = b.getAttribute('data-sh'); go('smena'); };
     });
   }
 
@@ -835,7 +835,7 @@
         var abs = typeof d.absent === 'number' ? (d.absent ? 'nepřítomno ' + d.absent : 'všichni ve službě')
           : (d.absent.length ? d.absent.map(function (a) { return shortName(a.name) + ' ' + a.code; }).join(', ') : 'všichni ve službě');
         if (d.dopl.length) abs += ' · doplnění: ' + d.dopl.map(shortName).join(', ');
-        return '<button class="item" style="border-left:6px solid ' + shColor(d.shift) + '" data-day="' + esc(d.date) + '"><div class="main"><div class="t">' + esc(d.day) + ' · směna ' + esc(d.shift) + (d.date === r.today ? ' · dnes' : '') +
+        return '<button class="item" style="border-left:6px solid ' + shColor(d.shift) + '" data-day="' + esc(d.date) + '" data-sh="' + esc(d.shift) + '"><div class="main"><div class="t">' + esc(d.day) + ' · směna ' + esc(d.shift) + (d.date === r.today ? ' · dnes' : '') +
           (d.holiday ? ' <span class="pill accent">' + esc(d.holiday) + '</span>' : '') + '</div><div class="s">' + esc(abs) + '</div></div>' +
           '<div class="end">' + statusPill(d.status) + '<div class="muted" style="font-size:12px;margin-top:3px">' + d.osob + ' / ' + d.min + ' osob</div></div></button>';
       }).join('') : '<div class="empty">V tomto měsíci směna neslouží.</div>') + '</div>';
@@ -867,7 +867,7 @@
         '<div class="tile ' + (r.fpd.length ? 'warn' : 'good') + '" data-tog="cmdFpdTog"><div class="lab">FPD ±16 h+</div><div class="val">' + r.fpd.length + '</div><div class="hint">k dnešku nebo na konci roku</div></div>' +
         '<div class="tile ' + (r.vzs.length ? 'warn' : 'good') + '" data-tog="cmdVzsTog"><div class="lab">Propadá VZS</div><div class="val">' + r.vzs.length + '</div><div class="hint">do 30 dní</div></div></div>';
       html += '<div class="list cmdsec" id="cmdLowTog" style="display:none"><h2 class="sec">Problémové směny</h2>' + (r.low.length ? r.low.map(function (d) {
-        return '<button class="item" data-day="' + esc(d.date) + '" data-st="' + esc(d.station) + '"><div class="main"><div class="t">' + esc(d.day) + ' · směna ' + esc(d.shift) + '</div><div class="s">chybí ' + esc(d.lacks.join(', ')) + '</div></div><div class="end">' + statusPill(d.status) + '</div></button>';
+        return '<button class="item" data-day="' + esc(d.date) + '" data-st="' + esc(d.station) + '" data-sh="' + esc(d.shift) + '"><div class="main"><div class="t">' + esc(d.day) + ' · směna ' + esc(d.shift) + '</div><div class="s">chybí ' + esc(d.lacks.join(', ')) + '</div></div><div class="end">' + statusPill(d.status) + '</div></button>';
       }).join('') : '<div class="empty">Všechny směny splňují minima.</div>') + '</div>';
       html += '<div class="list cmdsec" id="cmdFpdTog" style="display:none"><h2 class="sec">FPD mimo pásmo</h2>' + (r.fpd.length ? r.fpd.map(function (x) {
         return '<div class="item"><div class="main"><div class="t">' + esc(x.person.name) + '</div><div class="s">' + esc(x.person.station + ' · směna ' + x.person.shift) + ' · konec roku ' + esc(hrs(x.fpdEnd)) + '</div></div><div class="end"><span class="pill ' + fpdCls(x.fpd) + '">' + esc(hrs(x.fpd)) + '</span></div></div>';

@@ -53,6 +53,14 @@ var Api = (function () {
   }
 
   function swapOf(B, id) { var q = (B && B.requests ? B.requests() : []).filter(function (x) { return x.kind === 'vymena' && x.id === id; })[0]; if (!q) throw new Error('Výměna neexistuje.'); return q; }
+  /* Požadovaná funkce u výměny („Potřebuji“): Velitel = velitel nebo zástupce velitele, Strojník = strojník nebo zástupce,
+   * Lezec = lezec (i instruktor lezení). Kombinace „A + B“ vyžaduje obě funkce. Prázdné = kdokoli. */
+  var SWAP_NEEDS = ['', 'Velitel', 'Strojník', 'Lezec', 'Strojník + lezec', 'Velitel + lezec'];
+  function hasFn(u, f) { return f === 'velitel' ? !!(u.vel || u.zv) : f === 'strojník' ? !!(u.str || u.zs) : f === 'lezec' ? !!u.lez : false; }
+  function needOk(u, need) {
+    if (!need) return true;
+    return String(need).toLowerCase().split('+').map(function (x) { return x.trim(); }).every(function (f) { return hasFn(u, f); });
+  }
   function swapsFor(B, u) {
     var cmd = !!u.canWrite, out = [], seen = {};
     (B && B.requests ? B.requests() : []).forEach(function (q) {
@@ -60,7 +68,7 @@ var Api = (function () {
       if (q.status === 'zrušeno' || q.status === 'zamítnuto') return;
       var mine = q.from.pid === u.id;
       var toHere = q.to.shift === '*' ? (q.offShifts || []).indexOf(u.shift) >= 0 : u.shift === q.to.shift;
-      var canTake = q.status === 'čeká' && !mine && u.station === q.to.station && toHere;
+      var canTake = q.status === 'čeká' && !mine && u.station === q.to.station && toHere && needOk(u, q.need);
       var inFrom = cmd && u.station === q.from.station && u.shift === q.from.shift;
       var inTo = cmd && u.station === q.to.station && u.shift === q.to.shift;
       var canDecide = q.status === 'převzato' && ((inFrom && !q.okFrom) || (inTo && !q.okTo));
@@ -68,7 +76,7 @@ var Api = (function () {
       var key = q.date + '|' + q.from.pid + '|' + q.to.station + '|' + q.to.shift + '|' + q.status;
       if (seen[key]) return;
       seen[key] = true;
-      out.push({ id: q.id, date: q.date, status: q.status, from: q.from.station + ' ' + q.from.shift, to: q.to.station + ' ' + (q.to.shift === '*' ? 'kdokoli' : q.to.shift), byName: q.byName || '', note: q.note || '', takerName: q.takerName || '', mine: mine, canTake: canTake, canDecide: canDecide, okFrom: !!q.okFrom, okTo: !!q.okTo });
+      out.push({ id: q.id, date: q.date, status: q.status, from: q.from.station + ' ' + q.from.shift, to: q.to.station + ' ' + (q.to.shift === '*' ? 'kdokoli' : q.to.shift), byName: q.byName || '', note: q.note || '', need: q.need || '', takerName: q.takerName || '', mine: mine, canTake: canTake, canDecide: canDecide, okFrom: !!q.okFrom, okTo: !!q.okTo });
     });
     return out;
   }
@@ -328,9 +336,10 @@ var Api = (function () {
       if (!tst || (L.ORDER.indexOf(tsh) < 0 && tsh !== '*')) throw new Error('Vyberte stanici a směnu.');
       if (m.shiftOn(date) !== u.shift) throw new Error('Ten den neslouží vaše směna.');
       if (m.shiftOn(date) === tsh) throw new Error('Vybraná směna v ten den slouží, nemůže vás zastoupit.');
+      var need = String(a.need || ''); if (SWAP_NEEDS.indexOf(need) < 0) throw new Error('Neznámá požadovaná funkce.');
       var open = (ctx.backend.requests ? ctx.backend.requests() : []).some(function (q) { return q.kind === 'vymena' && q.from.pid === u.id && q.date === date && q.to.station === tst && q.to.shift === tsh && (q.status === 'čeká' || q.status === 'převzato'); });
       if (open) throw new Error('Pro tento den už máte otevřenou výměnu.');
-      var rec = ctx.backend.transact(function () { if ((ctx.backend.requests ? ctx.backend.requests() : []).some(function (q) { return q.kind === 'vymena' && q.from.pid === u.id && q.date === date && q.to.station === tst && q.to.shift === tsh && (q.status === 'čeká' || q.status === 'převzato'); })) throw new Error('Pro tento den už máte otevřenou výměnu.'); return { req: { kind: 'vymena', date: date, to: { station: tst, shift: tsh }, from: { station: u.station, shift: u.shift, pid: u.id, name: u.name }, by: u.email, byName: u.name, note: String(a.note || '').slice(0, 200), offShifts: L.ORDER.filter(function (s) { return s !== m.shiftOn(date); }), okFrom: '', okTo: '', taker: '', takerName: '' } }; });
+      var rec = ctx.backend.transact(function () { if ((ctx.backend.requests ? ctx.backend.requests() : []).some(function (q) { return q.kind === 'vymena' && q.from.pid === u.id && q.date === date && q.to.station === tst && q.to.shift === tsh && (q.status === 'čeká' || q.status === 'převzato'); })) throw new Error('Pro tento den už máte otevřenou výměnu.'); return { req: { kind: 'vymena', date: date, to: { station: tst, shift: tsh }, from: { station: u.station, shift: u.shift, pid: u.id, name: u.name }, by: u.email, byName: u.name, note: String(a.note || '').slice(0, 200), need: need, offShifts: L.ORDER.filter(function (s) { return s !== m.shiftOn(date); }), okFrom: '', okTo: '', taker: '', takerName: '' } }; });
       return { saved: true, id: rec.id };
     },
 
@@ -340,6 +349,7 @@ var Api = (function () {
       if (q.from.pid === u.id) throw new Error('Vlastní žádost nelze převzít.');
       var toHere2 = q.to.shift === '*' ? (q.offShifts || []).indexOf(u.shift) >= 0 : u.shift === q.to.shift;
       if (u.station !== q.to.station || !toHere2) throw new Error('Výměnu může převzít příslušník vybrané směny.');
+      if (!needOk(u, q.need)) throw new Error('Výměna hledá funkci: ' + q.need.toLowerCase() + '. Tu nemáte v evidenci (OSOBY).');
       ctx.backend.transact(function () { return { reqPatch: { id: q.id, expect: 'čeká', patch: { status: 'převzato', taker: u.id, takerName: u.name, to: { station: q.to.station, shift: u.shift } } } }; });
       var others = (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (o) { return o.kind === 'vymena' && o.id !== q.id && o.from.pid === q.from.pid && o.date === q.date && o.status === 'čeká'; });
       others.forEach(function (o) { ctx.backend.transact(function () { return { reqPatch: { id: o.id, expect: 'čeká', patch: { status: 'zrušeno' } } }; }); });
