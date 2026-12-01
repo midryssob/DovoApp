@@ -61,6 +61,16 @@ var Api = (function () {
     if (!need) return true;
     return String(need).toLowerCase().split('+').map(function (x) { return x.trim(); }).every(function (f) { return hasFn(u, f); });
   }
+  /* Požadovaná funkce žádosti; u výměn zadaných před 1. 12. 2026 (bez pole need) se vyčte z poznámky „Hledám: …“. */
+  function swapNeed(q) {
+    if (q.need) return q.need;
+    var mm = /^Hledám:\s*([^.]+)/i.exec(String(q.note || '')), t = mm ? mm[1].trim().toLowerCase() : '';
+    return SWAP_NEEDS.filter(function (n) { return n && n.toLowerCase() === t; })[0] || '';
+  }
+  /* Schválenou výměnu může zrušit Správce nebo editor jedné z dotčených směn. */
+  function canCancelApproved(u, q) {
+    return u.role === 'Správce' || (!!u.canWrite && u.station === q.from.station && u.shift === q.from.shift) || (!!u.canWrite && u.station === q.to.station && u.shift === q.to.shift);
+  }
   function swapsFor(B, u) {
     var cmd = !!u.canWrite, out = [], seen = {};
     (B && B.requests ? B.requests() : []).forEach(function (q) {
@@ -68,7 +78,7 @@ var Api = (function () {
       if (q.status === 'zrušeno' || q.status === 'zamítnuto') return;
       var mine = q.from.pid === u.id;
       var toHere = q.to.shift === '*' ? (q.offShifts || []).indexOf(u.shift) >= 0 : u.shift === q.to.shift;
-      var canTake = q.status === 'čeká' && !mine && u.station === q.to.station && toHere && needOk(u, q.need);
+      var canTake = q.status === 'čeká' && !mine && u.station === q.to.station && toHere && needOk(u, swapNeed(q));
       var inFrom = cmd && u.station === q.from.station && u.shift === q.from.shift;
       var inTo = cmd && u.station === q.to.station && u.shift === q.to.shift;
       var canDecide = q.status === 'převzato' && ((inFrom && !q.okFrom) || (inTo && !q.okTo));
@@ -76,7 +86,7 @@ var Api = (function () {
       var key = q.date + '|' + q.from.pid + '|' + q.to.station + '|' + q.to.shift + '|' + q.status;
       if (seen[key]) return;
       seen[key] = true;
-      out.push({ id: q.id, date: q.date, status: q.status, from: q.from.station + ' ' + q.from.shift, to: q.to.station + ' ' + (q.to.shift === '*' ? 'kdokoli' : q.to.shift), byName: q.byName || '', note: q.note || '', need: q.need || '', takerName: q.takerName || '', mine: mine, canTake: canTake, canDecide: canDecide, okFrom: !!q.okFrom, okTo: !!q.okTo });
+      out.push({ id: q.id, date: q.date, status: q.status, from: q.from.station + ' ' + q.from.shift, to: q.to.station + ' ' + (q.to.shift === '*' ? 'kdokoli' : q.to.shift), byName: q.byName || '', note: q.note || '', need: swapNeed(q), canCancel: (mine && (q.status === 'čeká' || q.status === 'převzato')) || (q.status === 'schváleno' && canCancelApproved(u, q)), takerName: q.takerName || '', mine: mine, canTake: canTake, canDecide: canDecide, okFrom: !!q.okFrom, okTo: !!q.okTo });
     });
     return out;
   }
@@ -94,7 +104,7 @@ var Api = (function () {
       }
       var hist = now.hist.slice(-8).reverse();
       return {
-        user: userOut(u), nextOwn: (function () { var d = t, i = 0; while (i < 400 && d <= m.yearEnd() && L.ORDER.indexOf(u.shift) >= 0 && m.shiftOn(d) !== u.shift) { d = L.addDays(d, 1); i++; } return d; })(), swaps: swapsFor(ctx.backend, u), reqs: (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (q) { return q.kind !== 'vymena' && q.status === 'čeká' && ((q.station === u.station && q.shift === u.shift && !!u.role && u.role !== 'Příslušník') || q.by === u.email); }).map(function (q) { return { id: q.id, date: q.date, by: q.byName, note: q.note || '', srcStation: q.station, srcShift: q.shift, forStation: q.forStation, forShift: q.forShift, incoming: q.station === u.station && q.shift === u.shift, canDecide: u.role === 'Správce' || (q.station === u.station && q.shift === u.shift && !!u.role && u.role !== 'Příslušník') }; }), today: t, year: m.s.year, stations: m.s.stations,
+        user: userOut(u), nextOwn: (function () { var d = t, i = 0; while (i < 400 && d <= m.yearEnd() && L.ORDER.indexOf(u.shift) >= 0 && m.shiftOn(d) !== u.shift) { d = L.addDays(d, 1); i++; } return d; })(), swaps: swapsFor(ctx.backend, u), reqs: (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (q) { return q.kind !== 'vymena' && q.status === 'čeká' && ((q.station === u.station && q.shift === u.shift && !!u.canWrite) || q.by === u.email); }).map(function (q) { return { id: q.id, date: q.date, by: q.byName, note: q.note || '', srcStation: q.station, srcShift: q.shift, forStation: q.forStation, forShift: q.forShift, incoming: q.station === u.station && q.shift === u.shift, canDecide: u.role === 'Správce' || (q.station === u.station && q.shift === u.shift && !!u.canWrite) }; }), today: t, year: m.s.year, stations: m.s.stations,
         fpd: now.fpd, fpdEnd: end.fpd, qcur: (function () { var qn = Math.ceil(+t.slice(5, 7) / 3), qd = m.s.year + (qn === 1 ? '-03-31' : qn === 2 ? '-06-30' : qn === 3 ? '-09-30' : '-12-31'); return { date: qd, fpd: m.ledger(u, qd).fpd }; })(), quarters: [1, 2, 3, 4].map(function (q) { var qe = m.s.year + (q === 1 ? '-03-31' : q === 2 ? '-06-30' : q === 3 ? '-09-30' : '-12-31'); return { q: q, date: qe, fpd: m.ledger(u, qe).fpd }; }), dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed,
         vzs: now.vzs, lots: now.lots, expired: now.expired, next: next, hist: hist,
         perms: { write: !!u.canWrite, commander: isCommander(u), allStations: u.role === 'Správce' }
@@ -349,7 +359,7 @@ var Api = (function () {
       if (q.from.pid === u.id) throw new Error('Vlastní žádost nelze převzít.');
       var toHere2 = q.to.shift === '*' ? (q.offShifts || []).indexOf(u.shift) >= 0 : u.shift === q.to.shift;
       if (u.station !== q.to.station || !toHere2) throw new Error('Výměnu může převzít příslušník vybrané směny.');
-      if (!needOk(u, q.need)) throw new Error('Výměna hledá funkci: ' + q.need.toLowerCase() + '. Tu nemáte v evidenci (OSOBY).');
+      var need0 = swapNeed(q); if (!needOk(u, need0)) throw new Error('Výměna hledá funkci: ' + need0.toLowerCase() + '. Tu nemáte v evidenci (OSOBY).');
       ctx.backend.transact(function () { return { reqPatch: { id: q.id, expect: 'čeká', patch: { status: 'převzato', taker: u.id, takerName: u.name, to: { station: q.to.station, shift: u.shift } } } }; });
       var others = (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (o) { return o.kind === 'vymena' && o.id !== q.id && o.from.pid === q.from.pid && o.date === q.date && o.status === 'čeká'; });
       others.forEach(function (o) { ctx.backend.transact(function () { return { reqPatch: { id: o.id, expect: 'čeká', patch: { status: 'zrušeno' } } }; }); });
@@ -357,10 +367,32 @@ var Api = (function () {
     },
 
     swapCancel: function (ctx, a) {
-      var u = ctx.user, q = swapOf(ctx.backend, String(a.id || ''));
-      if (q.from.pid !== u.id || q.status !== 'čeká') throw new Error('Zrušit lze jen výměnu, kterou nikdo nepřevzal.');
-      ctx.backend.transact(function () { return { reqPatch: { id: q.id, expect: 'čeká', patch: { status: 'zrušeno' } } }; });
-      return { saved: true };
+      var u = ctx.user, B = ctx.backend, q = swapOf(B, String(a.id || ''));
+      if (q.status === 'čeká' || q.status === 'převzato') {
+        if (q.from.pid !== u.id) throw new Error('Neschválenou výměnu může zrušit jen ten, kdo o ni požádal.');
+        B.transact(function () { return { reqPatch: { id: q.id, expect: q.status, patch: { status: 'zrušeno', cancelledBy: u.email } } }; });
+        return { saved: true };
+      }
+      if (q.status !== 'schváleno') throw new Error('Výměna už je vyřízena.');
+      if (!canCancelApproved(u, q)) throw new Error('Schválenou výměnu zruší editor dotčené směny.');
+      /* Schválená výměna: stornovat oba zápisy (kód „Výměna“ u předávajícího, doplnění u přebírajícího), pokud ještě existují. */
+      var removed = [], errs = [];
+      [q.from.pid, q.taker].forEach(function (pid) {
+        if (!pid) return;
+        try {
+          B.transact(function (data) {
+            var r = data.records.filter(function (x) {
+              return x.pid === pid && x.date === q.date && x.status !== 'storno' && !x.auto &&
+                (x.code === 'Výměna' || (x.code === 'DOPL' && x.target === q.from.station));
+            })[0];
+            if (!r) return {};
+            removed.push(pid);
+            return { storno: r.id, by: u.email };
+          });
+        } catch (e) { errs.push(String(e.message || e)); }
+      });
+      B.transact(function () { return { reqPatch: { id: q.id, expect: 'schváleno', patch: { status: 'zrušeno', cancelledBy: u.email } } }; });
+      return { saved: true, removed: removed, errors: errs };
     },
 
     swapDecide: function (ctx, a) {
@@ -396,7 +428,7 @@ var Api = (function () {
         if (String(q.date).slice(0, 7) !== ym) return false;
         return !hasShift || q.from.shift === mine || q.to.shift === mine;
       }).map(function (q) {
-        return { id: q.id, date: q.date, from: q.from.station + ' ' + q.from.shift, to: q.to.station + ' ' + q.to.shift, byName: q.byName || '', takerName: q.takerName || '' };
+        return { id: q.id, date: q.date, from: q.from.station + ' ' + q.from.shift, to: q.to.station + ' ' + q.to.shift, byName: q.byName || '', takerName: q.takerName || '', canCancel: canCancelApproved(u, q) };
       }).sort(function (x, y) { return x.date < y.date ? -1 : (x.date > y.date ? 1 : 0); });
       return { ym: ym, shift: hasShift ? mine : '', list: list };
     },

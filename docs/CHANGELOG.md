@@ -1,5 +1,13 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-01 – opravy z testu, zrušení výměny, Novinky
+- Server (`Api.gs`, `me`): příchozí žádosti o doplnění a tlačítko Schválit se řídí oprávněním Editor (`canWrite`), ne rolí – stejně jako server při vyřízení (dřív je viděl Čtenář s velitelskou rolí a Editor s rolí Příslušník je neviděl).
+- Server: `swapCancel` umí zrušit i převzatou výměnu (žadatel) a schválenou výměnu (Správce nebo Editor předávající či přebírající směny) – stornuje oba zápisy v tabulce, pokud ještě existují, a žádost označí „zrušeno“ (`cancelledBy`). `swapsFor` a `swapsApproved` vracejí `canCancel`.
+- Server: u výměn bez pole `need` (zadané před 1. 12.) se požadovaná funkce vyčte z poznámky „Hledám: …“ (`swapNeed`).
+- Web: tlačítko „Zrušit výměnu“ (potvrzení druhým klepnutím) v Moje → Výměny směn a ve Schválených výměnách; popis poznámky u kódu („jen do auditního záznamu“); v Požádat o doplnění opravena dvojitá tečka a popis editorů; před začátkem roku se nepíše „dnes“ u 1. 1., karta Směna ukazuje „Rok 2027 začíná směnou …“.
+- Web: v nabídce účtu nová položka **Novinky** (pod Zpětnou vazbou) – srozumitelný přehled změn pro uživatele (`NOVINKY` v `app.js`); nepřečtené novinky značí tečka u iniciál a štítek „nové“. Pravidlo doplněno do `CLAUDE.md`.
+- Nasazeno: VÝVOJ verze 10 („DovoApp API VÝVOJ 0.2.10“) a web. PROVOZ zatím ne.
+
 ## 2026-12-01 – výměna podle funkce; Směna z Měsíce ukazuje správnou směnu
 - Výměna („Vyměnit směnu“ → „Potřebuji“): volby Kdokoliv / Velitel / Strojník / Lezec / Strojník + lezec / Velitel + lezec. Funkce se ukládá do žádosti (`need`) a žádost vidí a převezme jen člen volné směny stanice, který funkci má v OSOBY (Velitel = velitel nebo zástupce velitele, Strojník = strojník nebo zástupce strojníka, Lezec = lezec nebo instruktor lezení; kombinace vyžaduje obě). „Kdokoliv“ beze změny. Text „Hledám: …“ v poznámce a ve zprávě pro WhatsApp zůstává. Server (`Api.gs`: `SWAP_NEEDS`, `needOk` v `swapsFor`, `swapCreate`, `swapTake`) i web.
 - Oprava: klik na den v Měsíci (i z „Moje dovolená → Ukázat v měsíci“), v seznamu Velitel a v „Moje nejbližší služby“ otevřel Směnu se členy naposledy zobrazené směny. Řádky dne nesou `data-sh` (směna, která ten den slouží) a `bindDays` ji nastaví do `S.shift`. Šipky a „zpět na dnes“ směnu zachovávají jako dřív.

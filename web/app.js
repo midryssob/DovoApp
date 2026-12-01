@@ -174,7 +174,7 @@
     var bar = PREVIEW ? 'Náhled s vymyšlenými daty · dnešek je v demu ' + cz(S.me.today) + ' ' + S.me.year : (S.me.notice || '');
     $('#app').innerHTML = (bar ? '<div class="preview-bar">' + esc(bar) + '</div>' : '') +
       '<header class="top"><div class="grow"><h1 id="ttl">' + esc(title) + '</h1><div class="sub" id="sub">' + esc(sub || '') + '</div></div>' +
-      '<button class="avatar" id="acct" aria-label="Účet">' + esc(initials(u.name)) + '</button></header>' +
+      '<button class="avatar" id="acct" aria-label="Účet" style="position:relative">' + esc(initials(u.name)) + (newsUnseen() ? '<span id="newsDot" title="Novinky" style="position:absolute;top:0;right:0;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--bg,#fff)"></span>' : '') + '</button></header>' +
       '<main id="main"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></main>' +
       '<nav class="nav"><div class="in">' + tabs().map(function (t) {
         return '<button data-tab="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[2] + '<span>' + t[1] + '</span></button>';
@@ -236,6 +236,22 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-req]'), function (b) { b.onclick = function () { var q = window.REQMAP[b.getAttribute('data-req')]; fillSheet({ date: q.date, station: q.forStation, shift: q.forShift, day: czd(q.date) }, q.id, q.srcStation, q.srcShift); }; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rej]'), function (b) { b.onclick = function () { call('reqDecide', { id: b.getAttribute('data-rej'), decision: 'reject' }).then(function () { toast('Žádost zamítnuta'); go(S.tab); }).catch(function (e) { toast(e.message); }); }; });
   }
+  /* Zrušení převzaté nebo schválené výměny: dvě klepnutí (u schválené se smažou i zápisy v tabulce). */
+  function bindSwapCancel2(after) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-scancel2]'), function (b) {
+      b.onclick = function () {
+        if (!b.getAttribute('data-arm')) { b.setAttribute('data-arm', '1'); b.textContent = 'Opravdu zrušit?'; b.classList.add('accent'); return; }
+        b.disabled = true;
+        call('swapCancel', { id: b.getAttribute('data-scancel2') }).then(function (r) {
+          toast('Výměna zrušena' + (r && r.removed && r.removed.length ? ' – odstraněno z tabulky: ' + r.removed.map(shortName).join(', ') : '') + (r && r.errors && r.errors.length ? ' (' + r.errors.join('; ') + ')' : ''));
+          after();
+        }).catch(function (e) { toast(e.message); b.disabled = false; });
+      };
+    });
+  }
+  /* Skutečné dnešní datum v zařízení; před začátkem evidovaného roku server za „dnes“ bere 1. 1. */
+  function realToday() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function isToday(ds) { return ds === realToday(); }
   function swapsHtml(list) {
     if (!list || !list.length) return '';
     return '<h2 class="sec">Výměny směn (' + list.length + ')</h2><div class="list">' + list.map(function (s) {
@@ -244,7 +260,8 @@
       var right;
       if (s.canTake) right = '<button class="pill accent" data-take="' + esc(s.id) + '">Převzít</button>';
       else if (s.canDecide) right = '<button class="pill accent" data-sok="' + esc(s.id) + '">Schválit</button> <button class="pill" data-srej="' + esc(s.id) + '">Zamítnout</button>';
-      else if (s.mine && s.status === 'čeká') right = '<button class="pill" data-scancel="' + esc(s.id) + '">Zrušit</button>';
+      else if (s.canCancel && s.status === 'čeká') right = '<button class="pill" data-scancel="' + esc(s.id) + '">Zrušit</button>';
+      else if (s.canCancel) right = '<span class="pill info">' + esc(s.status) + '</span> <button class="pill" data-scancel2="' + esc(s.id) + '">Zrušit výměnu</button>';
       else right = '<span class="pill info">' + esc(s.status) + '</span>';
       return '<div class="item"><div class="main"><div class="t">' + esc(title) + '</div><div class="s">' + esc(sub) + '</div></div><div class="end">' + right + '</div></div>';
     }).join('') + '</div>';
@@ -329,6 +346,7 @@
     };
     act('data-take', function (id) { return call('swapTake', { id: id }); }, 'Výměna převzata, čeká na schválení velitelů');
     act('data-scancel', function (id) { return call('swapCancel', { id: id }); }, 'Výměna zrušena');
+    bindSwapCancel2(function () { go(S.tab); });
     act('data-sok', function (id) { return call('swapDecide', { id: id, decision: 'approve' }); }, 'Schváleno');
     act('data-srej', function (id) { return call('swapDecide', { id: id, decision: 'reject' }); }, 'Zamítnuto');
     if ($('#swCal')) swapCal(window.SWYM || String((S.me && S.me.today) || '').slice(0, 7));
@@ -366,12 +384,13 @@
       html += '<div class="muted" style="margin-bottom:8px">' + (r.shift ? 'Výměny týkající se směny ' + esc(r.shift) : 'Všechny schválené výměny') + '</div>';
       if (!r.list.length) html += '<div class="card muted">V tomto měsíci nejsou žádné schválené výměny.</div>';
       else html += '<div class="list">' + r.list.map(function (x) {
-        return '<div class="item"><div class="main"><div class="t">' + esc(czd(x.date)) + ' · ' + esc(x.from) + ' ↔ ' + esc(x.to) + '</div><div class="s">' + esc(nameParts(x.byName)[0] || '') + (x.takerName ? ' · převzal ' + esc(nameParts(x.takerName)[0] || '') : '') + '</div></div></div>';
+        return '<div class="item"><div class="main"><div class="t">' + esc(czd(x.date)) + ' · ' + esc(x.from) + ' ↔ ' + esc(x.to) + '</div><div class="s">' + esc(nameParts(x.byName)[0] || '') + (x.takerName ? ' · převzal ' + esc(nameParts(x.takerName)[0] || '') : '') + '</div></div>' + (x.canCancel ? '<div class="end"><button class="pill" data-scancel2="' + esc(x.id) + '">Zrušit výměnu</button></div>' : '') + '</div>';
       }).join('') + '</div>';
       html += '<div class="bar" style="margin-top:12px"><button class="btn sec block" id="swBack">Zpět na směnu</button></div>';
       $('#main').innerHTML = html;
       Array.prototype.forEach.call(document.querySelectorAll('[data-ym]'), function (btn) { btn.onclick = function () { swapsView(btn.getAttribute('data-ym')); }; });
       $('#swBack').onclick = function () { go('smena'); };
+      bindSwapCancel2(function () { swapsView(ym); });
     }).catch(fail);
   }
   function viewMe() {
@@ -393,7 +412,7 @@
       }
       html += '<h2 class="sec">Moje nejbližší služby</h2><div class="list">' + (m.next.length ? m.next.map(function (n) {
         var right = n.code ? '<span class="code">' + esc(n.code.code) + '</span>' : n.dopl ? '<span class="pill info">doplnění ' + esc(n.dopl) + '</span>' : '<span class="pill ok"><span class="dot"></span>slouží</span>';
-        return '<button class="item" data-day="' + esc(n.date) + '"' + (n.dopl ? '' : ' data-sh="' + esc(u.shift) + '"') + '><div class="main"><div class="t">' + esc(n.day) + (n.date === m.today ? ' · dnes' : '') + '</div><div class="s">' +
+        return '<button class="item" data-day="' + esc(n.date) + '"' + (n.dopl ? '' : ' data-sh="' + esc(u.shift) + '"') + '><div class="main"><div class="t">' + esc(n.day) + (isToday(n.date) ? ' · dnes' : '') + '</div><div class="s">' +
           esc(n.holiday ? 'svátek: ' + n.holiday : n.code ? n.code.desc : 'směna ' + u.shift) + '</div></div><div class="end">' + right + '</div></button>';
       }).join('') : '<div class="empty">Žádné služby v nejbližších týdnech.</div>') + '</div>';
       html += '<h2 class="sec">Poslední pohyby</h2><div class="list">' + (m.hist.length ? m.hist.map(function (x) {
@@ -470,11 +489,11 @@
   function shSegStyle(s) { return s === 'A' ? 'background:#2e7d32;color:#fff;border-color:#2e7d32;' : s === 'C' ? 'background:#c62828;color:#fff;border-color:#c62828;' : 'background:#fff;color:#111;border-color:#111;font-weight:700;'; }
   function viewDay() {
     call('day', { date: S.date, station: S.station, shift: S.shift }).then(function (d) {
-      setHead('Dnes slouží ' + (d.todayShift ? 'směna ' + d.todayShift : 'nikdo'), d.station + ' · ' + d.day + ' · vaše směna ' + ((S.me.user && S.me.user.shift) || '—'));
+      setHead(realToday() < d.today ? 'Rok ' + d.today.slice(0, 4) + ' začíná směnou ' + (d.todayShift || '–') : 'Dnes slouží ' + (d.todayShift ? 'směna ' + d.todayShift : 'nikdo'), d.station + ' · ' + d.day + ' · vaše směna ' + ((S.me.user && S.me.user.shift) || '—'));
       var c = d.cnt, m = d.min;
       function cnt(lbl, v, mn) { return '<div class="' + (v < mn ? 'bad' : '') + '"><b>' + v + (mn ? '<span class="muted" style="font-size:13px">/' + mn + '</span>' : '') + '</b><span>' + lbl + '</span></div>'; }
       var html = '<div class="bar"><div class="stepper"><button id="prev" aria-label="Předchozí den">' + I.left + '</button><div class="lbl">' + esc(d.day) +
-        '<small>' + (d.date === d.today ? 'dnes' : '<a href="#" id="today" style="color:var(--accent)">zpět na dnes</a>') + '</small></div><button id="next" aria-label="Další den">' + I.right + '</button></div>' + stationSelect('st', d.station) + '</div>' + '<div class="seg" style="margin-bottom:12px">' + ['A', 'B', 'C'].map(function (s) { return '<button data-dsh="' + s + '" class="' + (S.shift === s ? 'on' : '') + '" style="' + (S.shift === s ? shSegStyle(s) : '') + '">Směna ' + s + '</button>'; }).join('') + '</div>';
+        '<small>' + (d.date === d.today ? (isToday(d.today) ? 'dnes' : '1. den roku') : '<a href="#" id="today" style="color:var(--accent)">' + (isToday(d.today) ? 'zpět na dnes' : 'na začátek roku') + '</a>') + '</small></div><button id="next" aria-label="Další den">' + I.right + '</button></div>' + stationSelect('st', d.station) + '</div>' + '<div class="seg" style="margin-bottom:12px">' + ['A', 'B', 'C'].map(function (s) { return '<button data-dsh="' + s + '" class="' + (S.shift === s ? 'on' : '') + '" style="' + (S.shift === s ? shSegStyle(s) : '') + '">Směna ' + s + '</button>'; }).join('') + '</div>';
       html += '<div class="dates" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">' + (d.dates || []).map(function (x) { return '<button class="pill" style="' + shStyle(d.shift, x === d.date, x === d.nearest) + '" data-goto="' + x + '">' + esc(czd(x)) + (x === d.nearest ? ' · nejbližší' : '') + '</button>'; }).join('') + '</div>';
       if (S.me.perms.write) html += '<div class="bar" style="gap:6px">' + '<button class="btn sec" id="fill" style="flex:1;font-size:13px;padding:8px 6px">' + I.plus + ' Požádat o doplnění</button>' + '<button class="btn sec" id="extra" style="flex:1;font-size:13px;padding:8px 6px">' + I.clock + ' Mimo směnu FPD</button><button class="btn sec" id="btnPlanDay" style="flex:1;font-size:13px;padding:8px 6px">Plán. nepřítomnost</button></div>';
       html += '<div class="bar" style="gap:6px"><button class="btn sec" id="btnSwaps" style="flex:1;font-size:13px;padding:8px 6px">Schválené výměny</button></div>';
@@ -571,7 +590,7 @@
   function confirmCode(c, code) {
     var x = c.allowed.filter(function (a) { return a.code === code; })[0];
     sheetBody('<h3>Zapsat ' + esc(code) + '?</h3><div class="sh-sub">' + esc(x.desc) + ' · ' + esc(c.person.name) + ' · ' + esc(c.day) + '</div>' +
-      '<label class="f" for="note">Poznámka (nepovinná)</label><textarea id="note" class="inp" maxlength="200"></textarea>' +
+      '<label class="f" for="note">Poznámka (nepovinná – uloží se jen do auditního záznamu, v tabulce ani v aplikaci se nezobrazí)</label><textarea id="note" class="inp" maxlength="200"></textarea>' +
       '<div class="row2"><button class="btn sec" id="bk">Zpět</button><button class="btn" id="ok">Zapsat</button></div><div id="msg"></div>');
     $('#bk').onclick = function () { codeSheet(c.person.id, c.date); };
     $('#ok').onclick = function () {
@@ -613,7 +632,7 @@
       }).catch(fail);
     }
     function pick(date, station, shift) {
-      $('#rpick').innerHTML = '<div class="note mt">Doplnit ze směny <b>' + esc(station + ' · ' + shift) + '</b> na vaši směnu <b>' + esc(d.station + ' · ' + d.shift) + '</b>, ' + esc(czd(date)) + '. Žádost dostanou editoři (velitelé čety a družstva) vybrané směny.</div>' +
+      $('#rpick').innerHTML = '<div class="note mt">Doplnit ze směny <b>' + esc(station + ' · ' + shift) + '</b> na vaši směnu <b>' + esc(d.station + ' · ' + d.shift) + '</b>, ' + esc(czd(date)).replace(/\.$/, '') + '. Žádost dostanou editoři vybrané směny (OSOBY, sloupec Oprávnění = Editor).</div>' +
         '<label class="f">Poznámka</label><input class="sel" id="rnote" style="width:100%" placeholder="např. nemocný kolega">' +
         '<button class="btn block mt" id="rsend">Odeslat žádost</button>';
       $('#rsend').onclick = function () {
@@ -678,6 +697,40 @@
     }).catch(function (e) { sheetBody('<div class="err">' + esc(e.message) + '</div>'); });
   }
 
+  /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
+  var NOVINKY = [
+    { d: '2026-12-01', t: [
+      'Výměna směny: v „Potřebuji“ můžete zvolit funkci – velitel, strojník, lezec, nebo kombinaci strojník + lezec či velitel + lezec. Žádost pak uvidí a převezme jen ten, kdo funkci má v evidenci (u kombinace obě).',
+      'Převzatou nebo schválenou výměnu lze zrušit tlačítkem „Zrušit výměnu“ (potvrzuje se druhým klepnutím). U schválené výměny se z tabulky smažou oba zápisy. Schválenou výměnu ruší editor dotčené směny.',
+      'Žádosti o doplnění vidí a vyřizují editoři směny podle oprávnění Editor.',
+      'Klepnutí na den v Měsíci otevře směnu, která ten den slouží (dřív se mohla ukázat naposledy zobrazená směna).',
+      'Do konce prosince aplikace u 1. ledna nepíše „dnes“; karta Směna ukazuje „Rok 2027 začíná směnou …“.',
+      'U zápisu kódu je upřesněno, že poznámka se ukládá jen do auditního záznamu.',
+      'Nová stránka Novinky.'
+    ] },
+    { d: '2026-11-30', t: [
+      'Zpětná vazba: v nabídce účtu (klepnutí na iniciály) můžete poslat hlášení chyby nebo návrh.',
+      'Zrušení schválené výměny stornem kódu „Výměna“ smaže i doplnění druhé osoby.',
+      'Seznam členů směny ukazuje jména ve tvaru „Příjmení J.“.',
+      'Požádat o doplnění: po výběru směny ostatní zmizí, „Zrušit výběr“ vrátí celý seznam.',
+      'Zapisovat mohou jen editoři (oprávnění Editor / Čtenář v evidenci). Karta Velitel je jen pro velitele s oprávněním Editor.',
+      'Spolehlivější spojení: při výpadku se načítání samo zopakuje, při delším čekání se ukáže „Server se probouzí…“ a při chybě tlačítko „Zkusit znovu“.',
+      'Moje: dlaždice FPD se klepnutím rozbalí na čtvrtletí a konec roku; v dovolené je soupis záznamů nad kalendářem.',
+      'Nové logo a ikona aplikace.'
+    ] },
+    { d: '2026-11-29', t: [
+      'Spuštění DovoApp – nové webové aplikace nad tabulkami DovoTab. Na plochu telefonu si ji přidáte v prohlížeči (Sdílet → Přidat na plochu, nebo ⋮ → Přidat na plochu).'
+    ] }
+  ];
+  function newsUnseen() { return (store.get('dt_news_seen') || '') < NOVINKY[0].d; }
+  function newsSheet() {
+    store.set('dt_news_seen', NOVINKY[0].d); if ($('#newsDot')) $('#newsDot').remove();
+    openSheet('<h3>Novinky</h3><div class="sh-sub">Změny a novinky v aplikaci DovoApp</div>' + NOVINKY.map(function (n) {
+      return '<label class="f">' + esc(czd(n.d)) + ' ' + esc(n.d.slice(0, 4)) + '</label><ul style="margin:4px 0 8px;padding-left:20px;line-height:1.45">' + n.t.map(function (x) { return '<li style="margin-bottom:6px">' + esc(x) + '</li>'; }).join('') + '</ul>';
+    }).join('') + '<button class="btn sec block mt" id="bk">Zpět</button>');
+    $('#bk').onclick = accountSheet;
+  }
+
   function accountSheet() {
     var u = S.me.user;
     openSheet('<h3>' + esc(u.name) + '</h3><div class="sh-sub">' + esc(u.email) + '<br>' + esc([u.role, u.station, u.shift ? 'směna ' + u.shift : ''].filter(Boolean).join(' · ')) + '</div>' +
@@ -686,6 +739,7 @@
       }).join('') + '</div>' +
       '<div class="note">Na plochu telefonu si aplikaci přidáte v prohlížeči: Sdílet → Přidat na plochu (iPhone), nebo nabídka ⋮ → Přidat na plochu (Android).</div>' +
       '<button class="btn sec block mt" id="fb">Zpětná vazba</button>' +
+      '<button class="btn sec block mt" id="news">Novinky' + (newsUnseen() ? ' <span class="pill accent" style="margin-left:6px">nové</span>' : '') + '</button>' +
       '<button class="btn sec block mt" id="chp">' + (S.me.hasPassword ? 'Změnit heslo' : 'Nastavit heslo') + '</button>' +
       '<button class="btn sec block mt" id="lo">Odhlásit z tohoto zařízení</button>');
     $('#chp').onclick = function () {
@@ -703,6 +757,7 @@
       b.onclick = function () { S.theme = b.getAttribute('data-th'); store.set('dt_theme', S.theme); applyTheme(); accountSheet(); };
     });
     $('#fb').onclick = feedbackSheet;
+    $('#news').onclick = newsSheet;
     $('#lo').onclick = function () {
       call('logout').catch(function () { }).then(function () { S.token = null; store.set('dt_token', null); S.me = null; if (window.DovoPwa) DovoPwa.poOdhlaseni(); renderLogin(); });
     };
@@ -835,7 +890,7 @@
         var abs = typeof d.absent === 'number' ? (d.absent ? 'nepřítomno ' + d.absent : 'všichni ve službě')
           : (d.absent.length ? d.absent.map(function (a) { return shortName(a.name) + ' ' + a.code; }).join(', ') : 'všichni ve službě');
         if (d.dopl.length) abs += ' · doplnění: ' + d.dopl.map(shortName).join(', ');
-        return '<button class="item" style="border-left:6px solid ' + shColor(d.shift) + '" data-day="' + esc(d.date) + '" data-sh="' + esc(d.shift) + '"><div class="main"><div class="t">' + esc(d.day) + ' · směna ' + esc(d.shift) + (d.date === r.today ? ' · dnes' : '') +
+        return '<button class="item" style="border-left:6px solid ' + shColor(d.shift) + '" data-day="' + esc(d.date) + '" data-sh="' + esc(d.shift) + '"><div class="main"><div class="t">' + esc(d.day) + ' · směna ' + esc(d.shift) + (isToday(d.date) ? ' · dnes' : '') +
           (d.holiday ? ' <span class="pill accent">' + esc(d.holiday) + '</span>' : '') + '</div><div class="s">' + esc(abs) + '</div></div>' +
           '<div class="end">' + statusPill(d.status) + '<div class="muted" style="font-size:12px;margin-top:3px">' + d.osob + ' / ' + d.min + ' osob</div></div></button>';
       }).join('') : '<div class="empty">V tomto měsíci směna neslouží.</div>') + '</div>';

@@ -5,4 +5,4 @@
 - **Zápis do tabulek DovoTab se vyvíjí a testuje jen proti vývojovým kopiím „VÝVOJ …“.** Provozní ID se používají až při nasazení do provozu po schválení.
 - Texty rozhraní, komentáře a dokumentace česky.
 - Token se posílá jen v těle požadavku, nikdy v URL.
-- Každou změnu zapsat do `docs/CHANGELOG.md`.
+- Každou změnu zapsat do `docs/CHANGELOG.md`. Změny, které uživatel uvidí, zapsat srozumitelně i do Novinek v aplikaci (`NOVINKY` ve `web/app.js`, nejnovější nahoře).
