@@ -37,3 +37,6 @@ var CTENI_Z_TABULEK = true;
  * a navíc osobám uvedeným zde (jméno přesně jako v APLIKACE/OSOBY; e-mail se dohledá z APLIKACE).
  */
 var ZPETNA_VAZBA_JMENA = ['Prijmeni1 Jmeno1', 'Prijmeni2 Jmeno2'];
+
+/** Report využití aplikace (každé 3 dny): příjemci podle jména v APLIKACE/OSOBY, e-mail se dohledá. */
+var VYUZITI_PRIJEMCI_JMENA = ['Prijmeni Jmeno'];

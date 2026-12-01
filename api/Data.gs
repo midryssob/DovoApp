@@ -38,6 +38,7 @@ var Server = {
     revoke: function (t) { return Auth.revoke(t); }
   },
   feedback: function (u, msg) { return zpetnaVazbaOdeslat_(u, msg); }, // ZpetnaVazba.gs
+  usage: function (u, email, action) { return vyuzitiZaznam_(u, email, action); }, // Vyuziti.gs
   requests: function () { var all = PropertiesService.getScriptProperties().getProperties(); return Object.keys(all).filter(function (k) { return k.indexOf('req_') === 0; }).map(function (k) { try { return JSON.parse(all[k]); } catch (e) { return null; } }).filter(Boolean); },
   load: function () {
     var base = cacheGet_() || (function () { var d = readSpravce_(); cachePut_(d); return d; })();
@@ -282,4 +283,5 @@ function zahrejMezipamet(e) {
     Object.keys(files).forEach(function (k) { var recs = tabNactiSoubor_(k, files[k]); tabCachePut_(k, recs); n += recs.length; });
   }
   Logger.log('Mezipaměť zahřáta: ' + n + ' zápisů ze směn, ' + (Date.now() - t0) + ' ms');
+  if (e && typeof vyuzitiReportPokudJeCas_ === 'function') vyuzitiReportPokudJeCas_(); // report využití každé 3 dny (Vyuziti.gs)
 }

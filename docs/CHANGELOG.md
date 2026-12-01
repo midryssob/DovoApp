@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-01 – statistika využití a report e-mailem
+- Server: nový soubor `Vyuziti.gs`. Každý přihlášený požadavek volá `Server.usage` (`Api.gs` → `Data.gs`); do listu „VYUŽITÍ“ v auditní tabulce se zapíše řádek (Čas, E-mail, Jméno, Stanice, Směna, Typ, Akce) při spuštění aplikace (`me`), při každém zápisu a nejvýš 1× za 5 min za ostatní činnost (hlídá CacheService). Chyba záznamu požadavek nezastaví.
+- Report: časovač `zahrejMezipamet` volá `vyuzitiReportPokudJeCas_` – každé 3 dny (od 7 h) e-mail s přehledem za období od posledního reportu: počet uživatelů, spuštění, odhad času v aplikaci (aktivní 5min úseky), zápisy, aktivní podle stanic, tabulka po uživatelích (dny, spuštění, čas, zápisy podle akce, poslední přístup) a kdo se v období nepřihlásil. Příjemci `VYUZITI_PRIJEMCI_JMENA` v `Config.gs` (VÝVOJ: Miroslav Sobotka). Záznamy starší 90 dní se mažou. Ruční odeslání v editoru: `vyuzitiReportTed()`.
+- Novinky: bod o statistice využití (transparentnost vůči uživatelům).
+- Nasazeno: VÝVOJ verze 11 („DovoApp API VÝVOJ 0.2.11“) a web. PROVOZ zatím ne (do provozu přidat i `VYUZITI_PRIJEMCI_JMENA` do Config.gs).
+
 ## 2026-12-01 – automatická aktualizace aplikace
 - Nasazení (`pages.yml`) doplní do `verze.js`, `verze.json` a `sw.js` označení verze (datum a čas nasazení + commit). Každé nasazení tak nainstaluje nový service worker a smaže starou mezipaměť.
 - Service worker: soubory webu bere ze sítě s ověřením u serveru (`cache: 'no-cache'`), takže už se nenačte až 10 min stará kopie z mezipaměti prohlížeče; `verze.json` se nikdy neukládá. Registrace s `updateViaCache: 'none'`.
