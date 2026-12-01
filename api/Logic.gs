@@ -243,11 +243,18 @@ var Logic = (function () {
     return '';
   };
 
-  /* Kódy, které lze osobě v daný den zapsat (pro nabídku ve spodním panelu). */
+  /* Pravidlo DovoTab (Správa stanic, 1. 12. 2026): dovolená (D 1–D 4) nebo výběr FPD zapsaný na den svátku se zapíše jako VVS. */
+  M.holidayCode = function (date, code) {
+    var c = this.codes[code];
+    if (!c || !this.isHol(date) || !this.codes.VVS) return code;
+    return (c.dov || /^FPD\s/.test(code)) ? 'VVS' : code;
+  };
+
+  /* Kódy, které lze osobě v daný den zapsat (pro nabídku ve spodním panelu). Na svátek se dovolená ani výběr FPD nenabízí (zapsaly by se jako VVS). */
   M.allowedCodes = function (u, p, date) {
     var self = this;
     return this.d.codes.filter(function (c) {
-      return c.code !== 'DOPL' && !self.validate(u, p, date, c.code, 0, null);
+      return c.code !== 'DOPL' && self.holidayCode(date, c.code) === c.code && !self.validate(u, p, date, c.code, 0, null);
     });
   };
 

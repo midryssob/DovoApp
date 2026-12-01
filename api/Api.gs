@@ -107,6 +107,7 @@ var Api = (function () {
         user: userOut(u), nextOwn: (function () { var d = t, i = 0; while (i < 400 && d <= m.yearEnd() && L.ORDER.indexOf(u.shift) >= 0 && m.shiftOn(d) !== u.shift) { d = L.addDays(d, 1); i++; } return d; })(), swaps: swapsFor(ctx.backend, u), reqs: (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (q) { return q.kind !== 'vymena' && q.status === 'čeká' && ((q.station === u.station && q.shift === u.shift && !!u.canWrite) || q.by === u.email); }).map(function (q) { return { id: q.id, date: q.date, by: q.byName, note: q.note || '', srcStation: q.station, srcShift: q.shift, forStation: q.forStation, forShift: q.forShift, incoming: q.station === u.station && q.shift === u.shift, canDecide: u.role === 'Správce' || (q.station === u.station && q.shift === u.shift && !!u.canWrite) }; }), today: t, year: m.s.year, stations: m.s.stations,
         fpd: now.fpd, fpdEnd: end.fpd, qcur: (function () { var qn = Math.ceil(+t.slice(5, 7) / 3), qd = m.s.year + (qn === 1 ? '-03-31' : qn === 2 ? '-06-30' : qn === 3 ? '-09-30' : '-12-31'); return { date: qd, fpd: m.ledger(u, qd).fpd }; })(), quarters: [1, 2, 3, 4].map(function (q) { var qe = m.s.year + (q === 1 ? '-03-31' : q === 2 ? '-06-30' : q === 3 ? '-09-30' : '-12-31'); return { q: q, date: qe, fpd: m.ledger(u, qe).fpd }; }), dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed,
         vzs: now.vzs, lots: now.lots, expired: now.expired, next: next, hist: hist,
+        nextLeave: (function () { var r = m.d.records.filter(function (x) { return x.pid === u.id && x.date >= t && x.status !== 'storno' && m.codes[x.code] && m.codes[x.code].dov; }).sort(function (x, y) { return x.date < y.date ? -1 : 1; })[0]; return r ? { date: r.date, day: L.czDay(r.date), code: r.code } : null; })(),
         perms: { write: !!u.canWrite, commander: isCommander(u), allStations: u.role === 'Správce' }
       };
     },
@@ -291,19 +292,20 @@ var Api = (function () {
     },
 
     writeLeave: function (ctx, a) {
-      var uid = ctx.user.id, code = a.code, saved = 0, fails = [];
+      var uid = ctx.user.id, code = a.code, saved = 0, fails = [], vvs = [];
       (a.dates || []).forEach(function (d) {
         try {
           ctx.backend.transact(function (data) {
             var m = new L.Model(data), u = m.persons[uid], p = m.persons[a.pid];
-            var dc = dayCode(m, p, d, code), problem = leaveProblem(m, u, p, d, dc);
+            var dc = m.holidayCode(d, dayCode(m, p, d, code)), problem = leaveProblem(m, u, p, d, dc); // na svátek VVS
+            if (dc === 'VVS' && dc !== code) vvs.push(d);
             if (problem) throw new Error(problem);
             return { add: { date: d, pid: a.pid, code: dc, hours: 0, note: '', target: '', by: u.email } };
           });
           saved++;
         } catch (e) { fails.push(d + ': ' + (e.message || e)); }
       });
-      return { saved: saved, fails: fails };
+      return { saved: saved, fails: fails, vvs: vvs };
     },
 
     freeCrews: function (ctx, a) {
@@ -447,14 +449,15 @@ var Api = (function () {
     },
 
     write: function (ctx, a) {
-      var uid = ctx.user.id;
+      var uid = ctx.user.id, code = a.code;
       var rec = ctx.backend.transact(function (data) {
         var m = new L.Model(data), u = m.persons[uid], p = m.persons[a.pid];
-        var err = m.validate(u, p, a.date, a.code, a.hours, a.target);
+        code = m.holidayCode(a.date, a.code); // dovolená / výběr FPD na svátek → VVS
+        var err = m.validate(u, p, a.date, code, a.hours, a.target);
         if (err) throw new Error(err);
-        return { add: { date: a.date, pid: a.pid, code: a.code, hours: +a.hours || 0, note: String(a.note || '').slice(0, 200), target: a.code === 'DOPL' ? a.target : '', by: u.email } };
+        return { add: { date: a.date, pid: a.pid, code: code, hours: +a.hours || 0, note: String(a.note || '').slice(0, 200), target: a.code === 'DOPL' ? a.target : '', by: u.email } };
       });
-      return { saved: true, id: rec.id };
+      return code !== a.code ? { saved: true, id: rec.id, code: code, note: 'Na svátek se místo „' + a.code + '“ zapisuje VVS (volno ve svátek).' } : { saved: true, id: rec.id };
     },
 
     storno: function (ctx, a) {

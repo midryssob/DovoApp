@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-01 – svátek → VVS, dlaždice Dovolená, statistika jen pro správce
+- Pravidlo z DovoTab (Správa stanic): dovolená (kód s `dov`, D 1–D 4) nebo výběr FPD (`FPD …`) zapsaný na den svátku se zapíše jako VVS. `Logic.gs`: nová `holidayCode(date, code)`; `allowedCodes` na svátek tyto kódy nenabízí. `Api.gs`: `write` převede kód před kontrolou (`validate`) a vrátí `code` + `note`, `writeLeave` převádí po přidělení D-slotu a vrací seznam `vvs`. Web ukáže vysvětlující hlášku.
+- `me` vrací `nextLeave` (nejbližší budoucí záznam s dovolenou); dlaždice Dovolená při 0 zbývajících dnech ukazuje „nejbližší: …“ (bez naplánované „vše naplánováno“).
+- Novinky: odebrán bod o statistice využití (statistika je nástroj jen pro správce, uživatelé se neupozorňují).
+- Nasazeno: VÝVOJ verze 13 („DovoApp API VÝVOJ 0.2.13“) a web. PROVOZ zatím ne.
+
 ## 2026-12-01 – statistika využití a report e-mailem
 - Server: nový soubor `Vyuziti.gs`. Každý přihlášený požadavek volá `Server.usage` (`Api.gs` → `Data.gs`); do listu „VYUŽITÍ“ v auditní tabulce se zapíše řádek (Čas, E-mail, Jméno, Stanice, Směna, Typ, Akce) při spuštění aplikace (`me`), při každém zápisu a nejvýš 1× za 5 min za ostatní činnost (hlídá CacheService). Chyba záznamu požadavek nezastaví.
 - Report: časovač `zahrejMezipamet` volá `vyuzitiReportPokudJeCas_` – každé 3 dny (od 7 h) e-mail s přehledem za období od posledního reportu: počet uživatelů, spuštění, odhad času v aplikaci (aktivní 5min úseky), zápisy, aktivní podle stanic, tabulka po uživatelích (dny, spuštění, čas, zápisy podle akce, poslední přístup) a kdo se v období nepřihlásil. Příjemci `VYUZITI_PRIJEMCI_JMENA` v `Config.gs` (VÝVOJ: Miroslav Sobotka). Záznamy starší 90 dní se mažou. Ruční odeslání v editoru: `vyuzitiReportTed()`.

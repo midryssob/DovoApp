@@ -435,7 +435,7 @@
       var soon = m.lots.slice().sort(function (a, b) { return a.expires < b.expires ? -1 : 1; })[0];
       var html = '<div class="tiles">' +
         '<div class="tile ' + (+m.qcur.fpd === 0 ? 'good' : fpdCls(m.qcur.fpd)) + '" id="fpdTile" style="cursor:pointer"><div class="lab">FPD ke konci čtvrtletí · ' + esc(czd(m.qcur.date)) + '</div><div class="val">' + esc(hrs(m.qcur.fpd)) + '</div><div class="hint" id="fpdHint">podrobnosti ▾</div><div id="qrows" style="display:none;margin-top:8px">' + m.quarters.map(function (x) { return '<div>' + x.q + '. čtvrtletí · ' + esc(czd(x.date)) + ': <b>' + esc(hrs(x.fpd)) + '</b></div>'; }).join('') + '<div style="margin-top:4px">Konec roku: <b>' + esc(hrs(m.fpdEnd)) + '</b></div></div></div>' +
-        '<div class="tile ' + (m.dovLeft <= 0 ? 'good' : '') + '" id="dovTile" style="cursor:pointer;"><div class="lab">Dovolená</div><div class="val">' + esc(m.dovLeft) + ' <small>z ' + esc(m.dovTotal) + '</small></div><div class="hint">zbývá naplánovat</div></div>' +
+        '<div class="tile ' + (m.dovLeft <= 0 ? 'good' : '') + '" id="dovTile" style="cursor:pointer;"><div class="lab">Dovolená</div><div class="val">' + esc(m.dovLeft) + ' <small>z ' + esc(m.dovTotal) + '</small></div><div class="hint">' + (m.dovLeft <= 0 ? (m.nextLeave ? 'nejbližší: ' + esc(czd(m.nextLeave.date)) : 'vše naplánováno') : 'zbývá naplánovat') + '</div></div>' +
         '<div class="tile ' + (+m.vzs > 0 ? 'warn' : '') + '"><div class="lab">Volno za svátek</div><div class="val">' + esc(num(m.vzs)) + ' <small>h</small></div><div class="hint">' +
         (soon ? 'propadne ' + esc(cz(soon.expires)) + ': ' + esc(num(soon.left)) + ' h' : 'nic nepropadá') + '</div></div></div>';
       if (m.lots.length) {
@@ -629,7 +629,7 @@
     $('#bk').onclick = function () { codeSheet(c.person.id, c.date); };
     $('#ok').onclick = function () {
       this.disabled = true;
-      call('write', { pid: c.person.id, date: c.date, code: code, note: $('#note').value }).then(function (r) { closeSheet(); toast((PREVIEW ? 'Zapsáno: ' : (r && String(r.id || '').indexOf('T~') === 0 ? 'Zapsáno do tabulky: ' : 'Zkušebně zapsáno (mimo tabulky): ')) + code); go(S.tab); })
+      call('write', { pid: c.person.id, date: c.date, code: code, note: $('#note').value }).then(function (r) { closeSheet(); if (r && r.note) { toast(r.note); go(S.tab); return; } toast((PREVIEW ? 'Zapsáno: ' : (r && String(r.id || '').indexOf('T~') === 0 ? 'Zapsáno do tabulky: ' : 'Zkušebně zapsáno (mimo tabulky): ')) + code); go(S.tab); })
         .catch(function (e) { $('#msg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; $('#ok').disabled = false; });
     };
   }
@@ -725,7 +725,7 @@
       $('#ok').onclick = function () {
         var b = this; b.disabled = true;
         call('write', { pid: $('#xp').value, date: $('#xd').value, code: $('#xc').value, hours: String($('#xh').value).replace(',', '.'), note: $('#xn').value })
-          .then(function () { closeSheet(); toast('Zapsáno do FPD'); go(S.tab); })
+          .then(function (r) { closeSheet(); toast(r && r.note ? r.note : 'Zapsáno do FPD'); go(S.tab); })
           .catch(function (e) { $('#msg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; b.disabled = false; });
       };
     }).catch(function (e) { sheetBody('<div class="err">' + esc(e.message) + '</div>'); });
@@ -734,7 +734,8 @@
   /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
   var NOVINKY = [
     { d: '2026-12-01', t: [
-      'Statistika využití: aplikace pro správce zaznamenává, kdy a jak dlouho ji kdo používá (spuštění, přibližný čas v aplikaci, počet zápisů). Slouží jen k vyhodnocení, jak se aplikace používá.',
+      'Dovolená nebo výběr FPD (FPD 16, FPD 15,5 …) zapsaný na den svátku se zapíše jako VVS (volno ve svátek) – stejně jako v tabulkách. Na svátek se proto tyto kódy v nabídce nezobrazují. Na běžné dny se nic nemění.',
+      'Moje: když máte naplánovanou celou dovolenou, dlaždice Dovolená ukazuje datum nejbližší naplánované dovolené.',
       'Aplikace se sama aktualizuje: při spuštění a po návratu do ní zkontroluje, jestli je k dispozici nová verze, a načte ji. Když máte rozepsaný formulář, ukáže nahoře pruh „Aktualizovat“. Verzi najdete v nabídce účtu.',
       'Výměna směny: v „Potřebuji“ můžete zvolit funkci – velitel, strojník, lezec, nebo kombinaci strojník + lezec či velitel + lezec. Žádost pak uvidí a převezme jen ten, kdo funkci má v evidenci (u kombinace obě).',
       'Převzatou nebo schválenou výměnu lze zrušit tlačítkem „Zrušit výměnu“ (potvrzuje se druhým klepnutím). U schválené výměny se z tabulky smažou oba zápisy. Schválenou výměnu ruší editor dotčené směny.',
@@ -902,7 +903,7 @@
         $('#lsave').disabled = true;
         call('writeLeave', { pid: st.pid, code: st.code, dates: dates }).then(function (w) {
           closeSheet();
-          toast('Zapsáno dnů: ' + w.saved + (w.fails.length ? ' (vynecháno ' + w.fails.length + ')' : ''));
+          toast('Zapsáno dnů: ' + w.saved + (w.fails.length ? ' (vynecháno ' + w.fails.length + ')' : '') + (w.vvs && w.vvs.length ? ' · na svátek zapsáno jako VVS: ' + w.vvs.map(cz).join(', ') : ''));
           go('mesic');
         }).catch(function (e) { $('#lmsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; $('#lsave').disabled = false; });
       }
