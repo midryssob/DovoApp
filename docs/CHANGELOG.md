@@ -4,7 +4,7 @@
 - Nasazení (`pages.yml`) doplní do `verze.js`, `verze.json` a `sw.js` označení verze (datum a čas nasazení + commit). Každé nasazení tak nainstaluje nový service worker a smaže starou mezipaměť.
 - Service worker: soubory webu bere ze sítě s ověřením u serveru (`cache: 'no-cache'`), takže už se nenačte až 10 min stará kopie z mezipaměti prohlížeče; `verze.json` se nikdy neukládá. Registrace s `updateViaCache: 'none'`.
 - Web (`app.js`): při spuštění, po návratu do aplikace (nejvýš 1× za minutu) a každých 30 min porovná svou verzi s `verze.json`. Při rozdílu se sama znovu načte; je-li otevřený formulář (spodní panel), ukáže pruh „Je k dispozici nová verze – Aktualizovat“. Pojistka proti smyčce: po jednom automatickém načtení pro tutéž verzi už jen pruh.
-- Nabídka účtu: „Verze aplikace: …“ a odkaz „zkontrolovat aktualizaci“. Verze se přidává i do zpětné vazby („Verze webu“).
+- Nabídka účtu: „Verze aplikace: …“ a odkaz „zkontrolovat aktualizaci“. Verze se přidává i do zpětné vazby (v e-mailu zatím jako řádek „verze“; český popisek doplní příští nasazení serveru).
 - Mezipaměť kostry `v0.4.0`.
 
 ## 2026-12-01 – opravy z testu, zrušení výměny, Novinky
