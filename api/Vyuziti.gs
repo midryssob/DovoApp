@@ -27,6 +27,10 @@ function vyuzitiZaznam_(u, email, action) {
     var slot = Math.floor(Date.now() / (VYUZITI_SLOT_MIN * 60000));
     var cache = CacheService.getScriptCache();
     var key = 'vy_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(email))).slice(0, 16) + '_' + slot;
+    if (typ === 'spuštění') { // opakované načtení do 2 min (start + obnovení dat) = jedno spuštění
+      var ks = key.replace(/_\d+$/, '_start');
+      if (cache.get(ks)) typ = 'aktivita'; else cache.put(ks, '1', 120);
+    }
     if (typ === 'aktivita' && cache.get(key)) return;
     cache.put(key, '1', VYUZITI_SLOT_MIN * 60 + 60);
     var sh = vyuzitiList_(); if (!sh) return;
