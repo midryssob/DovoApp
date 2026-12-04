@@ -7,7 +7,7 @@
  * (e-mail se dohledá v APLIKACE). Záznamy starší než 90 dní se při reportu mažou.
  */
 var VYUZITI_LIST = 'VYUŽITÍ', VYUZITI_SLOT_MIN = 5, VYUZITI_PERIODA_DNU = 3, VYUZITI_UCHOVAT_DNU = 90;
-var VYUZITI_ZAPISY = ['write', 'writeLeave', 'storno', 'reqFill', 'reqDecide', 'reqCancel', 'swapCreate', 'swapTake', 'swapDecide', 'swapCancel', 'feedback', 'setPassword'];
+var VYUZITI_ZAPISY = ['write', 'writeLeave', 'storno', 'reqFill', 'reqDecide', 'reqCancel', 'swapCreate', 'swapTake', 'swapDecide', 'swapCancel', 'feedback', 'setPassword', 'note'];
 
 function vyuzitiList_() {
   if (typeof AUDIT_ID === 'undefined' || !AUDIT_ID) return null;

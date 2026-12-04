@@ -22,11 +22,16 @@ var Api = (function () {
   function pendingReqs(B, date, st, sh) { return (B && B.requests ? B.requests() : []).filter(function (q) { return q.status === 'čeká' && q.date === date && ((q.station === st && q.shift === sh) || (q.forStation === st && q.forShift === sh)); }); }
   function userOut(u) { var o = pub(u); o.role = u.role; o.email = u.email; return o; }
   function stationAllowed(u, st) { return u.role === 'Správce' || u.station === st; }
+  /* Poznámka k dovolené (list POZNÁMKY): vidí a píše ji osoba sama (i Čtenář), editoři její směny a Správce. */
+  function canNote(u, p) { return !!u && !!p && (u.id === p.id || u.role === 'Správce' || (!!u.canWrite && u.station === p.station && u.shift === p.shift)); }
+  function isLeave(m, rec) { return !!rec && !!m.codes[rec.code] && !!m.codes[rec.code].dov; }
+  function noteText(m, pid, date) { var n = (m.d.notes || {})[pid + '|' + date]; return n ? n.text : ''; }
   function codeOut(m, u, p, rec) {
     if (!rec) return null;
     var c = m.codes[rec.code] || { desc: rec.code, type: '' };
     if (!m.canSeeCodes(u, p)) return { code: '', desc: 'nepřítomen', type: 'skryto' };
-    return { id: rec.id, code: rec.code, desc: c.desc, type: c.type, hours: rec.hours || 0, note: rec.note || '', by: rec.by || '', target: rec.target || '', test: !!rec.test };
+    var ln = isLeave(m, rec) && canNote(u, p);
+    return { id: rec.id, code: rec.code, desc: c.desc, type: c.type, hours: rec.hours || 0, note: rec.note || '', by: rec.by || '', target: rec.target || '', test: !!rec.test, canNote: ln, leaveNote: ln ? noteText(m, p.id, rec.date) : '' };
   }
 
   function staffingAfter(m, p, d) {
@@ -221,9 +226,22 @@ var Api = (function () {
         var c = m.codes[r.code];
         return r.pid === u.id && r.status !== 'storno' && !!c && !!c.abs && ['Doplnění', 'Přeřazení', 'Přeřazení směny'].indexOf(c.type) < 0 && r.date >= t.slice(0, 4) + '-01-01';
       }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).map(function (r) {
-        return { id: r.id, date: r.date, day: L.czDay(r.date), code: r.code, desc: m.codes[r.code].desc, dov: !!m.codes[r.code].dov };
+        return { id: r.id, date: r.date, day: L.czDay(r.date), code: r.code, desc: m.codes[r.code].desc, dov: !!m.codes[r.code].dov, note: m.codes[r.code].dov ? noteText(m, u.id, r.date) : '' };
       });
-      return { today: t, dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed, plan: plan };
+      return { today: t, dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed, plan: plan, canStorno: !!u.canWrite };
+    },
+
+    /* Poznámka k naplánované dovolené (uloží, změní, prázdný text smaže). */
+    note: function (ctx, a) {
+      var m = ctx.model, u = ctx.user, p = m.persons[a.pid];
+      if (!p) throw new Error('Osoba neexistuje.');
+      if (!canNote(u, p)) throw new Error('K poznámce u této osoby nemáte oprávnění.');
+      var rec = m.shiftCode(p.id, a.date);
+      if (!isLeave(m, rec)) throw new Error('Poznámku lze přidat jen k naplánované dovolené.');
+      if (!ctx.backend.saveNote) throw new Error('Poznámky nejsou v tomto prostředí dostupné.');
+      var text = String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      ctx.backend.saveNote({ date: a.date, pid: p.id, code: rec.code, text: text, by: u.email, station: p.station, shift: p.shift });
+      return { saved: true, text: text };
     },
 
     planLeave: function (ctx, a) {
@@ -457,7 +475,11 @@ var Api = (function () {
         if (err) throw new Error(err);
         return { add: { date: a.date, pid: a.pid, code: code, hours: +a.hours || 0, note: String(a.note || '').slice(0, 200), target: a.code === 'DOPL' ? a.target : '', by: u.email } };
       });
-      return code !== a.code ? { saved: true, id: rec.id, code: code, note: 'Na svátek se místo „' + a.code + '“ zapisuje VVS (volno ve svátek).' } : { saved: true, id: rec.id };
+      var wp = ctx.model.persons[a.pid], wn = String(a.note || '').replace(/\s+/g, ' ').trim().slice(0, 200), noteSaved = false;
+      if (wn && wp && ctx.model.codes[code] && ctx.model.codes[code].dov && ctx.backend.saveNote) { // poznámka u dovolené se uloží i k dovolené
+        try { ctx.backend.saveNote({ date: a.date, pid: wp.id, code: code, text: wn, by: ctx.user.email, station: wp.station, shift: wp.shift }); noteSaved = true; } catch (en) { }
+      }
+      return code !== a.code ? { saved: true, id: rec.id, code: code, note: 'Na svátek se místo „' + a.code + '“ zapisuje VVS (volno ve svátek).' } : { saved: true, id: rec.id, noteSaved: noteSaved };
     },
 
     storno: function (ctx, a) {

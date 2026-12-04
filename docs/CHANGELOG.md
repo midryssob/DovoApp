@@ -1,5 +1,12 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-04 – poznámky k dovolené
+- Nový soubor `Poznamky.gs`: list „POZNÁMKY“ v tabulce SPRÁVCE (vytvoří se sám; sloupce Datum, Osoba, Kód, Poznámka, Zapsal, Čas), jedna poznámka na osobu a den. Načítání s mezipamětí 30 min (`poznamkyNacti_`, `Server.load` → `data.notes`), zápis pod zámkem (`poznamkaUlozit_`, prázdný text = smazání) + řádek v auditu („poznámka“ / „poznámka smazána“). Tabulky směn DovoTab se nemění.
+- Úklid 1× denně (`poznamkyUklid_` z časovače `zahrejMezipamet`): smaže poznámky, ke kterým už v tabulkách není dovolená. Pojistka: nemaže, když se nenačtou zápisy nebo by šlo o víc než polovinu (a víc než 5) poznámek.
+- `Api.gs`: akce `note` (pid, date, text) – jen k záznamu s dovolenou (kód s `dov`), smí osoba sama (i Čtenář), editor její směny a Správce (`canNote`). `codeOut` vrací `canNote` a `leaveNote` (jen těm, kdo poznámku smí vidět), `leave` vrací u dovolené `note` a `canStorno`. `write`: vyplněná poznámka u dovolené se uloží i jako poznámka k dovolené (`noteSaved`). `note` se počítá do statistiky jako zápis.
+- Web: Moje → dlaždice Dovolená → den → „Přidat / Upravit poznámku“ (formulář `noteSheet`, max. 200 znaků, smazání); poznámka se ukazuje v seznamu (📝). Tlačítko „Stornovat záznam“ v tomto přehledu vidí jen Editor. Editor vidí a upravuje poznámku v okně zapsaného kódu. Upravený popisek poznámky při zápisu. Novinky.
+- Nasazeno: VÝVOJ verze 14 („DovoApp API VÝVOJ 0.2.14“) a web. PROVOZ zatím ne.
+
 ## 2026-12-01 – svátek → VVS, dlaždice Dovolená, statistika jen pro správce
 - Pravidlo z DovoTab (Správa stanic): dovolená (kód s `dov`, D 1–D 4) nebo výběr FPD (`FPD …`) zapsaný na den svátku se zapíše jako VVS. `Logic.gs`: nová `holidayCode(date, code)`; `allowedCodes` na svátek tyto kódy nenabízí. `Api.gs`: `write` převede kód před kontrolou (`validate`) a vrátí `code` + `note`, `writeLeave` převádí po přidělení D-slotu a vrací seznam `vvs`. Web ukáže vysvětlující hlášku.
 - `me` vrací `nextLeave` (nejbližší budoucí záznam s dovolenou); dlaždice Dovolená při 0 zbývajících dnech ukazuje „nejbližší: …“ (bez naplánované „vše naplánováno“). Úprava: datum nejbližší dovolené je hlavní (velký) údaj, „0 z 14“ je pod ním jako doplňkový.

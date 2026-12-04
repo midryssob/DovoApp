@@ -485,12 +485,12 @@
       months += '<div style="border:1px solid #ddd;border-radius:10px;padding:8px"><div style="font-weight:700;margin-bottom:6px">' + esc(ymLabel(ym)) + '</div>' +
         '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px">' + cells + '</div></div>';
     }
-    return '<p class="muted" style="font-size:13px;margin:8px 0">Modře dovolená, oranžově ostatní nepřítomnost. Klepnutím na den zobrazíte, co to je.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:10px 0">' + months + '</div>';
+    return '<p class="muted" style="font-size:13px;margin:8px 0">Modře dovolená, oranžově ostatní nepřítomnost. Klepnutím na den zobrazíte, co to je, a k dovolené můžete připsat poznámku.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:10px 0">' + months + '</div>';
   }
   function showLeave() {
     call('leave').then(function (r) {
       var rows = r.plan.length ? r.plan.map(function (x) {
-        return '<div class="item" data-ldrow="' + x.date + '"><div class="main"><div class="t">' + esc(czd(x.date)) + '</div><div class="s">' + esc(x.day) + ' · ' + esc(x.desc) + '</div></div><div class="end"><span class="code" style="background:' + (x.dov ? '#1976d2' : '#ef6c00') + ';color:#fff">' + esc(x.code) + '</span></div></div>';
+        return '<div class="item" data-ldrow="' + x.date + '"><div class="main"><div class="t">' + esc(czd(x.date)) + '</div><div class="s">' + esc(x.day) + ' · ' + esc(x.desc) + '</div>' + (x.note ? '<div class="s">📝 ' + esc(x.note) + '</div>' : '') + '</div><div class="end"><span class="code" style="background:' + (x.dov ? '#1976d2' : '#ef6c00') + ';color:#fff">' + esc(x.code) + '</span></div></div>';
       }).join('') : '<div class="empty">Zatím nemáte naplánovanou dovolenou.</div>';
       $('#leaveOut').innerHTML = '<h2 class="sec">Moje dovolená a nepřítomnost</h2>' +
         '<div class="tiles"><div class="tile ' + (r.dovLeft <= 0 ? 'good' : '') + '"><div class="lab">Zbývá naplánovat</div><div class="val">' + esc(r.dovLeft) + ' <small>z ' + esc(r.dovTotal) + '</small></div><div class="hint">vyčerpáno ' + esc(r.dovUsed) + '</div></div></div>' +
@@ -499,7 +499,7 @@
         leaveCal(r.plan, S.me.today.slice(0, 4));
        Array.prototype.forEach.call(document.querySelectorAll('[data-ld]'), function (el) { el.style.cursor = 'pointer'; el.onclick = function (e) { e.preventDefault(); showDay(el.getAttribute('data-ld')); }; });
        Array.prototype.forEach.call(document.querySelectorAll('[data-ldrow]'), function (el) { el.style.cursor = 'pointer'; el.onclick = function () { showDay(el.getAttribute('data-ldrow')); }; });
-       function showDay(ds) { var n = $('#leaveNote'); var items = r.plan.filter(function (x) { return x.date === ds; }); var html = '<div><b>' + esc(czd(ds)) + '</b></div>'; items.forEach(function (x) { html += '<div style="margin-top:8px"><div>' + esc(x.desc) + ' (' + esc(x.code) + ')</div><div class="bar" style="gap:6px;margin-top:6px"><button class="btn sec" data-sto="' + esc(x.id) + '">Stornovat záznam</button><button class="btn sec" data-mon="' + esc(ds) + '">Ukázat v měsíci</button></div></div>'; }); n.innerHTML = html; n.style.display = 'block'; n.scrollIntoView({ behavior: 'smooth', block: 'center' }); Array.prototype.forEach.call(document.querySelectorAll('[data-ldrow]'), function (el) { el.style.background = el.getAttribute('data-ldrow') === ds ? '#e3f2fd' : ''; }); Array.prototype.forEach.call(n.querySelectorAll('[data-sto]'), function (b) { b.onclick = function () { call('storno', { id: b.getAttribute('data-sto') }).then(function (r) { toast(r && r.swapCancelled ? 'Výměna zrušena' + (r.partner ? ' – odstraněn i zápis: ' + shortName(r.partner) : '') : 'Záznam stornován'); showLeave(); }).catch(function (err) { toast(err.message); }); }; }); Array.prototype.forEach.call(n.querySelectorAll('[data-mon]'), function (b) { b.onclick = function () { var ds = b.getAttribute('data-mon'); S.ym = ds.slice(0, 7); S.keepYm = true; go('mesic'); var tries = 0; var t = setInterval(function () { var el = document.querySelector('[data-day="' + ds + '"]'); tries++; if (el || tries > 40) { clearInterval(t); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.style.boxShadow = '0 0 0 3px #1976d2'; } } }, 150); }; }); }
+       function showDay(ds) { var n = $('#leaveNote'); var items = r.plan.filter(function (x) { return x.date === ds; }); var html = '<div><b>' + esc(czd(ds)) + '</b></div>'; items.forEach(function (x) { html += '<div style="margin-top:8px"><div>' + esc(x.desc) + ' (' + esc(x.code) + ')</div>' + (x.dov ? '<div style="margin-top:4px">' + (x.note ? '📝 ' + esc(x.note) : '<span class="muted">Bez poznámky.</span>') + '</div>' : '') + '<div class="bar" style="gap:6px;margin-top:6px">' + (x.dov ? '<button class="btn sec" data-lnote="' + esc(x.date) + '">' + (x.note ? 'Upravit poznámku' : 'Přidat poznámku') + '</button>' : '') + (r.canStorno ? '<button class="btn sec" data-sto="' + esc(x.id) + '">Stornovat záznam</button>' : '') + '<button class="btn sec" data-mon="' + esc(ds) + '">Ukázat v měsíci</button></div></div>'; }); n.innerHTML = html; n.style.display = 'block'; n.scrollIntoView({ behavior: 'smooth', block: 'center' }); Array.prototype.forEach.call(document.querySelectorAll('[data-ldrow]'), function (el) { el.style.background = el.getAttribute('data-ldrow') === ds ? '#e3f2fd' : ''; }); Array.prototype.forEach.call(n.querySelectorAll('[data-lnote]'), function (b) { b.onclick = function () { var it = items.filter(function (x) { return x.dov; })[0]; noteSheet(S.me.user.id, ds, it ? it.note : '', showLeave); }; }); Array.prototype.forEach.call(n.querySelectorAll('[data-sto]'), function (b) { b.onclick = function () { call('storno', { id: b.getAttribute('data-sto') }).then(function (r) { toast(r && r.swapCancelled ? 'Výměna zrušena' + (r.partner ? ' – odstraněn i zápis: ' + shortName(r.partner) : '') : 'Záznam stornován'); showLeave(); }).catch(function (err) { toast(err.message); }); }; }); Array.prototype.forEach.call(n.querySelectorAll('[data-mon]'), function (b) { b.onclick = function () { var ds = b.getAttribute('data-mon'); S.ym = ds.slice(0, 7); S.keepYm = true; go('mesic'); var tries = 0; var t = setInterval(function () { var el = document.querySelector('[data-day="' + ds + '"]'); tries++; if (el || tries > 40) { clearInterval(t); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.style.boxShadow = '0 0 0 3px #1976d2'; } } }, 150); }; }); }
     }).catch(fail);
   }
   function bindDays() {
@@ -584,6 +584,23 @@
   function sheetBody(html) { $('#sh').innerHTML = html; }
   function loadingSheet(t) { openSheet('<h3>' + esc(t) + '</h3><div class="skeleton mt"></div><div class="skeleton"></div>'); }
 
+  /* Poznámka k naplánované dovolené (list POZNÁMKY ve SPRÁVCE). Smí ji psát osoba sama (i Čtenář), editoři její směny a správce. */
+  function noteSheet(pid, date, text, done) {
+    openSheet('<h3>Poznámka k dovolené</h3><div class="sh-sub">' + esc(czd(date)) + '</div>' +
+      '<label class="f" for="lnote">Proč je dovolená zapsaná (uvidí ji jen osoba, editoři její směny a správce)</label>' +
+      '<textarea id="lnote" class="inp" maxlength="200" placeholder="např. rodinná oslava">' + esc(text || '') + '</textarea>' +
+      '<button class="btn block mt" id="lnsave">Uložit poznámku</button>' + (text ? '<button class="btn sec block mt" id="lndel">Smazat poznámku</button>' : '') +
+      '<button class="btn ghost block mt" id="lncl">Zavřít</button><div id="lnmsg"></div>');
+    function send(t, b) {
+      b.disabled = true;
+      call('note', { pid: pid, date: date, text: t }).then(function (r) { closeSheet(); toast(r && r.text ? 'Poznámka uložena' : 'Poznámka smazána'); if (done) done(); })
+        .catch(function (e) { $('#lnmsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; b.disabled = false; });
+    }
+    $('#lncl').onclick = closeSheet;
+    $('#lnsave').onclick = function () { var t = $('#lnote').value.trim(); if (!t && !text) { $('#lnmsg').innerHTML = '<div class="err">Napište poznámku.</div>'; return; } send(t, this); };
+    if ($('#lndel')) $('#lndel').onclick = function () { send('', this); };
+  }
+
   function codeSheet(pid, date, target) {
     loadingSheet('Načítám…');
     call('codes', { pid: pid, date: date, target: target || '' }).then(function (c) {
@@ -591,9 +608,12 @@
         ' · dovolená zbývá ' + esc(c.dovLeft) + ' d · VZS ' + esc(num(c.vzs)) + ' h</div>';
       if (c.existing) {
         sheetBody(head + '<div class="card" style="margin-top:12px"><div class="status"><div><div class="big">' + esc(c.existing.code === 'DOPL' ? 'Doplnění ' + c.existing.target : c.existing.code) + '</div>' +
-          '<div class="muted">' + esc(c.existing.desc) + (c.existing.note ? ' · ' + esc(c.existing.note) : '') + '</div></div>' + (c.existing.test ? '<span class="pill info">zkušební</span>' : '') + '</div><div class="muted" style="font-size:13px">Zapsal: ' + esc(c.existing.by) + '</div></div>' +
-          '<button class="btn block" id="storno">Stornovat záznam</button><button class="btn ghost block mt" id="cl">Zavřít</button><div id="msg"></div>');
+          '<div class="muted">' + esc(c.existing.desc) + (c.existing.note ? ' · ' + esc(c.existing.note) : '') + '</div></div>' + (c.existing.test ? '<span class="pill info">zkušební</span>' : '') + '</div><div class="muted" style="font-size:13px">Zapsal: ' + esc(c.existing.by) + '</div>' +
+          (c.existing.canNote ? '<div class="note mt" style="user-select:text;-webkit-user-select:text">' + (c.existing.leaveNote ? '<b>Poznámka:</b> ' + esc(c.existing.leaveNote) : 'Bez poznámky.') + '</div>' : '') + '</div>' +
+          (c.existing.canNote ? '<button class="btn sec block" id="lnbtn">' + (c.existing.leaveNote ? 'Upravit poznámku' : 'Přidat poznámku') + '</button>' : '') +
+          '<button class="btn block' + (c.existing.canNote ? ' mt' : '') + '" id="storno">Stornovat záznam</button><button class="btn ghost block mt" id="cl">Zavřít</button><div id="msg"></div>');
         $('#cl').onclick = closeSheet;
+        if ($('#lnbtn')) $('#lnbtn').onclick = function () { noteSheet(c.person.id, c.date, c.existing.leaveNote, function () { go(S.tab); }); };
         $('#storno').onclick = function () {
           this.disabled = true;
           call('storno', { id: c.existing.id }).then(function (r) { closeSheet(); toast(r && r.swapCancelled ? 'Výměna zrušena' + (r.partner ? ' – odstraněn i zápis: ' + shortName(r.partner) : '') + (r.partnerError ? ' (protějšek: ' + r.partnerError + ')' : '') : 'Záznam stornován'); go(S.tab); })
@@ -624,7 +644,7 @@
   function confirmCode(c, code) {
     var x = c.allowed.filter(function (a) { return a.code === code; })[0];
     sheetBody('<h3>Zapsat ' + esc(code) + '?</h3><div class="sh-sub">' + esc(x.desc) + ' · ' + esc(c.person.name) + ' · ' + esc(c.day) + '</div>' +
-      '<label class="f" for="note">Poznámka (nepovinná – uloží se jen do auditního záznamu, v tabulce ani v aplikaci se nezobrazí)</label><textarea id="note" class="inp" maxlength="200"></textarea>' +
+      '<label class="f" for="note">Poznámka (nepovinná – u dovolené se uloží jako poznámka k dovolené, kterou vidí osoba, editoři její směny a správce; u ostatních kódů jen do auditního záznamu)</label><textarea id="note" class="inp" maxlength="200"></textarea>' +
       '<div class="row2"><button class="btn sec" id="bk">Zpět</button><button class="btn" id="ok">Zapsat</button></div><div id="msg"></div>');
     $('#bk').onclick = function () { codeSheet(c.person.id, c.date); };
     $('#ok').onclick = function () {
@@ -733,6 +753,10 @@
 
   /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
   var NOVINKY = [
+    { d: '2026-12-04', t: [
+      'Poznámka k dovolené: k naplánované dovolené si můžete připsat, proč je zapsaná – i když si dovolenou sami nezapisujete (oprávnění Čtenář). Klepněte v Moje na dlaždici Dovolená, vyberte den a „Přidat poznámku“. Poznámku vidíte jen vy, editoři vaší směny a správce.',
+      'Editor při zápisu dovolené vyplní poznámku rovnou k dovolené; u zapsané dovolené ji může upravit (klepnutím na kód).'
+    ] },
     { d: '2026-12-01', t: [
       'Dovolená nebo výběr FPD (FPD 16, FPD 15,5 …) zapsaný na den svátku se zapíše jako VVS (volno ve svátek) – stejně jako v tabulkách. Na svátek se proto tyto kódy v nabídce nezobrazují. Na běžné dny se nic nemění.',
       'Moje: když máte naplánovanou celou dovolenou, dlaždice Dovolená ukazuje velkým písmem datum nejbližší dovolené a pod ním počet dnů (např. 0 z 14).',
