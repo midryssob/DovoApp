@@ -79,8 +79,42 @@ function tabNactiSoubor_(k, id) {
       fpd = shF ? tabNaSerial_(shF.getRange(2, 1, 399, 5).getValues()) : [];
     } catch (e2) { throw new Error('Nelze načíst soubor směny ' + k.replace('|', ' ') + ': ' + e2.message); }
   }
-  tabParsuj_(k, zapis, fpd, out);
+  tabParsuj_(k, zapis, fpd, out, tabPoznamkyNacti_(id));
   return out;
+}
+
+/**
+ * Poznámky buněk listu ZÁPIS (poznámka k dovolené se píše jako poznámka buňky – ručně v tabulce i z aplikace).
+ * Vrací mapu „řádek~sloupec“ (1-based) → text. Selhání čtení poznámek nezastaví čtení zápisů.
+ */
+function tabPoznamkyNacti_(id) {
+  var out = {};
+  try {
+    var res = Sheets.Spreadsheets.get(id, { ranges: ["'ZÁPIS'!A1:L" + (TAB_BLOK * 12)], fields: 'sheets(data(startRow,startColumn,rowData(values(note))))' });
+    var data = (((res.sheets || [])[0] || {}).data || [])[0] || {}, r0 = data.startRow || 0, c0 = data.startColumn || 0;
+    (data.rowData || []).forEach(function (row, i) {
+      (row.values || []).forEach(function (v, j) { if (v && v.note) out[(r0 + i + 1) + '~' + (c0 + j + 1)] = String(v.note).trim(); });
+    });
+  } catch (e) {
+    try {
+      var sh = SpreadsheetApp.openById(id).getSheetByName('ZÁPIS');
+      if (sh) sh.getRange(1, 1, TAB_BLOK * 12, 12).getNotes().forEach(function (row, i) { row.forEach(function (n, j) { if (n) out[(i + 1) + '~' + (j + 1)] = String(n).trim(); }); });
+    } catch (e2) { console.warn('Poznámky buněk se nepodařilo načíst: ' + e2.message); }
+  }
+  return out;
+}
+
+/** Uloží (prázdný text = smaže) poznámku buňky dovolené v listu ZÁPIS. Kontroluje, že v buňce je stále stejný kód. */
+function tabPoznamka_(rec, text, by) {
+  if (!rec || rec.src !== 'tab' || String(rec.id).split('~')[2] !== 'Z') throw new Error('Záznam neexistuje.');
+  var part = rec.id.split('~'), key = part[1], files = tabSoubory_();
+  if (!files[key]) throw new Error('Soubor směny nenalezen.');
+  var ss = SpreadsheetApp.openById(files[key]), cell = ss.getSheetByName('ZÁPIS').getRange(+part[3], +part[4]);
+  if (String(cell.getValue()).trim() !== rec.code) throw new Error('Buňka se mezitím změnila, obnovte data.');
+  cell.setNote(text || '');
+  tabSmazCache_(rec.id);
+  tabAudit_(text ? 'poznámka' : 'poznámka smazána', key.split('|')[0], key.split('|')[1], { date: rec.date, pid: rec.pid, code: rec.code, note: text, by: by }, ss.getName(), 'ZÁPIS!' + cell.getA1Notation());
+  return true;
 }
 
 /** Hodnoty ze SpreadsheetApp do tvaru Sheets API (datum → sériové číslo, prázdné → ''). */
@@ -127,7 +161,8 @@ function tabSmazCache_(kOrId) {
 }
 
 /** Převod hodnot jednoho souboru směny na záznamy. */
-function tabParsuj_(key, zapis, fpd, out) {
+function tabParsuj_(key, zapis, fpd, out, notes) {
+  notes = notes || {};
   var st = key.split('|')[0], sh = key.split('|')[1];
   var g = function (r, c) { var row = zapis[r] || []; var v = row[c]; return v == null ? '' : v; };
   for (var m = 0; m < 12; m++) {
@@ -139,7 +174,7 @@ function tabParsuj_(key, zapis, fpd, out) {
       var name = String(g(r, 0)).trim(); if (!name) continue;
       for (var k = 0; k < TAB_DNU; k++) {
         var code = String(g(r, k + 1)).trim();
-        if (code && dates[k]) out.push({ id: ['T', key, 'Z', r + 1, k + 2].join('~'), pid: name, date: dates[k], code: code, hours: 0, note: '', target: '', status: '', src: 'tab', station: st, shift: sh });
+        if (code && dates[k]) out.push({ id: ['T', key, 'Z', r + 1, k + 2].join('~'), pid: name, date: dates[k], code: code, hours: 0, note: '', lnote: notes[(r + 1) + '~' + (k + 2)] || '', target: '', status: '', src: 'tab', station: st, shift: sh });
       }
     }
     for (var d = 0; d < 5; d++) {
@@ -241,6 +276,7 @@ function tabStorno_(rec, by) {
   var expect = rec.code === 'DOPL' ? rec.pid : rec.code;
   if (String(cell.getValue()).trim() !== expect) throw new Error('Buňka se mezitím změnila, obnovte data.');
   cell.clearContent();
+  if (rec.code !== 'DOPL' && cell.getNote()) cell.setNote(''); // poznámka k dovolené patří ke smazanému kódu
   tabAudit_('storno', st, sh, { date: rec.date, pid: rec.pid, code: rec.code, hours: rec.hours, note: rec.note, by: by }, ss.getName(), 'ZÁPIS!' + cell.getA1Notation());
 }
 

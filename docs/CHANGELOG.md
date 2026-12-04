@@ -1,5 +1,14 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-04 – poznámka k dovolené přímo v buňce tabulky směny (oboustranně)
+- Poznámka k dovolené je nově **poznámka buňky** s kódem dovolené v listu ZÁPIS souboru směny (jediné místo uložení). List POZNÁMKY a soubor `Poznamky.gs` zrušeny (list byl prázdný).
+- `Tab.gs`: `tabPoznamkyNacti_` čte poznámky listu ZÁPIS (Sheets API `spreadsheets.get` s polem `note`, záložně `getNotes`) spolu se zápisy → záznam má `lnote`. `tabPoznamka_` zapíše/smaže poznámku buňky (kontrola, že v buňce je stále stejný kód), smaže mezipaměť souboru a zapíše audit. Storno dovolené z aplikace smaže i poznámku buňky.
+- `Api.gs`: poznámka jde k dovolené (D 1–D 4) i k VVS (přepsaná dovolená na svátek); `leave` vrací `canNote`; zápis dovolené s poznámkou ji uloží do buňky.
+- Poznámka napsaná ručně v tabulce se v aplikaci objeví po obnovení mezipaměti (časovač `zahrejMezipamet`, nebo po zápisu do stejného souboru).
+- Web: texty u poznámky (ukládá se i do tabulky směny), Novinky.
+- DovoTab – skript Správa stanic: `svatekOnEdit` při ruční úpravě smaže poznámku buňky, když v ní už není dovolená ani VVS; noční kontrola (`poznamkyUklid_`) dělá totéž ve všech směnách a zapíše počet do PROTOKOLU.
+- Nasazeno: VÝVOJ verze 15 („DovoApp API VÝVOJ 0.2.15“) a web. PROVOZ zatím ne.
+
 ## 2026-12-04 – poznámky k dovolené
 - Nový soubor `Poznamky.gs`: list „POZNÁMKY“ v tabulce SPRÁVCE (vytvoří se sám; sloupce Datum, Osoba, Kód, Poznámka, Zapsal, Čas), jedna poznámka na osobu a den. Načítání s mezipamětí 30 min (`poznamkyNacti_`, `Server.load` → `data.notes`), zápis pod zámkem (`poznamkaUlozit_`, prázdný text = smazání) + řádek v auditu („poznámka“ / „poznámka smazána“). Tabulky směn DovoTab se nemění.
 - Úklid 1× denně (`poznamkyUklid_` z časovače `zahrejMezipamet`): smaže poznámky, ke kterým už v tabulkách není dovolená. Pojistka: nemaže, když se nenačtou zápisy nebo by šlo o víc než polovinu (a víc než 5) poznámek.

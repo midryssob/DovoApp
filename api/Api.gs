@@ -22,16 +22,17 @@ var Api = (function () {
   function pendingReqs(B, date, st, sh) { return (B && B.requests ? B.requests() : []).filter(function (q) { return q.status === 'čeká' && q.date === date && ((q.station === st && q.shift === sh) || (q.forStation === st && q.forShift === sh)); }); }
   function userOut(u) { var o = pub(u); o.role = u.role; o.email = u.email; return o; }
   function stationAllowed(u, st) { return u.role === 'Správce' || u.station === st; }
-  /* Poznámka k dovolené (list POZNÁMKY): vidí a píše ji osoba sama (i Čtenář), editoři její směny a Správce. */
+  /* Poznámka k dovolené = poznámka buňky v listu ZÁPIS (píše se v tabulce i v aplikaci). V aplikaci ji vidí a píše osoba sama (i Čtenář), editoři její směny a Správce.
+     Platí pro dovolenou (D 1–D 4) a VVS (dovolená zapsaná na svátek se přepisuje na VVS a poznámka zůstává). */
   function canNote(u, p) { return !!u && !!p && (u.id === p.id || u.role === 'Správce' || (!!u.canWrite && u.station === p.station && u.shift === p.shift)); }
-  function isLeave(m, rec) { return !!rec && !!m.codes[rec.code] && !!m.codes[rec.code].dov; }
-  function noteText(m, pid, date) { var n = (m.d.notes || {})[pid + '|' + date]; return n ? n.text : ''; }
+  function isNoteCode(m, code) { return !!m.codes[code] && (!!m.codes[code].dov || code === 'VVS'); }
+  function isLeave(m, rec) { return !!rec && isNoteCode(m, rec.code) && String(rec.id || '').split('~')[2] === 'Z'; }
   function codeOut(m, u, p, rec) {
     if (!rec) return null;
     var c = m.codes[rec.code] || { desc: rec.code, type: '' };
     if (!m.canSeeCodes(u, p)) return { code: '', desc: 'nepřítomen', type: 'skryto' };
     var ln = isLeave(m, rec) && canNote(u, p);
-    return { id: rec.id, code: rec.code, desc: c.desc, type: c.type, hours: rec.hours || 0, note: rec.note || '', by: rec.by || '', target: rec.target || '', test: !!rec.test, canNote: ln, leaveNote: ln ? noteText(m, p.id, rec.date) : '' };
+    return { id: rec.id, code: rec.code, desc: c.desc, type: c.type, hours: rec.hours || 0, note: rec.note || '', by: rec.by || '', target: rec.target || '', test: !!rec.test, canNote: ln, leaveNote: ln ? (rec.lnote || '') : '' };
   }
 
   function staffingAfter(m, p, d) {
@@ -226,7 +227,7 @@ var Api = (function () {
         var c = m.codes[r.code];
         return r.pid === u.id && r.status !== 'storno' && !!c && !!c.abs && ['Doplnění', 'Přeřazení', 'Přeřazení směny'].indexOf(c.type) < 0 && r.date >= t.slice(0, 4) + '-01-01';
       }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).map(function (r) {
-        return { id: r.id, date: r.date, day: L.czDay(r.date), code: r.code, desc: m.codes[r.code].desc, dov: !!m.codes[r.code].dov, note: m.codes[r.code].dov ? noteText(m, u.id, r.date) : '' };
+        return { id: r.id, date: r.date, day: L.czDay(r.date), code: r.code, desc: m.codes[r.code].desc, dov: !!m.codes[r.code].dov, canNote: isLeave(m, r), note: isLeave(m, r) ? (r.lnote || '') : '' };
       });
       return { today: t, dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed, plan: plan, canStorno: !!u.canWrite };
     },
@@ -240,7 +241,7 @@ var Api = (function () {
       if (!isLeave(m, rec)) throw new Error('Poznámku lze přidat jen k naplánované dovolené.');
       if (!ctx.backend.saveNote) throw new Error('Poznámky nejsou v tomto prostředí dostupné.');
       var text = String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
-      ctx.backend.saveNote({ date: a.date, pid: p.id, code: rec.code, text: text, by: u.email, station: p.station, shift: p.shift });
+      ctx.backend.saveNote(rec, text, u.email);
       return { saved: true, text: text };
     },
 
@@ -476,8 +477,8 @@ var Api = (function () {
         return { add: { date: a.date, pid: a.pid, code: code, hours: +a.hours || 0, note: String(a.note || '').slice(0, 200), target: a.code === 'DOPL' ? a.target : '', by: u.email } };
       });
       var wp = ctx.model.persons[a.pid], wn = String(a.note || '').replace(/\s+/g, ' ').trim().slice(0, 200), noteSaved = false;
-      if (wn && wp && ctx.model.codes[code] && ctx.model.codes[code].dov && ctx.backend.saveNote) { // poznámka u dovolené se uloží i k dovolené
-        try { ctx.backend.saveNote({ date: a.date, pid: wp.id, code: code, text: wn, by: ctx.user.email, station: wp.station, shift: wp.shift }); noteSaved = true; } catch (en) { }
+      if (wn && wp && rec && isLeave(ctx.model, { id: rec.id, code: code }) && ctx.backend.saveNote) { // poznámka u dovolené se uloží jako poznámka buňky
+        try { ctx.backend.saveNote({ id: rec.id, src: 'tab', date: a.date, pid: wp.id, code: code }, wn, ctx.user.email); noteSaved = true; } catch (en) { }
       }
       return code !== a.code ? { saved: true, id: rec.id, code: code, note: 'Na svátek se místo „' + a.code + '“ zapisuje VVS (volno ve svátek).' } : { saved: true, id: rec.id, noteSaved: noteSaved };
     },

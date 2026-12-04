@@ -39,14 +39,13 @@ var Server = {
   },
   feedback: function (u, msg) { return zpetnaVazbaOdeslat_(u, msg); }, // ZpetnaVazba.gs
   usage: function (u, email, action) { return vyuzitiZaznam_(u, email, action); }, // Vyuziti.gs
-  saveNote: function (o) { return poznamkaUlozit_(o); }, // Poznamky.gs
+  saveNote: function (rec, text, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabPoznamka_(rec, text, by); }, // poznámka buňky v ZÁPIS (Tab.gs)
   requests: function () { var all = PropertiesService.getScriptProperties().getProperties(); return Object.keys(all).filter(function (k) { return k.indexOf('req_') === 0; }).map(function (k) { try { return JSON.parse(all[k]); } catch (e) { return null; } }).filter(Boolean); },
   load: function () {
     var base = cacheGet_() || (function () { var d = readSpravce_(); cachePut_(d); return d; })();
     if (tabZapisZapnut_()) base.records = tabZaznamy_();
     else if (tabCteniZapnuto_()) base.records = tabZaznamy_().concat(testRecords_()); // provoz bez zápisu: živá data + zkušební zápisy
     else base.records = testRecords_();
-    base.notes = typeof poznamkyNacti_ === 'function' ? poznamkyNacti_() : {}; // poznámky k dovolené (Poznamky.gs)
     return base;
   },
   today: function (model) {
@@ -284,8 +283,6 @@ function zahrejMezipamet(e) {
     var files = tabSoubory_();
     Object.keys(files).forEach(function (k) { var recs = tabNactiSoubor_(k, files[k]); tabCachePut_(k, recs); n += recs.length; });
   }
-  if (typeof poznamkyNacti_ === 'function') { CacheService.getScriptCache().remove('pozn'); poznamkyNacti_(); }
-  if (e && typeof poznamkyUklid_ === 'function') { try { poznamkyUklid_(); } catch (eu) { console.warn('Úklid poznámek: ' + eu.message); } }
   Logger.log('Mezipaměť zahřáta: ' + n + ' zápisů ze směn, ' + (Date.now() - t0) + ' ms');
   if (e && typeof vyuzitiReportPokudJeCas_ === 'function') vyuzitiReportPokudJeCas_(); // report využití každé 3 dny (Vyuziti.gs)
 }
