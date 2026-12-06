@@ -1,0 +1,1001 @@
+/* DovoApp – Spodní panely: kód, poznámka, žádost, doplnění, novinky, účet, zpětná vazba, plán dovolené.
+ * Soubory app-*.js se načítají postupně (index.html) a sdílejí globální rozsah; app.js aplikaci spustí. */
+'use strict';
+
+/* ---------- spodní panely ---------- */
+function openSheet(html) {
+  $('#sheet-root').innerHTML =
+    '<div class="backdrop" id="bd"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sh">' +
+    html +
+    '</div></div>';
+  $('#bd').onclick = closeSheet;
+}
+function closeSheet() {
+  var r = $('#sheet-root');
+  if (r) r.innerHTML = '';
+}
+function sheetBody(html) {
+  $('#sh').innerHTML = html;
+}
+function loadingSheet(t) {
+  openSheet('<h3>' + esc(t) + '</h3><div class="skeleton mt"></div><div class="skeleton"></div>');
+}
+
+/* Poznámka k naplánované dovolené (list POZNÁMKY ve SPRÁVCE). Smí ji psát osoba sama (i Čtenář), editoři její směny a správce. */
+function noteSheet(pid, date, text, done) {
+  openSheet(
+    '<h3>Poznámka k dovolené</h3><div class="sh-sub">' +
+      esc(czd(date)) +
+      '</div>' +
+      '<label class="f" for="lnote">Proč je dovolená zapsaná. Poznámka se uloží i do tabulky směny jako poznámka buňky (lze ji psát a měnit i přímo v tabulce).</label>' +
+      '<textarea id="lnote" class="inp" maxlength="200" placeholder="např. rodinná oslava">' +
+      esc(text || '') +
+      '</textarea>' +
+      '<button class="btn block mt" id="lnsave">Uložit poznámku</button>' +
+      (text ? '<button class="btn sec block mt" id="lndel">Smazat poznámku</button>' : '') +
+      '<button class="btn ghost block mt" id="lncl">Zavřít</button><div id="lnmsg"></div>'
+  );
+  function send(t, b) {
+    b.disabled = true;
+    call('note', { pid: pid, date: date, text: t })
+      .then(function (r) {
+        closeSheet();
+        toast(r && r.text ? 'Poznámka uložena' : 'Poznámka smazána');
+        if (done) done();
+      })
+      .catch(function (e) {
+        $('#lnmsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+        b.disabled = false;
+      });
+  }
+  $('#lncl').onclick = closeSheet;
+  $('#lnsave').onclick = function () {
+    var t = $('#lnote').value.trim();
+    if (!t && !text) {
+      $('#lnmsg').innerHTML = '<div class="err">Napište poznámku.</div>';
+      return;
+    }
+    send(t, this);
+  };
+  if ($('#lndel'))
+    $('#lndel').onclick = function () {
+      send('', this);
+    };
+}
+
+function codeSheet(pid, date, target) {
+  loadingSheet('Načítám…');
+  call('codes', { pid: pid, date: date, target: target || '' })
+    .then(function (c) {
+      var head =
+        '<h3>' +
+        esc(c.person.name) +
+        '</h3><div class="sh-sub">' +
+        esc(c.day) +
+        (c.holiday ? ' · svátek ' + esc(c.holiday) : '') +
+        ' · dovolená zbývá ' +
+        esc(c.dovLeft) +
+        ' d · VZS ' +
+        esc(num(c.vzs)) +
+        ' h</div>';
+      if (c.existing) {
+        sheetBody(
+          head +
+            '<div class="card" style="margin-top:12px"><div class="status"><div><div class="big">' +
+            esc(c.existing.code === 'DOPL' ? 'Doplnění ' + c.existing.target : c.existing.code) +
+            '</div>' +
+            '<div class="muted">' +
+            esc(c.existing.desc) +
+            (c.existing.note ? ' · ' + esc(c.existing.note) : '') +
+            '</div></div>' +
+            (c.existing.test ? '<span class="pill info">zkušební</span>' : '') +
+            '</div><div class="muted" style="font-size:13px">Zapsal: ' +
+            esc(c.existing.by) +
+            '</div>' +
+            (c.existing.canNote
+              ? '<div class="note mt" style="user-select:text;-webkit-user-select:text">' +
+                (c.existing.leaveNote ? '<b>Poznámka:</b> ' + esc(c.existing.leaveNote) : 'Bez poznámky.') +
+                '</div>'
+              : '') +
+            '</div>' +
+            (c.existing.canNote
+              ? '<button class="btn sec block" id="lnbtn">' +
+                (c.existing.leaveNote ? 'Upravit poznámku' : 'Přidat poznámku') +
+                '</button>'
+              : '') +
+            '<button class="btn block' +
+            (c.existing.canNote ? ' mt' : '') +
+            '" id="storno">Stornovat záznam</button><button class="btn ghost block mt" id="cl">Zavřít</button><div id="msg"></div>'
+        );
+        $('#cl').onclick = closeSheet;
+        if ($('#lnbtn'))
+          $('#lnbtn').onclick = function () {
+            noteSheet(c.person.id, c.date, c.existing.leaveNote, function () {
+              go(S.tab);
+            });
+          };
+        $('#storno').onclick = function () {
+          this.disabled = true;
+          call('storno', { id: c.existing.id })
+            .then(function (r) {
+              closeSheet();
+              toast(
+                r && r.swapCancelled
+                  ? 'Výměna zrušena' +
+                      (r.partner ? ' – odstraněn i zápis: ' + shortName(r.partner) : '') +
+                      (r.partnerError ? ' (protějšek: ' + r.partnerError + ')' : '')
+                  : 'Záznam stornován'
+              );
+              go(S.tab);
+            })
+            .catch(function (e) {
+              $('#msg').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+              $('#storno').disabled = false;
+            });
+        };
+        return;
+      }
+      var fpd = c.allowed.filter(function (x) {
+        return x.type === 'FPD';
+      });
+      var html = head;
+      GROUPS.forEach(function (g) {
+        var items = c.allowed.filter(function (x) {
+          return x.type === g[0];
+        });
+        if (!items.length) return;
+        html +=
+          '<div class="grp">' +
+          esc(g[1]) +
+          '</div><div class="chips">' +
+          items
+            .map(function (x) {
+              return (
+                '<button class="chip" data-code="' +
+                esc(x.code) +
+                '"><b>' +
+                esc(x.code) +
+                '</b><span>' +
+                esc(x.desc) +
+                '</span></button>'
+              );
+            })
+            .join('') +
+          '</div>';
+      });
+      if (fpd.length) {
+        html +=
+          '<div class="grp">Výběr FPD</div><div class="bar" style="margin:0"><select class="sel" id="fpdsel" style="flex:1">' +
+          fpd
+            .map(function (x) {
+              return (
+                '<option value="' +
+                esc(x.code) +
+                '"' +
+                (x.code === 'FPD 16' ? ' selected' : '') +
+                '>' +
+                esc(x.desc) +
+                '</option>'
+              );
+            })
+            .join('') +
+          '</select><button class="btn sec" id="fpdgo">Vybrat</button></div>';
+      }
+      if (!c.allowed.length) html += '<div class="note">Na tento den nelze osobě zapsat žádný kód.</div>';
+      sheetBody(html);
+      Array.prototype.forEach.call(document.querySelectorAll('[data-code]'), function (b) {
+        b.onclick = function () {
+          confirmCode(c, b.getAttribute('data-code'));
+        };
+      });
+      if ($('#fpdgo'))
+        $('#fpdgo').onclick = function () {
+          confirmCode(c, $('#fpdsel').value);
+        };
+    })
+    .catch(function (e) {
+      sheetBody('<div class="err">' + esc(e.message) + '</div>');
+    });
+}
+function confirmCode(c, code) {
+  var x = c.allowed.filter(function (a) {
+    return a.code === code;
+  })[0];
+  sheetBody(
+    '<h3>Zapsat ' +
+      esc(code) +
+      '?</h3><div class="sh-sub">' +
+      esc(x.desc) +
+      ' · ' +
+      esc(c.person.name) +
+      ' · ' +
+      esc(c.day) +
+      '</div>' +
+      '<label class="f" for="note">Poznámka (nepovinná – u dovolené se uloží jako poznámka buňky v tabulce směny; u ostatních kódů jen do auditního záznamu)</label><textarea id="note" class="inp" maxlength="200"></textarea>' +
+      '<div class="row2"><button class="btn sec" id="bk">Zpět</button><button class="btn" id="ok">Zapsat</button></div><div id="msg"></div>'
+  );
+  $('#bk').onclick = function () {
+    codeSheet(c.person.id, c.date);
+  };
+  $('#ok').onclick = function () {
+    this.disabled = true;
+    call('write', { pid: c.person.id, date: c.date, code: code, note: $('#note').value })
+      .then(function (r) {
+        closeSheet();
+        if (r && r.note) {
+          toast(r.note);
+          go(S.tab);
+          return;
+        }
+        toast(
+          (PREVIEW
+            ? 'Zapsáno: '
+            : r && String(r.id || '').indexOf('T~') === 0
+              ? 'Zapsáno do tabulky: '
+              : 'Zkušebně zapsáno (mimo tabulky): ') + code
+        );
+        go(S.tab);
+      })
+      .catch(function (e) {
+        $('#msg').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+        $('#ok').disabled = false;
+      });
+  };
+}
+
+function reqSheet(d) {
+  openSheet(
+    '<h3>Požádat o doplnění</h3><div class="sh-sub">Vaše směna: ' +
+      esc(d.station + ' · ' + d.shift) +
+      '. Vyberte den a směnu, ze které chcete doplnit.</div>' +
+      '<label class="f">Den</label><input type="date" class="sel" id="rdate" value="' +
+      esc(d.date) +
+      '" style="width:100%">' +
+      '<div id="rgrid"></div><div id="rpick"></div>'
+  );
+  function grid(date) {
+    $('#rgrid').innerHTML = '<div class="skeleton mt"></div>';
+    call('freeCrews', { date: date })
+      .then(function (list) {
+        var ORD = ['A', 'B', 'C'],
+          mi = ORD.indexOf(d.shift),
+          prev = ORD[(mi + 2) % 3],
+          next = ORD[(mi + 1) % 3];
+        list = list
+          .map(function (x) {
+            x.rel = x.shift === prev ? 'přede mnou' : x.shift === next ? 'za mnou' : '';
+            return x;
+          })
+          .sort(function (a, b) {
+            return (a.rel ? 0 : 1) - (b.rel ? 0 : 1);
+          });
+        $('#rgrid').innerHTML =
+          '<div class="note mt" id="rhint">Vyberte směnu a stanici, ze které chcete doplnit.</div><div class="list">' +
+          list
+            .map(function (x) {
+              return (
+                '<button class="item" aria-pressed="false" data-rs="' +
+                esc(x.station) +
+                '|' +
+                esc(x.shift) +
+                '"><div class="main"><div class="t">' +
+                esc(x.station + ' · směna ' + x.shift + (x.rel ? ' · bezprostředně ' + x.rel : '')) +
+                '</div><div class="s">' +
+                esc(x.osob + ' / ' + x.min + ' osob' + (x.lacks.length ? ' · chybí ' + x.lacks.join(', ') : '')) +
+                '</div></div><div class="end"><span class="pill info" data-st="' +
+                esc(x.status) +
+                '">' +
+                esc(x.status) +
+                '</span></div></button>'
+              );
+            })
+            .join('') +
+          '</div>';
+        // Výběr směny: ostatní možnosti se skryjí, u vybrané je místo stavu „Zrušit výběr“; opětovné klepnutí vrátí celý seznam.
+        function select(btn) {
+          Array.prototype.forEach.call(document.querySelectorAll('[data-rs]'), function (b) {
+            var on = b === btn,
+              pl = b.querySelector('.end .pill');
+            b.style.display = btn && !on ? 'none' : '';
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            pl.textContent = on ? 'Zrušit výběr' : pl.getAttribute('data-st');
+            pl.className = 'pill ' + (on ? 'accent' : 'info');
+          });
+          $('#rhint').textContent = btn
+            ? 'Vybraná směna (klepnutím výběr zrušíte):'
+            : 'Vyberte směnu a stanici, ze které chcete doplnit.';
+          if (!btn) $('#rpick').innerHTML = '';
+        }
+        Array.prototype.forEach.call(document.querySelectorAll('[data-rs]'), function (b) {
+          b.onclick = function () {
+            if (b.classList.contains('on')) {
+              select(null);
+              return;
+            }
+            var p = b.getAttribute('data-rs').split('|');
+            select(b);
+            pick(date, p[0], p[1]);
+          };
+        });
+      })
+      .catch(fail);
+  }
+  function pick(date, station, shift) {
+    $('#rpick').innerHTML =
+      '<div class="note mt">Doplnit ze směny <b>' +
+      esc(station + ' · ' + shift) +
+      '</b> na vaši směnu <b>' +
+      esc(d.station + ' · ' + d.shift) +
+      '</b>, ' +
+      esc(czd(date)).replace(/\.$/, '') +
+      '. Žádost dostanou editoři vybrané směny (OSOBY, sloupec Oprávnění = Editor).</div>' +
+      '<label class="f">Poznámka</label><input class="sel" id="rnote" style="width:100%" placeholder="např. nemocný kolega">' +
+      '<button class="btn block mt" id="rsend">Odeslat žádost</button>';
+    $('#rsend').onclick = function () {
+      $('#rsend').disabled = true;
+      call('reqFill', {
+        station: station,
+        shift: shift,
+        forStation: d.station,
+        forShift: d.shift,
+        date: date,
+        note: $('#rnote').value
+      })
+        .then(function () {
+          closeSheet();
+          toast('Žádost odeslána');
+          go('smena');
+        })
+        .catch(function (e) {
+          $('#rsend').disabled = false;
+          toast(e.message);
+        });
+    };
+  }
+  $('#rdate').onchange = function () {
+    $('#rpick').innerHTML = '';
+    grid(this.value);
+  };
+  grid(d.date);
+}
+function fillSheet(d, reqId, srcSt, srcSh) {
+  loadingSheet('Doplnit směnu');
+  call('candidates', { date: d.date, station: d.station })
+    .then(function (list) {
+      if (reqId)
+        list = list.filter(function (p) {
+          return p.station === srcSt && p.shift === srcSh;
+        });
+      function render(f) {
+        f = (f || '').toLowerCase();
+        var items = list.filter(function (p) {
+          return (
+            !f || p.name.toLowerCase().indexOf(f) >= 0 || (p.station + ' ' + p.shift).toLowerCase().indexOf(f) >= 0
+          );
+        });
+        $('#cands').innerHTML = items.length
+          ? items
+              .slice(0, 60)
+              .map(function (p) {
+                return (
+                  '<button class="item" data-cand="' +
+                  esc(p.id) +
+                  '"><div class="main"><div class="t">' +
+                  esc(p.name) +
+                  quals(p.q) +
+                  '</div><div class="s">' +
+                  esc(p.station + ' · směna ' + p.shift + ' · ' + p.rank) +
+                  '</div></div></button>'
+                );
+              })
+              .join('')
+          : '<div class="empty">Nikdo volný neodpovídá hledání.</div>';
+        Array.prototype.forEach.call(document.querySelectorAll('[data-cand]'), function (b) {
+          b.onclick = function () {
+            var p = list.filter(function (x) {
+              return x.id === b.getAttribute('data-cand');
+            })[0];
+            sheetBody(
+              '<h3>Doplnit ' +
+                esc(p.name) +
+                '?</h3><div class="sh-sub">' +
+                esc(d.station + ' · směna ' + d.shift + ' · ' + d.day) +
+                '</div>' +
+                '<div class="note">Hodiny a případné volno za svátek se započtou na domovskou osobu (' +
+                esc(p.station + ' ' + p.shift) +
+                ').</div>' +
+                '<div class="row2"><button class="btn sec" id="bk">Zpět</button><button class="btn" id="ok">Doplnit</button></div><div id="msg"></div>'
+            );
+            $('#bk').onclick = function () {
+              fillSheet(d);
+            };
+            $('#ok').onclick = function () {
+              this.disabled = true;
+              call(
+                reqId ? 'reqDecide' : 'write',
+                reqId
+                  ? { id: reqId, decision: 'approve', pid: p.id }
+                  : { pid: p.id, date: d.date, code: 'DOPL', target: d.station }
+              )
+                .then(function () {
+                  closeSheet();
+                  toast('Doplněno: ' + p.name);
+                  go('smena');
+                })
+                .catch(function (e) {
+                  $('#msg').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+                  $('#ok').disabled = false;
+                });
+            };
+          };
+        });
+      }
+      sheetBody(
+        '<h3>Doplnit směnu</h3><div class="sh-sub">' +
+          esc(d.station + ' · směna ' + d.shift + ' · ' + d.day) +
+          '<br>Nabídka nezahrnuje členy doplňované směny ani lidi, kteří ten den slouží.</div>' +
+          '<input class="inp" id="flt" placeholder="Hledat jméno nebo stanici" autocomplete="off"><div class="list mt" id="cands"></div>'
+      );
+      render('');
+      $('#flt').oninput = function () {
+        render(this.value);
+      };
+    })
+    .catch(function (e) {
+      sheetBody('<div class="err">' + esc(e.message) + '</div>');
+    });
+}
+
+function extraSheet() {
+  loadingSheet('Hodiny mimo směnu');
+  Promise.all([call('people'), call('extraCodes')])
+    .then(function (r) {
+      var people = r[0],
+        codes = r[1];
+      sheetBody(
+        '<h3>Hodiny mimo směnu</h3><div class="sh-sub">Kurz, IMZ, cvičení a další přítomnost mimo řádnou službu. V den služby osoby zápis není možný.</div>' +
+          '<label class="f">Osoba</label><select class="sel" id="xp">' +
+          people
+            .filter(function (p) {
+              return !S.me.user.shift || (p.station === S.me.user.station && p.shift === S.me.user.shift);
+            })
+            .map(function (p) {
+              return (
+                '<option value="' +
+                esc(p.id) +
+                '">' +
+                esc(p.name + ' (' + p.station + ' ' + p.shift + ')') +
+                '</option>'
+              );
+            })
+            .join('') +
+          '</select>' +
+          '<label class="f">Datum</label><input class="inp" type="date" id="xd" value="' +
+          esc(addDays(S.date, 1)) +
+          '" min="' +
+          S.me.year +
+          '-01-01" max="' +
+          S.me.year +
+          '-12-31">' +
+          '<div class="row2" style="margin-top:0"><div><label class="f">Kód</label><select class="sel" id="xc">' +
+          codes
+            .map(function (c) {
+              return '<option value="' + esc(c.code) + '">' + esc(c.desc) + '</option>';
+            })
+            .join('') +
+          '</select></div>' +
+          '<div><label class="f">Hodiny</label><input class="inp" type="number" id="xh" min="0.5" max="24" step="0.5" value="8" inputmode="decimal"></div></div>' +
+          '<label class="f">Poznámka</label><input class="inp" id="xn" maxlength="200">' +
+          '<div class="row2"><button class="btn sec" id="bk">Zrušit</button><button class="btn" id="ok">Zapsat</button></div><div id="msg"></div>'
+      );
+      $('#bk').onclick = closeSheet;
+      $('#ok').onclick = function () {
+        var b = this;
+        b.disabled = true;
+        call('write', {
+          pid: $('#xp').value,
+          date: $('#xd').value,
+          code: $('#xc').value,
+          hours: String($('#xh').value).replace(',', '.'),
+          note: $('#xn').value
+        })
+          .then(function (r) {
+            closeSheet();
+            toast(r && r.note ? r.note : 'Zapsáno do FPD');
+            go(S.tab);
+          })
+          .catch(function (e) {
+            $('#msg').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+            b.disabled = false;
+          });
+      };
+    })
+    .catch(function (e) {
+      sheetBody('<div class="err">' + esc(e.message) + '</div>');
+    });
+}
+
+/* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
+var NOVINKY = [
+  {
+    d: '2026-12-04',
+    t: [
+      'Poznámka k dovolené se ukládá přímo do tabulky směny jako poznámka buňky s dovolenou. Napsat nebo změnit ji jde v aplikaci i v tabulce – změna se propíše na druhou stranu. Když se dovolená smaže nebo přepíše jiným kódem, poznámka zmizí; při přepisu dovolené na VVS (svátek) zůstává.',
+      'Poznámka k dovolené: k naplánované dovolené si můžete připsat, proč je zapsaná – i když si dovolenou sami nezapisujete (oprávnění Čtenář). Klepněte v Moje na dlaždici Dovolená, vyberte den a „Přidat poznámku“. V aplikaci ji vidíte vy, editoři vaší směny a správce.',
+      'Editor při zápisu dovolené vyplní poznámku rovnou k dovolené; u zapsané dovolené ji může upravit (klepnutím na kód).'
+    ]
+  },
+  {
+    d: '2026-12-01',
+    t: [
+      'Dovolená nebo výběr FPD (FPD 16, FPD 15,5 …) zapsaný na den svátku se zapíše jako VVS (volno ve svátek) – stejně jako v tabulkách. Na svátek se proto tyto kódy v nabídce nezobrazují. Na běžné dny se nic nemění.',
+      'Moje: když máte naplánovanou celou dovolenou, dlaždice Dovolená ukazuje velkým písmem datum nejbližší dovolené a pod ním počet dnů (např. 0 z 14).',
+      'Aplikace se sama aktualizuje: při spuštění a po návratu do ní zkontroluje, jestli je k dispozici nová verze, a načte ji. Když máte rozepsaný formulář, ukáže nahoře pruh „Aktualizovat“. Verzi najdete v nabídce účtu.',
+      'Výměna směny: v „Potřebuji“ můžete zvolit funkci – velitel, strojník, lezec, nebo kombinaci strojník + lezec či velitel + lezec. Žádost pak uvidí a převezme jen ten, kdo funkci má v evidenci (u kombinace obě).',
+      'Převzatou nebo schválenou výměnu lze zrušit tlačítkem „Zrušit výměnu“ (potvrzuje se druhým klepnutím). U schválené výměny se z tabulky smažou oba zápisy. Schválenou výměnu ruší editor dotčené směny.',
+      'Žádosti o doplnění vidí a vyřizují editoři směny podle oprávnění Editor.',
+      'Klepnutí na den v Měsíci otevře směnu, která ten den slouží (dřív se mohla ukázat naposledy zobrazená směna).',
+      'Do konce prosince aplikace u 1. ledna nepíše „dnes“; karta Směna ukazuje „Rok 2027 začíná směnou …“.',
+      'U zápisu kódu je upřesněno, že poznámka se ukládá jen do auditního záznamu.',
+      'Nová stránka Novinky.'
+    ]
+  },
+  {
+    d: '2026-11-30',
+    t: [
+      'Zpětná vazba: v nabídce účtu (klepnutí na iniciály) můžete poslat hlášení chyby nebo návrh.',
+      'Zrušení schválené výměny stornem kódu „Výměna“ smaže i doplnění druhé osoby.',
+      'Seznam členů směny ukazuje jména ve tvaru „Příjmení J.“.',
+      'Požádat o doplnění: po výběru směny ostatní zmizí, „Zrušit výběr“ vrátí celý seznam.',
+      'Zapisovat mohou jen editoři (oprávnění Editor / Čtenář v evidenci). Karta Velitel je jen pro velitele s oprávněním Editor.',
+      'Spolehlivější spojení: při výpadku se načítání samo zopakuje, při delším čekání se ukáže „Server se probouzí…“ a při chybě tlačítko „Zkusit znovu“.',
+      'Moje: dlaždice FPD se klepnutím rozbalí na čtvrtletí a konec roku; v dovolené je soupis záznamů nad kalendářem.',
+      'Nové logo a ikona aplikace.'
+    ]
+  },
+  {
+    d: '2026-11-29',
+    t: [
+      'Spuštění DovoApp – nové webové aplikace nad tabulkami DovoTab. Na plochu telefonu si ji přidáte v prohlížeči (Sdílet → Přidat na plochu, nebo ⋮ → Přidat na plochu).'
+    ]
+  }
+];
+function newsUnseen() {
+  return (store.get('dt_news_seen') || '') < NOVINKY[0].d;
+}
+function newsSheet() {
+  store.set('dt_news_seen', NOVINKY[0].d);
+  if ($('#newsDot')) $('#newsDot').remove();
+  openSheet(
+    '<h3>Novinky</h3><div class="sh-sub">Změny a novinky v aplikaci DovoApp</div>' +
+      NOVINKY.map(function (n) {
+        return (
+          '<label class="f">' +
+          esc(czd(n.d)) +
+          ' ' +
+          esc(n.d.slice(0, 4)) +
+          '</label><ul style="margin:4px 0 8px;padding-left:20px;line-height:1.45">' +
+          n.t
+            .map(function (x) {
+              return '<li style="margin-bottom:6px">' + esc(x) + '</li>';
+            })
+            .join('') +
+          '</ul>'
+        );
+      }).join('') +
+      '<button class="btn sec block mt" id="bk">Zpět</button>'
+  );
+  $('#bk').onclick = accountSheet;
+}
+
+function accountSheet() {
+  var u = S.me.user;
+  openSheet(
+    '<h3>' +
+      esc(u.name) +
+      '</h3><div class="sh-sub">' +
+      esc(u.email) +
+      '<br>' +
+      esc([u.role, u.station, u.shift ? 'směna ' + u.shift : ''].filter(Boolean).join(' · ')) +
+      '</div>' +
+      '<label class="f">Vzhled</label><div class="seg" id="th">' +
+      [
+        ['auto', 'Automaticky'],
+        ['light', 'Světlý'],
+        ['dark', 'Tmavý']
+      ]
+        .map(function (t) {
+          return '<button data-th="' + t[0] + '" class="' + (S.theme === t[0] ? 'on' : '') + '">' + t[1] + '</button>';
+        })
+        .join('') +
+      '</div>' +
+      '<div class="note">Na plochu telefonu si aplikaci přidáte v prohlížeči: Sdílet → Přidat na plochu (iPhone), nebo nabídka ⋮ → Přidat na plochu (Android).</div>' +
+      '<button class="btn sec block mt" id="fb">Zpětná vazba</button>' +
+      '<button class="btn sec block mt" id="news">Novinky' +
+      (newsUnseen() ? ' <span class="pill accent" style="margin-left:6px">nové</span>' : '') +
+      '</button>' +
+      '<button class="btn sec block mt" id="chp">' +
+      (S.me.hasPassword ? 'Změnit heslo' : 'Nastavit heslo') +
+      '</button>' +
+      '<button class="btn sec block mt" id="lo">Odhlásit z tohoto zařízení</button>' +
+      '<div class="muted" style="font-size:12px;text-align:center;margin-top:12px">Verze aplikace: ' +
+      esc(BUILD) +
+      ' · <a href="#" id="updchk" style="color:var(--accent)">zkontrolovat aktualizaci</a></div>'
+  );
+  $('#updchk').onclick = function (e) {
+    e.preventDefault();
+    closeSheet();
+    toast('Kontroluji verzi…');
+    updChecked = 0;
+    checkUpdate(true);
+    setTimeout(function () {
+      if (!$('#updbar')) toast('Máte nejnovější verzi');
+    }, 2500);
+  };
+  $('#chp').onclick = function () {
+    openSheet(
+      '<h3>' +
+        (S.me.hasPassword ? 'Změnit heslo' : 'Nastavit heslo') +
+        '</h3><div class="sh-sub">Ostatní zařízení se po změně hesla odhlásí.</div>' +
+        pwdFields('n1', 'n2') +
+        '<div class="row2"><button class="btn sec" id="bk">Zrušit</button><button class="btn" id="ok">Uložit</button></div><div id="msg"></div>'
+    );
+    $('#bk').onclick = closeSheet;
+    $('#ok').onclick = function () {
+      var pw;
+      try {
+        pw = pwdValue('n1', 'n2');
+      } catch (e) {
+        $('#msg').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+        return;
+      }
+      this.disabled = true;
+      call('setPassword', { password: pw })
+        .then(function () {
+          S.me.hasPassword = true;
+          closeSheet();
+          toast('Heslo uloženo');
+        })
+        .catch(function (e) {
+          $('#msg').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+          $('#ok').disabled = false;
+        });
+    };
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-th]'), function (b) {
+    b.onclick = function () {
+      S.theme = b.getAttribute('data-th');
+      store.set('dt_theme', S.theme);
+      applyTheme();
+      accountSheet();
+    };
+  });
+  $('#fb').onclick = feedbackSheet;
+  $('#news').onclick = newsSheet;
+  $('#lo').onclick = function () {
+    call('logout')
+      .catch(function () {})
+      .then(function () {
+        S.token = null;
+        store.set('dt_token', null);
+        S.me = null;
+        if (window.DovoPwa) DovoPwa.poOdhlaseni();
+        renderLogin();
+      });
+  };
+}
+
+/* Zpětná vazba: typ, předmět a popis; server pošle e-mail na gmail stanice a určeným příjemcům. */
+function feedbackSheet() {
+  var TYPY = ['Chyba', 'Návrh', 'Jiné'],
+    typ = 'Chyba';
+  openSheet(
+    '<h3>Zpětná vazba</h3><div class="sh-sub">Hlášení dostane správa aplikace e-mailem. Odpověď přijde na ' +
+      esc(S.me.user.email) +
+      '.</div>' +
+      '<label class="f">Typ</label><div class="seg" id="fbt">' +
+      TYPY.map(function (t) {
+        return '<button data-fbt="' + t + '" class="' + (t === typ ? 'on' : '') + '">' + t + '</button>';
+      }).join('') +
+      '</div>' +
+      '<label class="f">Předmět</label><input class="inp" id="fbs" maxlength="120" autocomplete="off" placeholder="Stručně, čeho se hlášení týká">' +
+      '<label class="f">Popis</label><textarea class="inp" id="fbd" maxlength="4000" style="height:140px;padding:10px 12px;resize:vertical" placeholder="Co se stalo, co jste čekali, případně postup, jak to zopakovat"></textarea>' +
+      '<div class="muted" id="fbc" style="font-size:12px;text-align:right">0 / 4000</div>' +
+      '<div class="note">K hlášení se automaticky přidá vaše jméno, stanice a směna, obrazovka, verze aplikace, typ zařízení a poslední chyby spojení.</div>' +
+      '<div class="row2"><button class="btn sec" id="bk">Zrušit</button><button class="btn" id="ok">Odeslat</button></div><div id="msg"></div>'
+  );
+  Array.prototype.forEach.call(document.querySelectorAll('[data-fbt]'), function (b) {
+    b.onclick = function () {
+      typ = b.getAttribute('data-fbt');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-fbt]'), function (x) {
+        x.classList.toggle('on', x === b);
+      });
+    };
+  });
+  $('#fbd').oninput = function () {
+    $('#fbc').textContent = this.value.length + ' / 4000';
+  };
+  $('#bk').onclick = closeSheet;
+  $('#ok').onclick = function () {
+    var subj = $('#fbs').value.trim(),
+      text = $('#fbd').value.trim();
+    if (!subj || !text) {
+      $('#msg').innerHTML = '<div class="err">Vyplňte předmět i popis.</div>';
+      return;
+    }
+    var cfg = window.DOVOAPP_CONFIG || {},
+      err = [];
+    try {
+      err = (window.DovoApi && DovoApi.chyby ? DovoApi.chyby() : []).slice(-5);
+    } catch (e) {}
+    var meta = {
+      prostredi: cfg.prostredi || '',
+      verze: BUILD,
+      obrazovka: S.tab || '',
+      datum: S.date || '',
+      stanice: S.station || '',
+      smena: S.shift || '',
+      adresa: location.href.split('?')[0].split('#')[0],
+      zarizeni: navigator.userAgent,
+      displej: screen.width + '×' + screen.height,
+      chyby: err
+        .map(function (x) {
+          return typeof x === 'string' ? x : JSON.stringify(x);
+        })
+        .join('\n')
+        .slice(0, 1500)
+    };
+    this.disabled = true;
+    call('feedback', { type: typ, subject: subj, text: text, meta: meta })
+      .then(function () {
+        closeSheet();
+        toast('Děkujeme, hlášení odesláno');
+      })
+      .catch(function (e) {
+        $('#msg').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+        $('#ok').disabled = false;
+      });
+  };
+}
+
+function planSheet(station, shift, ym0) {
+  loadingSheet('Načítám…');
+  call('people')
+    .then(function (all) {
+      var list = all.filter(function (p) {
+        return p.station === station && p.shift === shift;
+      });
+      if (!list.length) {
+        sheetBody('<div class="empty">Na směně ' + esc(shift) + ' nejsou lidé, které můžete plánovat.</div>');
+        return;
+      }
+      var st = { pid: list[0].id, ym: ym0, sel: {}, left: 0, code: '', desc: '', name: '', r: null };
+      openSheet(
+        '<h3>Naplánovat dovolenou</h3><div class="sh-sub">' +
+          esc(station) +
+          ' · směna ' +
+          esc(shift) +
+          '</div>' +
+          '<select class="sel" id="lp" style="width:100%">' +
+          list
+            .map(function (p) {
+              return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>';
+            })
+            .join('') +
+          '</select>' +
+          '<select class="sel" id="ltype" style="width:100%;margin-top:8px">' +
+          [
+            ['D 1', 'Dovolená'],
+            ['Nemoc', 'Nemoc'],
+            ['Kurz', 'Kurz'],
+            ['OP', 'Ozdravný pobyt']
+          ]
+            .map(function (t) {
+              return '<option value="' + t[0] + '">' + esc(t[1]) + '</option>';
+            })
+            .join('') +
+          '</select>' +
+          '<div id="lbody"></div>'
+      );
+      $('#lp').onchange = function () {
+        st.pid = this.value;
+        st.sel = {};
+        load();
+      };
+      $('#ltype').onchange = function () {
+        st.code = this.value;
+        st.sel = {};
+        load();
+      };
+      function shiftYm(ym, k) {
+        var y = +ym.slice(0, 4),
+          mo = +ym.slice(5, 7) + k;
+        while (mo < 1) {
+          mo += 12;
+          y--;
+        }
+        while (mo > 12) {
+          mo -= 12;
+          y++;
+        }
+        return y + '-' + ('0' + mo).slice(-2);
+      }
+      function ymName(ym) {
+        var names = [
+          'leden',
+          'únor',
+          'březen',
+          'duben',
+          'květen',
+          'červen',
+          'červenec',
+          'srpen',
+          'září',
+          'říjen',
+          'listopad',
+          'prosinec'
+        ];
+        return names[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
+      }
+      function monthOpts(ym) {
+        var y0 = +ym.slice(0, 4),
+          out = '';
+        for (var y = y0; y <= y0 + 1; y++) {
+          for (var mo = 1; mo <= 12; mo++) {
+            var v = y + '-' + ('0' + mo).slice(-2);
+            out += '<option value="' + v + '"' + (v === ym ? ' selected' : '') + '>' + esc(ymName(v)) + '</option>';
+          }
+        }
+        return out;
+      }
+      function selCount() {
+        return Object.keys(st.sel).length;
+      }
+      function selAllOk() {
+        st.r.days.forEach(function (x) {
+          if (x.ok) st.sel[x.date] = true;
+        });
+        draw();
+      }
+      function load() {
+        $('#lbody').innerHTML = '<div class="skeleton mt"></div>';
+        call('leaveMonth', { pid: st.pid, ym: st.ym, code: st.code })
+          .then(function (r) {
+            st.r = r;
+            st.left = r.left;
+            st.code = r.code;
+            st.desc = r.desc;
+            st.name = r.person.name;
+            st.dov = r.dov;
+            draw();
+          })
+          .catch(function (e) {
+            $('#lbody').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+          });
+      }
+      function draw() {
+        var r = st.r,
+          left = st.left - selCount();
+        var rows =
+          r.days
+            .map(function (x) {
+              var on = !!st.sel[x.date];
+              if (!x.ok && !on)
+                return (
+                  '<div class="item"><div class="main"><div class="t">' +
+                  esc(czd(x.date)) +
+                  '</div><div class="s">' +
+                  esc(x.reason) +
+                  '</div></div><div class="end"><span class="pill">nelze</span></div></div>'
+                );
+              return (
+                '<button class="item" data-d="' +
+                esc(x.date) +
+                '"><div class="main"><div class="t">' +
+                esc(czd(x.date)) +
+                (x.holiday ? ' · ' + esc(x.holiday) : '') +
+                '</div><div class="s">' +
+                (on ? 'vybráno' : 'volno') +
+                (st.dov && x.code ? ' · ' + esc(x.code) : '') +
+                '</div></div><div class="end"><span class="pill ' +
+                (on ? 'ok' : 'info') +
+                '">' +
+                (on ? 'vybráno ✓' : 'vybrat') +
+                '</span></div></button>'
+              );
+            })
+            .join('') || '<div class="empty">Tento měsíc osoba neslouží na této směně.</div>';
+        $('#lbody').innerHTML =
+          '<div class="note mt">' +
+          esc(st.name) +
+          ' · ' +
+          esc(st.desc) +
+          '. ' +
+          (st.dov
+            ? 'Zbývá naplánovat: <b>' + esc(left) + '</b> d, vybráno ' + selCount() + '.'
+            : 'Vybráno ' + selCount() + ' dnů (nečerpá dovolenou).') +
+          '</div>' +
+          '<select class="sel" id="lmonth" style="width:100%;margin:10px 0">' +
+          monthOpts(st.ym) +
+          '</select>' +
+          '<div class="list">' +
+          rows +
+          '</div>' +
+          '<div class="bar" style="margin-top:10px"><input class="sel" type="number" id="lnn" min="1" max="120" value="8" style="flex:0 0 90px"><button class="btn sec" id="lsug" style="flex:1">Vybrat dalších N směn</button></div>' +
+          '<button class="btn sec block mt" id="lall2">' +
+          (st.dov ? 'Vybrat všechnu zbývající dovolenou' : 'Vybrat všechny dny měsíce') +
+          '</button>' +
+          '<button class="btn block mt" id="lsave"' +
+          (selCount() ? '' : ' disabled') +
+          '>Zapsat ' +
+          selCount() +
+          ' dnů</button><div id="lmsg"></div>';
+
+        $('#lmonth').onchange = function () {
+          st.ym = this.value;
+          load();
+        };
+        Array.prototype.forEach.call(document.querySelectorAll('[data-d]'), function (b) {
+          b.onclick = function () {
+            var d = b.getAttribute('data-d');
+            if (st.sel[d]) {
+              delete st.sel[d];
+              draw();
+              return;
+            }
+            if (st.dov && selCount() >= st.left) {
+              toast('Nárok na dovolenou je vyčerpán.');
+              return;
+            }
+            st.sel[d] = true;
+            draw();
+          };
+        });
+        $('#lsug').onclick = function () {
+          suggest(+$('#lnn').value || 0);
+        };
+        $('#lall2').onclick = function () {
+          if (st.dov) suggest('all');
+          else selAllOk();
+        };
+        $('#lsave').onclick = save;
+      }
+      function suggest(n) {
+        call('leaveSuggest', { pid: st.pid, from: st.ym + '-01', count: n, have: Object.keys(st.sel), code: st.code })
+          .then(function (r2) {
+            r2.dates.forEach(function (d) {
+              st.sel[d] = true;
+            });
+            if (!r2.dates.length) toast('Žádný další volný den k výběru.');
+            load();
+          })
+          .catch(function (e) {
+            toast(e.message);
+          });
+      }
+      function save() {
+        var dates = Object.keys(st.sel).sort();
+        $('#lsave').disabled = true;
+        call('writeLeave', { pid: st.pid, code: st.code, dates: dates })
+          .then(function (w) {
+            closeSheet();
+            toast(
+              'Zapsáno dnů: ' +
+                w.saved +
+                (w.fails.length ? ' (vynecháno ' + w.fails.length + ')' : '') +
+                (w.vvs && w.vvs.length ? ' · na svátek zapsáno jako VVS: ' + w.vvs.map(cz).join(', ') : '')
+            );
+            go('mesic');
+          })
+          .catch(function (e) {
+            $('#lmsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+            $('#lsave').disabled = false;
+          });
+      }
+      load();
+    })
+    .catch(function (e) {
+      sheetBody('<div class="err">' + esc(e.message) + '</div>');
+    });
+}
