@@ -185,9 +185,13 @@ function swMonth(ym, n) {
 function swapCal(ym) {
   window.SWYM = ym;
   var mine = (S.me && S.me.user && S.me.user.shift) || '';
-  call('month', { ym: ym })
-    .then(function (r) {
-      var days = (r && r.days) || [];
+  smenyMesice(ym)
+    .then(function (map) {
+      var days = Object.keys(map)
+        .sort()
+        .map(function (ds) {
+          return { date: ds, shift: map[ds] };
+        });
       var y = +ym.slice(0, 4),
         mo = +ym.slice(5, 7) - 1;
       var lead = (new Date(Date.UTC(y, mo, 1)).getUTCDay() + 6) % 7;
@@ -264,12 +268,12 @@ function swapStrip() {
     dd = +t.slice(8, 10);
   var nx = new Date(Date.UTC(y, mo + 1, 1)),
     nym = nx.getUTCFullYear() + '-' + String(nx.getUTCMonth() + 1).padStart(2, '0');
-  Promise.all([call('month', { ym: t.slice(0, 7) }), call('month', { ym: nym })])
+  Promise.all([smenyMesice(t.slice(0, 7)), smenyMesice(nym)])
     .then(function (rs) {
       var map = {};
       rs.forEach(function (r) {
-        ((r && r.days) || []).forEach(function (d) {
-          map[d.date] = d.shift;
+        Object.keys(r).forEach(function (ds) {
+          map[ds] = r[ds];
         });
       });
       var html = '';
@@ -510,7 +514,10 @@ function swapsView(ym) {
     .catch(fail);
 }
 function viewMe() {
-  call('me')
+  // Hned po startu použít „me“, které právě načetl boot() (dříve se volalo dvakrát za sebou).
+  var meZBoot = S.meBoot;
+  S.meBoot = null;
+  (meZBoot ? Promise.resolve(meZBoot) : call('me'))
     .then(function (m) {
       S.me = m;
       var u = m.user;

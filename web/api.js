@@ -13,7 +13,7 @@
   'use strict';
   var cfg = window.DOVOAPP_CONFIG || {};
   var CTECI = ['ping', 'me', 'day', 'month', 'commander', 'codes', 'candidates', 'people', 'extraCodes',
-    'leave', 'planLeave', 'leaveMonth', 'leaveSuggest', 'freeCrews', 'swapsApproved'];
+    'leave', 'leaveMonth', 'leaveSuggest', 'freeCrews', 'swapsApproved'];
   var PAUZY = [1500, 4000];
   var KLIC_CHYB = (cfg.klicUloziste || '') + 'dt_chyby_spojeni';
 

@@ -519,6 +519,12 @@ function extraSheet() {
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
   {
+    d: '2026-12-06',
+    t: [
+      'Aplikace se po spuštění načte rychleji: místo čtyř dotazů na server stačí jeden a server počítá bilance (FPD, dovolená, VZS) i přehled velitele výrazně úsporněji.'
+    ]
+  },
+  {
     d: '2026-12-04',
     t: [
       'Poznámka k dovolené se ukládá přímo do tabulky směny jako poznámka buňky s dovolenou. Napsat nebo změnit ji jde v aplikaci i v tabulce – změna se propíše na druhou stranu. Když se dovolená smaže nebo přepíše jiným kódem, poznámka zmizí; při přepisu dovolené na VVS (svátek) zůstává.',
@@ -808,19 +814,6 @@ function planSheet(station, shift, ym0) {
         st.sel = {};
         load();
       };
-      function shiftYm(ym, k) {
-        var y = +ym.slice(0, 4),
-          mo = +ym.slice(5, 7) + k;
-        while (mo < 1) {
-          mo += 12;
-          y--;
-        }
-        while (mo > 12) {
-          mo -= 12;
-          y++;
-        }
-        return y + '-' + ('0' + mo).slice(-2);
-      }
       function ymName(ym) {
         var names = [
           'leden',

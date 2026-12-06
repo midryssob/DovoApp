@@ -49,7 +49,7 @@ var Server = {
     return base;
   },
   today: function (model) {
-    var p = PropertiesService.getScriptProperties().getProperty('DEMO_DNES');
+    var p = vlastnost_('DEMO_DNES');
     if (p) return p;
     var real = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), start = model.yearStart();
     return real < start ? start : real;
@@ -106,7 +106,7 @@ var Server = {
         var r = res.add;
         r.id = 'Z' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
         r.at = ts; r.status = ''; r.test = true;
-        props.setProperty('zap_' + r.id, JSON.stringify(r));
+        vlastnostNastav_('zap_' + r.id, JSON.stringify(r));
         return r;
       }
       if (res.storno) {
@@ -114,7 +114,7 @@ var Server = {
         var key = 'zap_' + res.storno, raw = props.getProperty(key);
         if (!raw) throw new Error('Záznam neexistuje.');
         var o = JSON.parse(raw); o.status = 'storno'; o.stornoBy = res.by; o.stornoAt = ts;
-        props.setProperty(key, JSON.stringify(o));
+        vlastnostNastav_(key, JSON.stringify(o));
         return { id: res.storno };
       }
       return null;
@@ -125,7 +125,7 @@ var Server = {
 };
 
 function spravceId_() {
-  return PropertiesService.getScriptProperties().getProperty('SPRAVCE_ID') || SPRAVCE_ID_DEFAULT;
+  return vlastnost_('SPRAVCE_ID') || SPRAVCE_ID_DEFAULT;
 }
 function spravceName_() {
   return Sheets.Spreadsheets.get(spravceId_(), { fields: 'properties/title' }).properties.title;
@@ -258,16 +258,9 @@ function readSettings_(vals) {
 
 /** Zkušební zápisy z aplikace (jen ve vlastnostech skriptu). */
 function testRecords_() {
-  var all = PropertiesService.getScriptProperties().getProperties(), out = [];
+  var all = vlastnosti_(), out = [];
   Object.keys(all).forEach(function (k) { if (k.indexOf('zap_') === 0) { try { out.push(JSON.parse(all[k])); } catch (e) { } } });
   return out.sort(function (a, b) { return a.at < b.at ? -1 : 1; });
-}
-
-/** Spustit ručně v editoru: smaže všechny zkušební zápisy z dema. */
-function smazatZkusebniZapisy() {
-  var props = PropertiesService.getScriptProperties(), all = props.getProperties(), n = 0;
-  Object.keys(all).forEach(function (k) { if (k.indexOf('zap_') === 0) { props.deleteProperty(k); n++; } });
-  Logger.log('Smazáno zkušebních zápisů: ' + n);
 }
 
 /** Spustit ručně v editoru po úpravě APLIKACE/OSOBY, pokud nechcete čekat na časovač (max. 15 minut). */

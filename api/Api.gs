@@ -114,7 +114,8 @@ var Api = (function () {
         fpd: now.fpd, fpdEnd: end.fpd, qcur: (function () { var qn = Math.ceil(+t.slice(5, 7) / 3), qd = m.s.year + (qn === 1 ? '-03-31' : qn === 2 ? '-06-30' : qn === 3 ? '-09-30' : '-12-31'); return { date: qd, fpd: m.ledger(u, qd).fpd }; })(), quarters: [1, 2, 3, 4].map(function (q) { var qe = m.s.year + (q === 1 ? '-03-31' : q === 2 ? '-06-30' : q === 3 ? '-09-30' : '-12-31'); return { q: q, date: qe, fpd: m.ledger(u, qe).fpd }; }), dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed,
         vzs: now.vzs, lots: now.lots, expired: now.expired, next: next, hist: hist,
         nextLeave: (function () { var r = m.d.records.filter(function (x) { return x.pid === u.id && x.date >= t && x.status !== 'storno' && m.codes[x.code] && m.codes[x.code].dov; }).sort(function (x, y) { return x.date < y.date ? -1 : 1; })[0]; return r ? { date: r.date, day: L.czDay(r.date), code: r.code } : null; })(),
-        perms: { write: !!u.canWrite, commander: isCommander(u), allStations: u.role === 'Správce' }
+        perms: { write: !!u.canWrite, commander: isCommander(u), allStations: u.role === 'Správce' },
+        turnus: { shift: m.s.anchorShift, date: m.s.anchorDate } // kotva turnusu: rozhraní si směnu dne spočítá samo (V6)
       };
     },
 
@@ -243,37 +244,6 @@ var Api = (function () {
       var text = String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
       ctx.backend.saveNote(rec, text, u.email);
       return { saved: true, text: text };
-    },
-
-    planLeave: function (ctx, a) {
-      var m = ctx.model, u = ctx.user, p = m.persons[a.pid];
-      if (!p) throw new Error('Osoba neexistuje.');
-      if (!m.canEdit(u, p, ctx.today, null)) throw new Error('K této osobě nemáte oprávnění.');
-      var code = a.code || ((m.d.codes.filter(function (c) { return c.dov; })[0]) || {}).code;
-      if (!m.codes[code] || !m.codes[code].dov) throw new Error('Neznámý kód dovolené.');
-      var left = m.ledger(p, m.yearEnd()).dovLeft, list = [];
-      if (a.dates && a.dates.length) {
-        list = a.dates.map(function (d) { return String(d); })
-          .filter(function (d, i, arr) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && arr.indexOf(d) === i; }).sort();
-      } else {
-        var n = a.count === 'all' ? left : Math.min(Math.max(+a.count || 0, 0), 120);
-        if (n < 1) throw new Error('Osoba nemá zbývající dovolenou k naplánování.');
-        for (var d = a.start || ctx.today, g = 0; list.length < n && d <= m.yearEnd() && g < 400; d = L.addDays(d, 1), g++) {
-          if (m.isServiceDay(p, d)) list.push(d);
-        }
-      }
-      var picked = 0, days = [];
-      list.forEach(function (d) {
-        var problem;
-        if (d < m.yearStart() || d > m.yearEnd()) problem = 'Datum mimo evidovaný rok.';
-        else if (!m.isServiceDay(p, d)) problem = 'Den není službou osoby (' + L.czDay(d) + ').';
-        else problem = leaveProblem(m, u, p, d, dayCode(m, p, d, code));
-        if (!problem && picked >= left) problem = 'Nárok na dovolenou nestačí.';
-        if (!problem) picked++;
-        days.push({ date: d, day: L.czDay(d), holiday: m.hol[d] || '', ok: !problem, reason: problem || '' });
-      });
-      return { code: code, desc: m.codes[code].desc, person: pub(p), left: left, count: days.length,
-        ok: days.filter(function (x) { return x.ok; }).length, days: days };
     },
 
     leaveMonth: function (ctx, a) {

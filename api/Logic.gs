@@ -28,7 +28,7 @@ var Logic = (function () {
   function Model(data) {
     this.d = data; this.s = data.settings;
     this.codes = {}; this.hol = {}; this.persons = {};
-    this.byPD = {}; this.byP = {}; this.cache = {}; this.korCache = {};
+    this.byPD = {}; this.byP = {}; this.byDC = {}; this.cache = {}; this.korCache = {};
     var self = this;
     data.codes.forEach(function (c) { self.codes[c.code] = c; });
     data.holidays.forEach(function (h) { self.hol[h.date] = h.name; });
@@ -40,8 +40,9 @@ var Logic = (function () {
     var k = r.pid + '|' + r.date;
     (this.byPD[k] = this.byPD[k] || []).push(r);
     (this.byP[r.pid] = this.byP[r.pid] || []).push(r);
+    var dc = r.date + '|' + r.code; // index pro slotTaken (dovolená D n ve směně a dni)
+    (this.byDC[dc] = this.byDC[dc] || []).push(r);
   };
-  M.add = function (r) { this.d.records.push(r); this._idx(r); this.cache = {}; };
   M.yearStart = function () { return this.s.year + '-01-01'; };
   M.yearEnd = function () { return this.s.year + '-12-31'; };
   M.shiftOn = function (date) {
@@ -85,23 +86,23 @@ var Logic = (function () {
     return (this.korCache[key] = round(sh - wd * this.s.dayHours));
   };
 
-  /* Bilance osoby k datu upTo: FPD, dovolená, VZS po položkách (FIFO, propadnutí datum + 3 měsíce). */
-  M.ledger = function (p, upTo) {
-    var ck = p.id + '|' + upTo;
+  /*
+   * Bilance osoby k datu upTo: FPD, dovolená, VZS po položkách (FIFO, propadnutí datum + 3 měsíce).
+   * Rok se projde jen jednou na osobu (_pruchod) a uloží se stav po každém dni; bilance k libovolnému datu
+   * je pak jen výběr uloženého stavu (dříve samostatný průchod od 1. 1. pro každé datum).
+   */
+  M._pruchod = function (p) {
+    var ck = 'pr|' + p.id;
     if (this.cache[ck]) return this.cache[ck];
     var y = this.s.year, start = this.yearStart(), end = this.yearEnd();
-    var fpd = +p.fpd0 || 0, lots = [], expired = 0, dovUsed = 0, hist = [], self = this;
-    var stop = upTo < end ? upTo : end;
+    var fpd = 0, lots = [], expired = 0, dovUsed = 0, hist = [], snaps = [], kor = [], self = this;
     if (ORDER.indexOf(p.shift) >= 0) {
       for (var q = 0; q < 4; q++) {
-        var qs = y + '-' + pad(q * 3 + 1) + '-01';
-        if (qs <= stop) {
-          var k = this.korekce(p.shift, q);
-          if (k) { fpd += k; hist.push({ date: qs, text: 'Korekce ' + (q + 1) + '. čtvrtletí', fpd: k }); }
-        }
+        var k = this.korekce(p.shift, q);
+        if (k) kor.push({ date: y + '-' + pad(q * 3 + 1) + '-01', k: k, q: q });
       }
     }
-    for (var d = start; d <= stop; d = addDays(d, 1)) {
+    for (var d = start; d <= end; d = addDays(d, 1)) {
       lots = lots.filter(function (l) {
         if (l.expires <= d) { expired += l.left; hist.push({ date: l.expires, text: 'Propadlo VZS ze služby ' + czDate(l.date), vzs: -l.left }); return false; }
         return true;
@@ -127,12 +128,29 @@ var Logic = (function () {
           hist.push({ date: d, text: code.desc, vzs: -(self.s.shiftHours - need), fpd: need ? -need : 0 });
         }
       });
+      snaps.push({ fpd: fpd, expired: expired, dovUsed: dovUsed, hist: hist.length,
+        lots: lots.map(function (l) { return { date: l.date, left: l.left, expires: l.expires }; }) });
     }
+    return (this.cache[ck] = { snaps: snaps, hist: hist, kor: kor });
+  };
+
+  M.ledger = function (p, upTo) {
+    var ck = p.id + '|' + upTo;
+    if (this.cache[ck]) return this.cache[ck];
+    var start = this.yearStart(), end = this.yearEnd(), stop = upTo < end ? upTo : end;
+    var P = this._pruchod(p), fpd = +p.fpd0 || 0, hist = [];
+    P.kor.forEach(function (x) {
+      if (x.date <= stop) { fpd += x.k; hist.push({ date: x.date, text: 'Korekce ' + (x.q + 1) + '. čtvrtletí', fpd: x.k }); }
+    });
+    var sn = stop < start ? { fpd: 0, expired: 0, dovUsed: 0, hist: 0, lots: [] } : P.snaps[diffDays(start, stop)];
+    fpd += sn.fpd;
+    hist = hist.concat(P.hist.slice(0, sn.hist));
+    var lots = sn.lots.map(function (l) { return { date: l.date, left: l.left, expires: l.expires }; });
     var vzs = lots.reduce(function (a, l) { return a + l.left; }, 0);
     var total = this.s.leave - (+p.dov0 || 0);
     var res = {
-      fpd: round(fpd), vzs: vzs, expired: expired, lots: lots.map(function (l) { return { date: l.date, left: l.left, expires: l.expires }; }),
-      dovUsed: dovUsed, dovTotal: total, dovLeft: total - dovUsed, hist: hist
+      fpd: round(fpd), vzs: vzs, expired: sn.expired, lots: lots,
+      dovUsed: sn.dovUsed, dovTotal: total, dovLeft: total - sn.dovUsed, hist: hist
     };
     this.cache[ck] = res;
     return res;
@@ -198,9 +216,9 @@ var Logic = (function () {
   /* Dovolená D n se ve směně dne (stanice + směna na službě) smí zapsat jen jednou. */
   M.slotTaken = function (p, date, code) {
     var self = this, sh = this.shiftOn(date);
-    return this.d.records.some(function (r) {
+    return (this.byDC[date + '|' + code] || []).some(function (r) {
       var pr = self.persons[r.pid];
-      return r.date === date && r.code === code && r.status !== 'storno' && !!pr && pr.station === p.station && pr.shift === sh;
+      return r.status !== 'storno' && !!pr && pr.station === p.station && pr.shift === sh;
     });
   };
 

@@ -11,6 +11,19 @@ var AUTH_LOGIN_TRIES = 5;         // chybných hesel na e-mail za 15 minut
 var AUTH_PWD_MIN = 8;             // minimální délka hesla
 var AUTH_PWD_ROUNDS = 1000;       // opakování otisku hesla
 
+/*
+ * Vlastnosti skriptu se během jednoho volání serveru načtou jen jednou (getProperties) a dál se čtou z paměti.
+ * Zápisy jdou rovnou do vlastností a zároveň do paměti. Každé volání serveru (doPost) začíná s prázdnou pamětí.
+ */
+var vlastnostiMemo_ = null;
+function vlastnosti_() {
+  if (!vlastnostiMemo_) vlastnostiMemo_ = PropertiesService.getScriptProperties().getProperties();
+  return vlastnostiMemo_;
+}
+function vlastnost_(k) { var v = vlastnosti_()[k]; return v == null ? null : v; }
+function vlastnostNastav_(k, v) { PropertiesService.getScriptProperties().setProperty(k, v); if (vlastnostiMemo_) vlastnostiMemo_[k] = String(v); }
+function vlastnostSmaz_(k) { PropertiesService.getScriptProperties().deleteProperty(k); if (vlastnostiMemo_) delete vlastnostiMemo_[k]; }
+
 var Auth = {
   requestCode: function (email) {
     email = authNorm_(email);
@@ -54,7 +67,7 @@ var Auth = {
     var cache = CacheService.getScriptCache(), h = authHash_(email);
     var n = +(cache.get('lf_' + h) || 0);
     if (n >= AUTH_LOGIN_TRIES) throw new Error('Příliš mnoho chybných pokusů. Zkuste to za 15 minut, nebo si heslo obnovte kódem z e-mailu.');
-    var rec = PropertiesService.getScriptProperties().getProperty('pwd_' + h);
+    var rec = vlastnost_('pwd_' + h);
     var ok = rec && authPerson_(email) && authPwdCheck_(String(password || ''), JSON.parse(rec));
     if (!ok) {
       cache.put('lf_' + h, String(n + 1), 900);
@@ -72,17 +85,16 @@ var Auth = {
     if (password.length < AUTH_PWD_MIN) throw new Error('Heslo musí mít alespoň ' + AUTH_PWD_MIN + ' znaků.');
     if (password.toLowerCase() === t.e) throw new Error('Heslo nesmí být stejné jako e-mail.');
     var salt = Utilities.getUuid();
-    var props = PropertiesService.getScriptProperties();
-    props.setProperty('pwd_' + authHash_(t.e), JSON.stringify({ s: salt, r: AUTH_PWD_ROUNDS, h: authPwdHash_(password, salt, AUTH_PWD_ROUNDS) }));
+    vlastnostNastav_('pwd_' + authHash_(t.e), JSON.stringify({ s: salt, r: AUTH_PWD_ROUNDS, h: authPwdHash_(password, salt, AUTH_PWD_ROUNDS) }));
     authRevokeEmail_(t.e, token); // změna hesla odhlásí ostatní zařízení
-    var key = 'tok_' + authHash_(token), o = JSON.parse(props.getProperty(key)); o.p = false;
-    props.setProperty(key, JSON.stringify(o));
+    var key = 'tok_' + authHash_(token), o = JSON.parse(vlastnost_(key)); o.p = false;
+    vlastnostNastav_(key, JSON.stringify(o));
     return { saved: true };
   },
 
   check: function (token) { var t = authToken_(token); return t ? t.e : ''; },
-  hasPassword: function (email) { return !!PropertiesService.getScriptProperties().getProperty('pwd_' + authHash_(authNorm_(email))); },
-  revoke: function (token) { if (token) PropertiesService.getScriptProperties().deleteProperty('tok_' + authHash_(token)); }
+  hasPassword: function (email) { return !!vlastnost_('pwd_' + authHash_(authNorm_(email))); },
+  revoke: function (token) { if (token) vlastnostSmaz_('tok_' + authHash_(token)); }
 };
 
 function authNorm_(email) {
@@ -98,27 +110,27 @@ function authPerson_(email) {
 /** Vydá token zařízení (trvalý). p = token z ověření kódem, který smí nastavit heslo. */
 function authIssue_(email, p) {
   var token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
-  PropertiesService.getScriptProperties().setProperty('tok_' + authHash_(token), JSON.stringify({ e: email, c: Date.now(), p: !!p }));
+  vlastnostNastav_('tok_' + authHash_(token), JSON.stringify({ e: email, c: Date.now(), p: !!p }));
   return token;
 }
 function authToken_(token) {
   if (!token) return null;
-  var raw = PropertiesService.getScriptProperties().getProperty('tok_' + authHash_(token));
+  var raw = vlastnost_('tok_' + authHash_(token));
   return raw ? JSON.parse(raw) : null;
 }
 function authRevokeEmail_(email, keepToken) {
-  var props = PropertiesService.getScriptProperties(), all = props.getProperties(), keep = keepToken ? 'tok_' + authHash_(keepToken) : '';
+  var all = vlastnosti_(), keep = keepToken ? 'tok_' + authHash_(keepToken) : '';
   Object.keys(all).forEach(function (k) {
-    if (k.indexOf('tok_') === 0 && k !== keep) { try { if (JSON.parse(all[k]).e === email) props.deleteProperty(k); } catch (e) { } }
+    if (k.indexOf('tok_') === 0 && k !== keep) { try { if (JSON.parse(all[k]).e === email) vlastnostSmaz_(k); } catch (e) { } }
   });
 }
 function authHash_(s) {
-  var salt = PropertiesService.getScriptProperties().getProperty('SALT') || '';
+  var salt = vlastnost_('SALT') || '';
   return authHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + s, Utilities.Charset.UTF_8));
 }
 function authHex_(bytes) { return bytes.map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join(''); }
 function authPwdHash_(password, salt, rounds) {
-  var pepper = PropertiesService.getScriptProperties().getProperty('SALT') || '';
+  var pepper = vlastnost_('SALT') || '';
   var h = salt + '|' + pepper + '|' + password;
   for (var i = 0; i < rounds; i++) h = authHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h + '|' + salt, Utilities.Charset.UTF_8));
   return h;
@@ -141,7 +153,7 @@ function odhlasitVsechny() {
 function smazatHeslo() {
   var email = 'doplnte@example.com'; // ← přepište
   email = authNorm_(email);
-  PropertiesService.getScriptProperties().deleteProperty('pwd_' + authHash_(email));
+  vlastnostSmaz_('pwd_' + authHash_(email));
   authRevokeEmail_(email, null);
   Logger.log('Heslo smazáno a zařízení odhlášena: ' + email);
 }

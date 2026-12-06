@@ -1,5 +1,15 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-06 – rychlost a úklid (V1, V2, V3, V5, V6, C2, C3)
+- V1 (`Auth.gs`, `Data.gs`): vlastnosti skriptu se během jednoho volání načtou jen jednou (`vlastnosti_`, `vlastnost_`, `vlastnostNastav_`, `vlastnostSmaz_`); dříve 5–8 samostatných čtení (SALT dvakrát, token, heslo, DEMO_DNES …).
+- V5: seznam žádostí se načítá jednou na volání už od S1 (paměť `zadMemo_` v `Zadosti.gs`).
+- V2 (`Logic.gs`): bilance osoby jedním průchodem rokem (`_pruchod`) se stavem po každém dni; `ledger(p, datum)` je jen výběr. „Moje“ dříve počítalo 7 průchodů, přehled velitele 2 na osobu. Nový test porovnává výsledek s původním algoritmem pro každý den roku (16 osob, > 6 000 bilancí).
+- V3 (`Logic.gs`): index zápisů podle data a kódu (`byDC`) – `slotTaken`/`nextSlot` už neprochází všechny zápisy (plánování dovolené cca 50× rychlejší v testu).
+- V6 (web): po startu se „me“ volá jen jednou (boot ho předá obrazovce Moje) a kalendář i pruh výměn počítají směnu dne v prohlížeči z kotvy turnusu (`me.turnus`, funkce `smenaDne`/`smenyMesice`) místo dvou volání „month“. Start obrazovky Moje: 4 volání serveru → 1. Se starším serverem bez `turnus` se směny načtou jako dřív.
+- C2: odstraněn mrtvý kód – akce `planLeave` (rozhraní ji nevolalo), `M.add` v `Logic.gs`, `ymAdd` a `shiftYm` ve webu, osiřelý komentář v `Setup.gs`.
+- C3 (`Setup.gs`): tři mazací funkce nahradila jedna `smazatZaznamy` s rozsahem `SMAZAT_ROZSAH` ('test' výchozí, 'zkusebni', 'vse'); rozsah 'vse' vyžaduje navíc `SMAZAT_POTVRZENI = 'SMAZAT VŠE'`.
+- Novinky: rychlejší načítání. `DOVOAPP_VERZE` = 0.4.0.
+
 ## 2026-12-06 – náhled rozhraní na /nahled/
 - Pages (`pages.yml`): když existuje větev `nahled`, sestaví se z ní navíc adresa `/nahled/` (server VÝVOJ). Obnoví se změnou souboru `.nahled` v `main` (obsahuje commit náhledu). Kořen a `/vyvoj/` se dál sestavují z `main`.
 - C5 – rozhraní rozdělené z `web/app.js` (92 kB) do souborů `app-*.js` podle obrazovek, formátováno Prettierem; strom programu (AST) je shodný s původním, chování beze změny. Mirek náhled prošel, 6. 12. sloučeno do `main` (nasazeno na kořen i `/vyvoj/`).

@@ -109,10 +109,33 @@ function ymLabel(ym) {
   var m = MONTHS[+p[1] - 1];
   return m.charAt(0).toUpperCase() + m.slice(1) + ' ' + p[0];
 }
-function ymAdd(ym, n) {
-  var p = ym.split('-');
-  var d = new Date(Date.UTC(+p[0], +p[1] - 1 + n, 1));
-  return fd(d).slice(0, 7);
+/* Směna, která slouží v den ds (turnus A → B → C), spočítaná v prohlížeči z kotvy turnusu, kterou posílá server v „me“.
+ * Vrací '' když kotva chybí (starší server) – pak se směny načtou ze serveru. */
+function smenaDne(ds) {
+  var t = S.me && S.me.turnus;
+  if (!t || !t.date || ['A', 'B', 'C'].indexOf(t.shift) < 0) return '';
+  var diff = Math.round((pd(ds) - pd(t.date)) / 864e5);
+  return ['A', 'B', 'C'][(((['A', 'B', 'C'].indexOf(t.shift) + diff) % 3) + 3) % 3];
+}
+/* Směny dnů daného měsíce: { 'yyyy-mm-dd': 'A' | 'B' | 'C' } – bez volání serveru, se zálohou na „month“. */
+function smenyMesice(ym) {
+  var y = +ym.slice(0, 4),
+    mo = +ym.slice(5, 7),
+    out = {},
+    n = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  if (!smenaDne(ym + '-01')) {
+    return call('month', { ym: ym }).then(function (r) {
+      ((r && r.days) || []).forEach(function (d) {
+        out[d.date] = d.shift;
+      });
+      return out;
+    });
+  }
+  for (var i = 1; i <= n; i++) {
+    var ds = ym + '-' + ('0' + i).slice(-2);
+    out[ds] = smenaDne(ds);
+  }
+  return Promise.resolve(out);
 }
 function nameParts(n) {
   return String(n).split(',')[0].split(/\s+/).filter(Boolean);

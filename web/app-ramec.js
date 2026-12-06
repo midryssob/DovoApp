@@ -90,6 +90,7 @@ function boot() {
   call('me')
     .then(function (me) {
       S.me = me;
+      if (S.tab === 'moje') S.meBoot = me; // viewMe ho použije místo dalšího volání
       S.date = S.date || me.today;
       S.station = S.station || me.user.station;
       S.cmd = S.cmd || me.user.station;

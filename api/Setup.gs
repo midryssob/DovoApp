@@ -30,21 +30,36 @@ function setup() {
   if (tabCteniZapnuto_()) { tabSmazCache_(); Logger.log('Zápisy načtené ze souborů směn: ' + tabZaznamy_().length); }
 }
 
-function smazatVsechnyZapisyAZadosti() {
-  const lock = LockService.getScriptLock();
+/*
+ * Mazání zkušebních záznamů – jedna funkce, rozsah se volí proměnnou SMAZAT_ROZSAH (spustit ručně v editoru):
+ *   'test'     = zkušební zápisy (zap_) a žádosti s poznámkou začínající TEST (výchozí, bezpečné)
+ *   'zkusebni' = všechny zkušební zápisy z provozu bez zápisu do tabulek (zap_)
+ *   'vse'      = všechny zkušební zápisy a VŠECHNY žádosti a výměny; navíc musí být SMAZAT_POTVRZENI = 'SMAZAT VŠE'
+ * Zápisy v tabulkách DovoTab se nikdy nemažou.
+ */
+var SMAZAT_ROZSAH = 'test';
+var SMAZAT_POTVRZENI = '';
+
+function smazatZaznamy() { return smazatZaznamy_(SMAZAT_ROZSAH, SMAZAT_POTVRZENI); }
+
+function smazatZaznamy_(rozsah, potvrzeni) {
+  if (['test', 'zkusebni', 'vse'].indexOf(rozsah) < 0) throw new Error('Neznámý rozsah: ' + rozsah);
+  if (rozsah === 'vse' && potvrzeni !== 'SMAZAT VŠE') throw new Error("Rozsah 'vse' smaže všechny žádosti – nastavte SMAZAT_POTVRZENI = 'SMAZAT VŠE'.");
+  var jeTest = function (o) { return !!o && String(o.note || '').indexOf('TEST') === 0; };
+  var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    const props = PropertiesService.getScriptProperties();
-    const all = props.getProperties();
-    let n = 0;
-    Object.keys(all).forEach(k => {
-      if (/^(zap_|req_)/.test(k)) { props.deleteProperty(k); n++; }
+    var props = PropertiesService.getScriptProperties(), all = props.getProperties(), zap = 0, zad = 0;
+    Object.keys(all).forEach(function (k) {
+      if (k.indexOf('zap_') !== 0 && k.indexOf('req_') !== 0) return;
+      var o = null; try { o = JSON.parse(all[k]); } catch (e) { }
+      var smaz = rozsah === 'vse' || (rozsah === 'zkusebni' && k.indexOf('zap_') === 0) || (rozsah === 'test' && jeTest(o));
+      if (smaz) { props.deleteProperty(k); if (k.indexOf('zap_') === 0) zap++; else zad++; }
     });
-    n += zadostiSmaz_(function () { return true; }); // list ŽÁDOSTI v auditní tabulce
-    const cache = CacheService.getScriptCache();
-    cache.removeAll(['dt_n', 'dt_i']);
-    Logger.log('Smazáno záznamů a žádostí: ' + n);
-    return n;
+    if (rozsah !== 'zkusebni') zad += zadostiSmaz_(rozsah === 'vse' ? function () { return true; } : jeTest);
+    cacheClear_();
+    Logger.log('Rozsah ' + rozsah + ': smazáno zkušebních zápisů ' + zap + ', žádostí ' + zad + '.');
+    return zap + zad;
   } finally {
     lock.releaseLock();
   }
@@ -95,7 +110,7 @@ function zatezovaciTest() {
   var stations = [];
   data.persons.forEach(function (p) { if (p.station && stations.indexOf(p.station) < 0) stations.push(p.station); });
   var shifts = ['A', 'B', 'C'];
-  var WRITE = { reqFill: 1, swapCreate: 1, swapTake: 1, swapCancel: 1, swapDecide: 1, write: 1, storno: 1, planLeave: 1 };
+  var WRITE = { reqFill: 1, swapCreate: 1, swapTake: 1, swapCancel: 1, swapDecide: 1, write: 1, storno: 1 };
   var codes = data.codes.map(function (c) { return c.code; }).slice(0, 12).concat(['DOPL']);
   var stats = { calls: 0, ok: 0, chyba: 0, chyby_kodu: 0 }, perAkce = {}, chyby = [];
   var users = data.persons.filter(function (p) { return p.role && ZATEZ_SMENY.indexOf(p.shift) >= 0; });
@@ -178,36 +193,10 @@ function zkouskyArgs_(name, u, dates, stations, shifts, codes, peers, data) {
       peers.forEach(function (p) { dates.forEach(function (d) { out.push({ pid: p.id, date: d }); }); }); return out;
     case 'storno':
       recIds.forEach(function (id) { out.push({ id: id }); }); return out;
-    case 'planLeave':
-      peers.forEach(function (p) {
-        out.push({ pid: p.id, count: 3, start: d0, code: 'D 1' });
-        out.push({ pid: p.id, count: 'all', start: d0, code: 'D 1' });
-        out.push({ pid: p.id, dates: dates.slice(0, 3), code: 'Nemoc' });
-      }); return out;
     default:
       return [{}];
   }
 }
-
-
-/* TESTOVACÍ ZÁPISY: fiktivní leden a únor 2027. Všechny nesou poznámku začínající TEST a dají se smazat funkcí smazatTestZapisy. */
-function smazatTestZapisy() {
-  var props = PropertiesService.getScriptProperties(), all = props.getProperties(), n = 0;
-  Object.keys(all).forEach(function (k) {
-    if (k.indexOf('zap_') !== 0 && k.indexOf('req_') !== 0) return;
-    var o = null; try { o = JSON.parse(all[k]); } catch (e) { return; }
-    if (o && String(o.note || '').indexOf('TEST') === 0) { props.deleteProperty(k); n++; }
-  });
-  var lock = LockService.getScriptLock(); lock.waitLock(30000);
-  try { n += zadostiSmaz_(function (q) { return String(q.note || '').indexOf('TEST') === 0; }); } finally { lock.releaseLock(); }
-  cacheClear_();
-  Logger.log('Smazáno testovacích záznamů: ' + n);
-}
-
-
-/* TESTOVACÍ LEDEN 2027: doplní nepřítomnosti tak, aby každá směna Chrudim měla počet osob na minimu. Poznámka TEST. */
-
-
 
 
 /* DOVOLENÁ D n: v jedné směně a dni smí být každé D jen jednou a popořadě (D 1, D 2 …).
