@@ -9,6 +9,7 @@
 - C2: odstraněn mrtvý kód – akce `planLeave` (rozhraní ji nevolalo), `M.add` v `Logic.gs`, `ymAdd` a `shiftYm` ve webu, osiřelý komentář v `Setup.gs`.
 - C3 (`Setup.gs`): tři mazací funkce nahradila jedna `smazatZaznamy` s rozsahem `SMAZAT_ROZSAH` ('test' výchozí, 'zkusebni', 'vse'); rozsah 'vse' vyžaduje navíc `SMAZAT_POTVRZENI = 'SMAZAT VŠE'`.
 - Novinky: rychlejší načítání. `DOVOAPP_VERZE` = 0.4.0.
+- Nasazeno: web (kořen i `/vyvoj/`) a VÝVOJ verze 17 („DovoApp API VÝVOJ 0.4.0 …“) – ručně přes editor, protože tajné hodnoty pro GitHub Action ještě nejsou nastavené. Ověřeno v aplikaci: všechny akce odpovídají, bilance na Moje beze změny, `smenaDne` souhlasí se serverem. PROVOZ beze změny.
 
 ## 2026-12-06 – náhled rozhraní na /nahled/
 - Pages (`pages.yml`): když existuje větev `nahled`, sestaví se z ní navíc adresa `/nahled/` (server VÝVOJ). Obnoví se změnou souboru `.nahled` v `main` (obsahuje commit náhledu). Kořen a `/vyvoj/` se dál sestavují z `main`.
