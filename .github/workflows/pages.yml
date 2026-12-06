@@ -1,11 +1,12 @@
 # DovoApp – nasazení webu (složka web/) na GitHub Pages.
 # Předpoklad: Settings → Pages → Source: GitHub Actions.
+# Kořen = provoz, /vyvoj/ = vývoj (obojí z main), /nahled/ = větev „nahled“ (rozpracované změny, VÝVOJ server).
 name: Nasazení DovoApp na GitHub Pages
 
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/pages.yml']
+    paths: ['web/**', '.github/workflows/pages.yml', '.nahled']
   workflow_dispatch:
 
 permissions:
@@ -22,6 +23,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Náhled z větve nahled (/nahled/)
+        run: |
+          # Náhled se sestaví z větve „nahled“, pokud existuje (obnoví se při změně souboru .nahled v main).
+          if git ls-remote --exit-code --heads origin nahled >/dev/null; then
+            git fetch --depth 1 origin nahled
+            mkdir -p /tmp/nahled && git --work-tree=/tmp/nahled checkout FETCH_HEAD -- web
+            for f in /tmp/nahled/web/*.js; do node --check "$f"; done
+            echo "NAHLED=1" >> "$GITHUB_ENV"
+          fi
       - name: Kontrola syntaxe JS
         run: for f in web/*.js; do node --check "$f"; done
       - name: Sestavení webu (kořen = provoz, /vyvoj/ = vývoj)
@@ -36,6 +46,14 @@ jobs:
             sed -i "s|window.DOVOAPP_BUILD = 'dev';|window.DOVOAPP_BUILD = '$B';|" "$d/verze.js"
             sed -i "s|var BUILD = 'dev';|var BUILD = '$B';|" "$d/sw.js"
           done
+          if [ "$NAHLED" = "1" ]; then
+            mkdir -p _site/nahled
+            rsync -a --exclude config.provoz.js /tmp/nahled/web/ _site/nahled/
+            printf '{ "build": "%s (náhled)" }\n' "$B" > _site/nahled/verze.json
+            sed -i "s|window.DOVOAPP_BUILD = 'dev';|window.DOVOAPP_BUILD = '$B (náhled)';|" _site/nahled/verze.js
+            sed -i "s|var BUILD = 'dev';|var BUILD = '$B';|" _site/nahled/sw.js
+            echo "Náhled: /nahled/ (VÝVOJ)"
+          fi
           grep -h "DOVOAPP_BUILD =" _site/verze.js _site/vyvoj/verze.js
           if grep -qE "urlApi: *'https://" web/config.provoz.js; then
             echo "Kořen webu: PROVOZ"
