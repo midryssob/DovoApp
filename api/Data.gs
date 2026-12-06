@@ -5,7 +5,7 @@
  *  - pravidla: NASTAVENÍ, KÓDY, SVÁTKY
  *  - zápisy: ve VÝVOJI (nebo při ZAPIS_DO_TABULEK = true) přímo listy ZÁPIS a FPD v souborech směn (Tab.gs);
  *    jinak jen zkušební zápisy ve vlastnostech skriptu (zap_*), do tabulek se nic nezapisuje.
- *  - žádosti a výměny: vlastnosti skriptu (req_*); do tabulek se propíše až schválený výsledek.
+ *  - žádosti a výměny: list „ŽÁDOSTI VÝVOJ/PROVOZ“ v auditní tabulce (Zadosti.gs); do tabulek se propíše až schválený výsledek.
  */
 var TZ = 'Europe/Prague';
 /* SPRAVCE_ID_DEFAULT je v Config.gs (mimo repozitář, vzor Config.example.gs). */
@@ -40,7 +40,7 @@ var Server = {
   feedback: function (u, msg) { return zpetnaVazbaOdeslat_(u, msg); }, // ZpetnaVazba.gs
   usage: function (u, email, action) { return vyuzitiZaznam_(u, email, action); }, // Vyuziti.gs
   saveNote: function (rec, text, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabPoznamka_(rec, text, by); }, // poznámka buňky v ZÁPIS (Tab.gs)
-  requests: function () { var all = PropertiesService.getScriptProperties().getProperties(); return Object.keys(all).filter(function (k) { return k.indexOf('req_') === 0; }).map(function (k) { try { return JSON.parse(all[k]); } catch (e) { return null; } }).filter(Boolean); },
+  requests: function () { return zadostiVse_(); }, // list ŽÁDOSTI v auditní tabulce (Zadosti.gs)
   load: function () {
     var base = cacheGet_() || (function () { var d = readSpravce_(); cachePut_(d); return d; })();
     if (tabZapisZapnut_()) base.records = tabZaznamy_();
@@ -54,16 +54,41 @@ var Server = {
     var real = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), start = model.yearStart();
     return real < start ? start : real;
   },
-  /** Zkušební zápis pod zámkem: ověří pravidla nad čerstvými daty a uloží JEN do vlastností skriptu. */
+  /**
+   * Zápis pod zámkem skriptu: funkce fn ověří pravidla nad čerstvými daty a vrátí jednu změnu:
+   * add / storno (zápis do tabulek DovoTab, v provozu bez zápisu zkušebně do vlastností skriptu),
+   * req / reqPatch / reqDecide (žádosti na listu ŽÁDOSTI, Zadosti.gs). Zámek se uvolní vždy v finally.
+   */
   transact: function (fn) {
     var lock = LockService.getScriptLock();
     lock.waitLock(15000);
     try {
-      var tab = tabZapisZapnut_();
       var data = Server.load();
-      var res = fn(data);
-      var props = PropertiesService.getScriptProperties();
+      var res = fn(data) || {};
       var ts = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss");
+
+      if (res.req) {
+        var q = res.req;
+        q.id = 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 10); q.at = ts; q.status = 'čeká';
+        return zadostUloz_(q);
+      }
+      if (res.reqPatch) {
+        var po = zadostNajdi_(res.reqPatch.id);
+        if (!po) throw new Error('Žádost neexistuje.');
+        if (po.status !== (res.reqPatch.expect || 'čeká')) throw new Error('Žádost už byla mezitím změněna.');
+        Object.keys(res.reqPatch.patch).forEach(function (k) { po[k] = res.reqPatch.patch[k]; });
+        po.updatedAt = ts;
+        return zadostUloz_(po);
+      }
+      if (res.reqDecide) {
+        var ro = zadostNajdi_(res.reqDecide.id);
+        if (!ro) throw new Error('Žádost neexistuje.');
+        if (ro.status !== 'čeká') throw new Error('Žádost už je vyřízena.');
+        ro.status = res.reqDecide.status; ro.decidedBy = res.reqDecide.by; ro.decidedAt = ts; ro.pid = res.reqDecide.pid || '';
+        return zadostUloz_(ro);
+      }
+
+      var tab = tabZapisZapnut_();
       if (tab && res.add) {
         var saved = tabZapis_(res.add, new Logic.Model(data));
         SpreadsheetApp.flush(); tabSmazCache_(saved.id); // znovu se načte jen tento soubor
@@ -76,7 +101,8 @@ var Server = {
         SpreadsheetApp.flush(); tabSmazCache_(res.storno);
         return { id: res.storno };
       }
-      if (res.add) {
+      var props = PropertiesService.getScriptProperties();
+      if (res.add) { // provoz bez zápisu do tabulek: zkušební zápis
         var r = res.add;
         r.id = 'Z' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
         r.at = ts; r.status = ''; r.test = true;
@@ -91,10 +117,8 @@ var Server = {
         props.setProperty(key, JSON.stringify(o));
         return { id: res.storno };
       }
+      return null;
     } finally {
-      if (res && res.reqPatch) { var pk = 'req_' + res.reqPatch.id, pr = props.getProperty(pk); if (!pr) { lock.releaseLock(); throw new Error('Žádost neexistuje.'); } var po = JSON.parse(pr); if (po.status !== (res.reqPatch.expect || 'čeká')) { lock.releaseLock(); throw new Error('Žádost už byla mezitím změněna.'); } Object.keys(res.reqPatch.patch).forEach(function (k) { po[k] = res.reqPatch.patch[k]; }); po.updatedAt = ts; props.setProperty(pk, JSON.stringify(po)); lock.releaseLock(); return po; }
-      if (res && res.req) { var q = res.req; q.id = 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 10); q.at = ts; q.status = 'čeká'; props.setProperty('req_' + q.id, JSON.stringify(q)); return q; }
-      if (res && res.reqDecide) { var rk = 'req_' + res.reqDecide.id, rr = props.getProperty(rk); if (!rr) { lock.releaseLock(); throw new Error('Žádost neexistuje.'); } var ro = JSON.parse(rr); if (ro.status !== 'čeká') { lock.releaseLock(); throw new Error('Žádost už je vyřízena.'); } ro.status = res.reqDecide.status; ro.decidedBy = res.reqDecide.by; ro.decidedAt = ts; ro.pid = res.reqDecide.pid || ''; props.setProperty(rk, JSON.stringify(ro)); return ro; }
       lock.releaseLock();
     }
   }

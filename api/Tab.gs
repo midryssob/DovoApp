@@ -52,11 +52,30 @@ function tabSoubory_() {
  * takže se znovu čte 1 soubor místo 9 (limit Sheets API je 60 čtení za minutu).
  */
 function tabZaznamy_() {
-  var files = tabSoubory_(), out = [];
-  Object.keys(files).sort().forEach(function (k) {
-    var recs = tabCacheGet_(k);
+  var files = tabSoubory_(), keys = Object.keys(files).sort(), hit = tabCacheGetVse_(keys), out = [];
+  keys.forEach(function (k) {
+    var recs = hit[k];
     if (!recs) { recs = tabNactiSoubor_(k, files[k]); tabCachePut_(k, recs); }
     Array.prototype.push.apply(out, recs);
+  });
+  return out;
+}
+
+/**
+ * Mezipaměť všech souborů směn dvěma voláními služby (dříve 2 volání na každý soubor):
+ * 1) počty částí všech souborů najednou, 2) všechny části najednou. Vrací { klíč: záznamy } jen pro úplné soubory.
+ */
+function tabCacheGetVse_(keys) {
+  var c = CacheService.getScriptCache(), out = {};
+  var bases = {}; keys.forEach(function (k) { bases[k] = tabCacheKlic_(k); });
+  var counts = c.getAll(keys.map(function (k) { return bases[k] + '_n'; })), parts = [];
+  keys.forEach(function (k) { var n = +(counts[bases[k] + '_n'] || 0); for (var i = 0; i < n; i++) parts.push(bases[k] + '_' + i); });
+  var got = parts.length ? c.getAll(parts) : {};
+  keys.forEach(function (k) {
+    var n = +(counts[bases[k] + '_n'] || 0), json = '';
+    if (!n) return;
+    for (var j = 0; j < n; j++) { var v = got[bases[k] + '_' + j]; if (v == null) return; json += v; }
+    try { out[k] = JSON.parse(json); } catch (e) { }
   });
   return out;
 }
@@ -131,15 +150,6 @@ function tabNaSerial_(rows) {
 }
 
 function tabCacheKlic_(k) { return 'tab_rec_' + Utilities.base64EncodeWebSafe(k, Utilities.Charset.UTF_8).replace(/=+$/, ''); }
-
-function tabCacheGet_(k) {
-  var c = CacheService.getScriptCache(), base = tabCacheKlic_(k), n = +(c.get(base + '_n') || 0);
-  if (!n) return null;
-  var keys = []; for (var i = 0; i < n; i++) keys.push(base + '_' + i);
-  var got = c.getAll(keys), json = '';
-  for (var j = 0; j < n; j++) { if (got[base + '_' + j] == null) return null; json += got[base + '_' + j]; }
-  try { return JSON.parse(json); } catch (e) { return null; }
-}
 
 function tabCachePut_(k, recs) {
   var c = CacheService.getScriptCache(), base = tabCacheKlic_(k);

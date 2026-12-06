@@ -1,5 +1,13 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-06 – rychlejší načítání (V9), žádosti na listu tabulky (S1)
+- V9 (`Tab.gs`): mezipaměť zápisů ze všech souborů směn se čte dvěma voláními služby (`tabCacheGetVse_`: počty částí najednou, pak všechny části najednou) místo dvou volání na každý soubor. Každé volání aplikace má asi o 15 dotazů na služby Google méně.
+- S1 (`Zadosti.gs`, nový soubor): žádosti a výměny se ukládají na list „ŽÁDOSTI VÝVOJ“ / „ŽÁDOSTI PROVOZ“ v auditní tabulce (AUDIT_ID) místo do vlastností skriptu (limit 500 kB). Řádek = žádost (id, typ, stav, datum, stanice, směna, časy, celý záznam v JSON). Čtení z paměti volání → mezipaměti (6 h, přepisuje se po každém zápisu) → listu. Bez nového oprávnění.
+- Převod: funkce `prevestZadostiNaList` (spustit jednou na každém serveru) zkopíruje `req_*` na list, ověří obsah a teprve pak vlastnosti smaže.
+- `Data.gs` – `transact` přepsán: všechny typy změn v jednom `try`, zámek se uvolní vždy ve `finally` (dříve se zpracování žádostí dělalo ve `finally` a u nové žádosti se zámek neuvolnil).
+- `Setup.gs`: mazací a testovací funkce mažou i žádosti na listu.
+- `DOVOAPP_VERZE` = 0.3.0.
+
 ## 2026-12-04 – poznámka k dovolené přímo v buňce tabulky směny (oboustranně)
 - Poznámka k dovolené je nově **poznámka buňky** s kódem dovolené v listu ZÁPIS souboru směny (jediné místo uložení). List POZNÁMKY a soubor `Poznamky.gs` zrušeny (list byl prázdný).
 - `Tab.gs`: `tabPoznamkyNacti_` čte poznámky listu ZÁPIS (Sheets API `spreadsheets.get` s polem `note`, záložně `getNotes`) spolu se zápisy → záznam má `lnote`. `tabPoznamka_` zapíše/smaže poznámku buňky (kontrola, že v buňce je stále stejný kód), smaže mezipaměť souboru a zapíše audit. Storno dovolené z aplikace smaže i poznámku buňky.

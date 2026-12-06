@@ -40,6 +40,7 @@ function smazatVsechnyZapisyAZadosti() {
     Object.keys(all).forEach(k => {
       if (/^(zap_|req_)/.test(k)) { props.deleteProperty(k); n++; }
     });
+    n += zadostiSmaz_(function () { return true; }); // list ŽÁDOSTI v auditní tabulce
     const cache = CacheService.getScriptCache();
     cache.removeAll(['dt_n', 'dt_i']);
     Logger.log('Smazáno záznamů a žádostí: ' + n);
@@ -87,6 +88,7 @@ function zatezovaciTest() {
   var t0 = Date.now(), MAX_MS = 5 * 60 * 1000;
   var props = PropertiesService.getScriptProperties();
   var before = Object.keys(props.getProperties());
+  var zadPred = {}; zadostiVse_().forEach(function (q) { zadPred[q.id] = 1; });
   var data = Server.load(), model = new Logic.Model(data);
   var today = Server.today(model);
   var dates = [0, 1, 2, 3, 5, 8, 13, 21, 34].map(function (n) { return Logic.addDays(today, n); });
@@ -127,6 +129,8 @@ function zatezovaciTest() {
   Object.keys(props.getProperties()).forEach(function (k) {
     if (before.indexOf(k) < 0 && (k.indexOf('zap_') === 0 || k.indexOf('req_') === 0)) { props.deleteProperty(k); smazano++; }
   });
+  var lockZ = LockService.getScriptLock(); lockZ.waitLock(30000);
+  try { smazano += zadostiSmaz_(function (q) { return !zadPred[q.id]; }); } finally { lockZ.releaseLock(); }
 
   var vysledek = {
     doba_s: Math.round((Date.now() - t0) / 1000), prerusen_casovym_limitem: stop,
@@ -194,6 +198,8 @@ function smazatTestZapisy() {
     var o = null; try { o = JSON.parse(all[k]); } catch (e) { return; }
     if (o && String(o.note || '').indexOf('TEST') === 0) { props.deleteProperty(k); n++; }
   });
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try { n += zadostiSmaz_(function (q) { return String(q.note || '').indexOf('TEST') === 0; }); } finally { lock.releaseLock(); }
   cacheClear_();
   Logger.log('Smazáno testovacích záznamů: ' + n);
 }
