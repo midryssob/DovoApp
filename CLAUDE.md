@@ -6,3 +6,5 @@
 - Texty rozhraní, komentáře a dokumentace česky.
 - Token se posílá jen v těle požadavku, nikdy v URL.
 - Každou změnu zapsat do `docs/CHANGELOG.md`. Změny, které uživatel uvidí, zapsat srozumitelně i do Novinek v aplikaci (`NOVINKY` ve `web/app.js`, nejnovější nahoře).
+- Server (`api/`) se nasazuje z repozitáře GitHub Action (`docs/nasazeni-serveru.md`): VÝVOJ automaticky po pushi do main, PROVOZ jen ručně po schválení. Kód needitovat v editoru Apps Script (přepíše se); výjimka je `Config.gs`.
+- Před pushem spustit testy: `node --test tests/*.test.js`.

@@ -1,0 +1,105 @@
+# DovoApp – nahrání serveru (složka api/) do Google Apps Script a vydání nové verze.
+#
+# VÝVOJ: automaticky po každé změně api/ ve větvi main.
+# PROVOZ: jen ručně (Actions → „Nasazení serveru DovoApp“ → Run workflow → prostředí PROVOZ),
+#         přes prostředí GitHubu „provoz“ – v jeho nastavení lze vyžadovat schválení Mirkem.
+#
+# Config.gs (ID tabulek, jména) v repozitáři není: workflow si ho před nahráním stáhne z projektu
+# Apps Script a nahraje zpět beze změny. Ostatní soubory projektu = přesně obsah api/.
+#
+# Potřebné tajné hodnoty (Settings → Secrets and variables → Actions):
+#   CLASPRC_JSON                obsah souboru .clasprc.json po `clasp login` účtem stanice
+#   SCRIPT_ID_VYVOJ / _PROVOZ   ID projektu Apps Script (Nastavení projektu → ID)
+#   DEPLOYMENT_ID_VYVOJ / _PROVOZ  ID implementace webové aplikace (Spravovat implementace)
+name: Nasazení serveru DovoApp
+
+on:
+  push:
+    branches: [main]
+    paths: ['api/**', '.github/workflows/server.yml']
+  workflow_dispatch:
+    inputs:
+      prostredi:
+        description: 'Kam nasadit'
+        type: choice
+        options: ['VÝVOJ', 'PROVOZ']
+        default: 'VÝVOJ'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.event.inputs.prostredi || 'VÝVOJ' }}
+  cancel-in-progress: false
+
+jobs:
+  nasazeni:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.prostredi == 'PROVOZ' && 'provoz' || 'vyvoj' }}
+    env:
+      PROSTREDI: ${{ github.event.inputs.prostredi || 'VÝVOJ' }}
+      SCRIPT_ID: ${{ github.event.inputs.prostredi == 'PROVOZ' && secrets.SCRIPT_ID_PROVOZ || secrets.SCRIPT_ID_VYVOJ }}
+      DEPLOYMENT_ID: ${{ github.event.inputs.prostredi == 'PROVOZ' && secrets.DEPLOYMENT_ID_PROVOZ || secrets.DEPLOYMENT_ID_VYVOJ }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Kontrola syntaxe serveru
+        run: |
+          for f in api/*.gs; do cp "$f" /tmp/kontrola.js; node --check /tmp/kontrola.js || { echo "Chyba syntaxe: $f"; exit 1; }; done
+
+      - name: Testy
+        run: node --test tests/*.test.js
+
+      - name: Příprava clasp
+        id: priprava
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::notice::Tajná hodnota CLASPRC_JSON zatím není nastavená – kontrola a testy proběhly, nahrání do Apps Script přeskočeno (viz docs/nasazeni-serveru.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          test -n "$SCRIPT_ID" && test -n "$DEPLOYMENT_ID" || { echo "Chybí SCRIPT_ID / DEPLOYMENT_ID pro $PROSTREDI."; exit 1; }
+          npm install -g @google/clasp@3
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          chmod 600 ~/.clasprc.json
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Stažení Config.gs z projektu
+        if: steps.priprava.outputs.ok == 'true'
+        run: |
+          mkdir -p /tmp/vzdaleny && cd /tmp/vzdaleny
+          printf '{"scriptId":"%s","rootDir":".","scriptExtensions":[".gs"]}' "$SCRIPT_ID" > .clasp.json
+          clasp pull
+          test -f Config.gs || { echo "V projektu chybí Config.gs – nahrávání zastaveno."; exit 1; }
+          grep -q "DOVOAPP_PROSTREDI = '$PROSTREDI'" Config.gs || { echo "Config.gs v projektu nepatří prostředí $PROSTREDI – nahrávání zastaveno."; exit 1; }
+          echo "Soubory v projektu před nahráním:"; ls
+
+      - name: Sestavení a nahrání
+        if: steps.priprava.outputs.ok == 'true'
+        run: |
+          mkdir -p /tmp/sestaveni
+          cp api/*.gs api/appsscript.json /tmp/sestaveni/
+          rm -f /tmp/sestaveni/Config.example.gs
+          cp /tmp/vzdaleny/Config.gs /tmp/sestaveni/Config.gs
+          cd /tmp/sestaveni
+          printf '{"scriptId":"%s","rootDir":".","scriptExtensions":[".gs"]}' "$SCRIPT_ID" > .clasp.json
+          echo "Nahrávám:"; ls
+          clasp push --force
+
+      - name: Nová verze a nasazení
+        if: steps.priprava.outputs.ok == 'true'
+        run: |
+          cd /tmp/sestaveni
+          VERZE=$(sed -n "s/^var DOVOAPP_VERZE = '\(.*\)';/\1/p" Code.gs)
+          POPIS="DovoApp API $PROSTREDI $VERZE (${GITHUB_SHA::7})"
+          clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "$POPIS"
+          echo "Nasazeno: $POPIS"
+
+      - name: Úklid
+        if: always()
+        run: rm -f ~/.clasprc.json

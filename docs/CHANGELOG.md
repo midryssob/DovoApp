@@ -1,5 +1,12 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-06 – nasazování serveru z repozitáře (C1), testy
+- Nový workflow `.github/workflows/server.yml`: kontrola syntaxe, testy, stažení `Config.gs` z projektu Apps Script, nahrání `api/` přes clasp a nová verze implementace. VÝVOJ automaticky po změně `api/` v main, PROVOZ jen ručně (prostředí GitHubu `provoz`, lze vyžadovat schválení). Bez tajné hodnoty `CLASPRC_JSON` se nahrání přeskočí. Návod: `docs/nasazeni-serveru.md`.
+- Testy v Node.js (`tests/`): úložiště žádostí a transakce, mezipaměť směn (V9), turnus a data v `Logic.gs`. Spuštění: `node --test tests/*.test.js`.
+- Opraveny zastaralé hlavičky „Generováno z src/“ v `Logic.gs` a `Api.gs`.
+- Na účtu stanice zapnuto Rozhraní Google Apps Script API (potřebné pro clasp).
+- S1 a V9 nasazeno na VÝVOJ ručně: verze 16 („DovoApp API VÝVOJ 0.3.0 …“), `prevestZadostiNaList` převedla 6 žádostí. PROVOZ zatím ne – při nasazení PROVOZU spustit `prevestZadostiNaList` i tam.
+
 ## 2026-12-06 – rychlejší načítání (V9), žádosti na listu tabulky (S1)
 - V9 (`Tab.gs`): mezipaměť zápisů ze všech souborů směn se čte dvěma voláními služby (`tabCacheGetVse_`: počty částí najednou, pak všechny části najednou) místo dvou volání na každý soubor. Každé volání aplikace má asi o 15 dotazů na služby Google méně.
 - S1 (`Zadosti.gs`, nový soubor): žádosti a výměny se ukládají na list „ŽÁDOSTI VÝVOJ“ / „ŽÁDOSTI PROVOZ“ v auditní tabulce (AUDIT_ID) místo do vlastností skriptu (limit 500 kB). Řádek = žádost (id, typ, stav, datum, stanice, směna, časy, celý záznam v JSON). Čtení z paměti volání → mezipaměti (6 h, přepisuje se po každém zápisu) → listu. Bez nového oprávnění.

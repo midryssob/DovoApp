@@ -1,4 +1,4 @@
-/* Generováno z src/Logic.js – upravujte zdroj, ne tento soubor. */
+/* DovoApp – zdroj je tento soubor v repozitáři (api/Logic.gs); do Apps Script ho nahrává GitHub Action. */
 /* DovoApp – výpočetní logika (sdílená pro Apps Script i náhled v prohlížeči).
  * Pravidla: turnus A/B/C, fond pracovní doby (FPD), dovolená, VZS/VVS (FIFO, propadnutí),
  * kontroly zápisu, minima směn. Data jsou čistý JSON: {settings, codes, holidays, persons, records}. */

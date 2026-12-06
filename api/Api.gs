@@ -1,4 +1,4 @@
-/* Generováno z src/Api.js – upravujte zdroj, ne tento soubor. */
+/* DovoApp – zdroj je tento soubor v repozitáři (api/Api.gs); do Apps Script ho nahrává GitHub Action. */
 /* DovoApp – API vrstva (sdílená). Server i náhled volají dispatchApi(req, backend).
  * backend: { auth: {requestCode, verifyCode, check, revoke}, load(), transact(fn), today() }
  * Každé volání kromě přihlášení ověří token, dohledá osobu podle e-mailu v APLIKACE a teprve pak čte/zapisuje. */
