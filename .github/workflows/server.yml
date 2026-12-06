@@ -99,6 +99,7 @@ jobs:
           POPIS="DovoApp API $PROSTREDI $VERZE (${GITHUB_SHA::7})"
           clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "$POPIS"
           echo "Nasazeno: $POPIS"
+          echo "### Nasazeno: $POPIS" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Úklid
         if: always()

@@ -1,5 +1,8 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-06 – první nasazení serveru z GitHubu
+- Mirek nastavil tajné hodnoty pro GitHub Action (clasp přihlášen účtem stanice jen s oprávněními k projektům a nasazení Apps Script). `DOVOAPP_VERZE` = 0.4.1 jako značka prvního automatického nasazení VÝVOJ; workflow navíc zapisuje nasazenou verzi do souhrnu běhu.
+
 ## 2026-12-06 – rychlost a úklid (V1, V2, V3, V5, V6, C2, C3)
 - V1 (`Auth.gs`, `Data.gs`): vlastnosti skriptu se během jednoho volání načtou jen jednou (`vlastnosti_`, `vlastnost_`, `vlastnostNastav_`, `vlastnostSmaz_`); dříve 5–8 samostatných čtení (SALT dvakrát, token, heslo, DEMO_DNES …).
 - V5: seznam žádostí se načítá jednou na volání už od S1 (paměť `zadMemo_` v `Zadosti.gs`).
