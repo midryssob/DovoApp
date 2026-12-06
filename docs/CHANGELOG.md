@@ -2,7 +2,7 @@
 
 ## 2026-12-06 – náhled rozhraní na /nahled/
 - Pages (`pages.yml`): když existuje větev `nahled`, sestaví se z ní navíc adresa `/nahled/` (server VÝVOJ). Obnoví se změnou souboru `.nahled` v `main` (obsahuje commit náhledu). Kořen a `/vyvoj/` se dál sestavují z `main`.
-- Na náhledu: C5 – rozhraní rozdělené z `web/app.js` (92 kB) do souborů `app-*.js` podle obrazovek, formátováno Prettierem; strom programu (AST) je shodný s původním, chování beze změny.
+- C5 – rozhraní rozdělené z `web/app.js` (92 kB) do souborů `app-*.js` podle obrazovek, formátováno Prettierem; strom programu (AST) je shodný s původním, chování beze změny. Mirek náhled prošel, 6. 12. sloučeno do `main` (nasazeno na kořen i `/vyvoj/`).
 
 ## 2026-12-06 – nasazování serveru z repozitáře (C1), testy
 - Nový workflow `.github/workflows/server.yml`: kontrola syntaxe, testy, stažení `Config.gs` z projektu Apps Script, nahrání `api/` přes clasp a nová verze implementace. VÝVOJ automaticky po změně `api/` v main, PROVOZ jen ručně (prostředí GitHubu `provoz`, lze vyžadovat schválení). Bez tajné hodnoty `CLASPRC_JSON` se nahrání přeskočí. Návod: `docs/nasazeni-serveru.md`.
