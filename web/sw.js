@@ -7,9 +7,10 @@
 // Vývoj (/vyvoj/) a provoz (/) běží na stejné doméně → mezipaměti se rozlišují podle rozsahu (scope).
 var PREFIX = 'dovoapp|' + self.registration.scope + '|';
 var BUILD = 'dev';
-var VERZE = PREFIX + 'v0.4.0|' + BUILD;
+var VERZE = PREFIX + 'v0.5.0|' + BUILD;
 var KOSTRA = [
-  './', 'index.html', 'styles.css', 'verze.js', 'config.js', 'api.js', 'pwa.js', 'app.js', 'offline.html',
+  './', 'index.html', 'styles.css', 'verze.js', 'config.js', 'api.js', 'pwa.js',
+  'app-zaklad.js', 'app-prihlaseni.js', 'app-ramec.js', 'app-moje.js', 'app-smena.js', 'app-panely.js', 'app-mesic.js', 'app-velitel.js', 'app.js', 'offline.html',
   'manifest.webmanifest', 'ikony/favicon-64.png', 'ikony/ikona-192.png', 'ikony/ikona-512.png', 'ikony/apple-touch-icon.png', 'ikony/znak-144.png'
 ];
 
