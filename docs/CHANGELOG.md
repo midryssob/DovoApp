@@ -1,5 +1,9 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-10 – žádost o doplnění pro všechny editory
+- `Api.gs` (`freeCrews`): přehled směn všech stanic, ze kterého se vybírá, odkud doplnit, dostane každý editor (OSOBY, sloupec Oprávnění = Editor) a Správce. Dříve rozhodovala funkce (Příslušník byl odmítnut i jako editor), takže editoři-příslušníci nemohli žádost podat. Čtenáři přehled nedostanou (žádost stejně podat nemohou). Samotná žádost (`reqFill`) už editora vyžadovala.
+- Novinky v aplikaci. `DOVOAPP_VERZE` = 0.4.2.
+
 ## 2026-12-06 – první nasazení serveru z GitHubu
 - Mirek nastavil tajné hodnoty pro GitHub Action (clasp přihlášen účtem stanice jen s oprávněními k projektům a nasazení Apps Script). `DOVOAPP_VERZE` = 0.4.1 jako značka prvního automatického nasazení VÝVOJ; workflow navíc zapisuje nasazenou verzi do souhrnu běhu.
 

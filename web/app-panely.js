@@ -519,6 +519,10 @@ function extraSheet() {
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
   {
+    d: '2026-12-10',
+    t: ['O doplnění z jiných stanic teď mohou požádat všichni editoři, nejen velitelé.']
+  },
+  {
     d: '2026-12-06',
     t: [
       'Aplikace se po spuštění načte rychleji: místo čtyř dotazů na server stačí jeden a server počítá bilance (FPD, dovolená, VZS) i přehled velitele výrazně úsporněji.'

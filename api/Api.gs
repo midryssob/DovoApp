@@ -299,7 +299,8 @@ var Api = (function () {
 
     freeCrews: function (ctx, a) {
       var u = ctx.user, m = ctx.model, date = String(a.date || ctx.today);
-      if (!u.role || u.role === 'Příslušník') throw new Error('Přehled je jen pro členy stanic.');
+      // Přehled směn všech stanic pro žádost o doplnění: každý editor (OSOBY, sloupec Oprávnění = Editor) bez ohledu na funkci.
+      if (!u.canWrite && u.role !== 'Správce') throw new Error('Žádat o doplnění mohou jen editoři (OSOBY, sloupec Oprávnění).');
       return m.s.stations.reduce(function (acc, st) { L.ORDER.forEach(function (sh) { var c = m.crew(st, date, sh); acc.push({ station: st, shift: sh, duty: m.shiftOn(date) === sh, osob: c.cnt.osob, min: c.min.min, status: c.status, lacks: c.lacks }); }); return acc; }, []);
     },
 
