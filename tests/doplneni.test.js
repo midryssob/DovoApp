@@ -1,0 +1,82 @@
+/* Žádost o doplnění: nabídka volných i sloužících (přesun při zachování minima) a zápis při vyřízení. */
+const test = require('node:test'), assert = require('node:assert');
+const { nactiServer } = require('./_gs');
+
+function svet() {
+  const ctx = nactiServer(['Logic.gs', 'Api.gs']);
+  const osoba = (id, st, sh, extra) => Object.assign({ id, name: id, station: st, shift: sh, rank: 'stržm.', role: 'Příslušník', canWrite: false, email: id + '@x' }, extra || {});
+  const persons = [
+    // Hlinsko A: 5 osob, minimum 4 (1 velitel) → 1 lze přesunout, velitele ne
+    osoba('HA-vel', 'Hlinsko', 'A', { vel: true, canWrite: true, role: 'Velitel družstva' }),
+    osoba('HA-1', 'Hlinsko', 'A'), osoba('HA-2', 'Hlinsko', 'A'), osoba('HA-3', 'Hlinsko', 'A'), osoba('HA-4', 'Hlinsko', 'A'),
+    osoba('HB-1', 'Hlinsko', 'B'),
+    osoba('CA-vel', 'Chrudim', 'A', { vel: true, canWrite: true, role: 'Velitel čety' }), osoba('CA-1', 'Chrudim', 'A')
+  ];
+  const data = {
+    settings: { year: 2027, anchorShift: 'A', anchorDate: '2027-01-03', shiftHours: 24, dayHours: 8, leave: 20, stations: ['Chrudim', 'Hlinsko'],
+      minima: { Hlinsko: { min: 4, vel: 1, str: 0, lez: 0 }, Chrudim: { min: 4, vel: 1, str: 0, lez: 0 } } },
+    codes: [{ code: 'Chrudim', desc: 'Přeřazení na stanici Chrudim', type: 'Přeřazení', abs: true }, { code: 'Nemoc', desc: 'Nemoc', type: 'Nepřítomnost', abs: true },
+      { code: 'DOPL', desc: 'Doplnění jiné směny', type: 'Doplnění' }],
+    holidays: [], persons, records: []
+  };
+  const zadosti = [{ id: 'R1', date: '2027-01-03', station: 'Hlinsko', shift: 'A', forStation: 'Chrudim', forShift: 'A', status: 'čeká' }];
+  const B = {
+    auth: { check: (t) => String(t).toLowerCase(), hasPassword: () => true },
+    load: () => data, today: () => '2026-12-10', requests: () => zadosti,
+    transact: (fn) => { const res = fn(data) || {}; if (res.add) { const r = Object.assign({ id: 'N' + data.records.length, status: '' }, res.add); data.records.push(r); return r; }
+      if (res.reqDecide) { const q = zadosti.find((x) => x.id === res.reqDecide.id); q.status = res.reqDecide.status; q.pid = res.reqDecide.pid; return q; } return null; }
+  };
+  const call = (kdo, action, args) => ctx.Api.dispatch({ token: kdo + '@x', action, args }, B);
+  return { ctx, data, zadosti, call };
+}
+
+test('nabídka k žádosti: sloužící Hlinsko A bez velitele (zůstane minimum), označení přesun', () => {
+  const { call } = svet();
+  const r = call('HA-vel', 'candidates', { date: '2027-01-03', station: 'Chrudim', req: 'R1' });
+  assert.ok(r.ok, r.error);
+  const jm = r.data.map((p) => p.name + (p.presun ? '*' : '')).sort().join(',');
+  assert.strictEqual(jm, 'HA-1*,HA-2*,HA-3*,HA-4*'); // velitel jediný → nepřesunutelný
+});
+
+test('vyřízení přesunem: doma kód Chrudim, v Chrudimi se počítá, žádost schválena', () => {
+  const { call, data, zadosti, ctx } = svet();
+  const r = call('HA-vel', 'reqDecide', { id: 'R1', decision: 'approve', pid: 'HA-2' });
+  assert.ok(r.ok, r.error);
+  assert.strictEqual(data.records[0].code, 'Chrudim');
+  assert.strictEqual(zadosti[0].status, 'schváleno');
+  const m = new ctx.Logic.Model(data);
+  assert.ok(m.crew('Chrudim', '2027-01-03').dop.some((x) => x.p.id === 'HA-2'));
+  assert.ok(!m.crew('Hlinsko', '2027-01-03').pres.some((p) => p.id === 'HA-2'));
+});
+
+test('přesun pod minimum se odmítne, ať ho zkusí kdokoli', () => {
+  const { call, data } = svet();
+  data.records.push({ id: 'x', pid: 'HA-1', date: '2027-01-03', code: 'Nemoc', status: '' }); // Hlinsko A má jen 4
+  const n = call('HA-vel', 'candidates', { date: '2027-01-03', station: 'Chrudim', req: 'R1' });
+  assert.strictEqual(n.data.length, 0);
+  const r = call('HA-vel', 'reqDecide', { id: 'R1', decision: 'approve', pid: 'HA-2' });
+  assert.ok(!r.ok && /pod minimum/.test(r.error));
+});
+
+test('žádost vyřizuje jen editor oslovené směny; čtenář ani cizí směna ne', () => {
+  const { call } = svet();
+  assert.ok(/editoři směny/.test(call('HA-1', 'candidates', { date: '2027-01-03', req: 'R1' }).error));
+  assert.ok(/editoři směny/.test(call('CA-vel', 'reqDecide', { id: 'R1', decision: 'approve', pid: 'HA-2' }).error));
+  assert.ok(/Vyberte člena směny/.test(call('HA-vel', 'reqDecide', { id: 'R1', decision: 'approve', pid: 'HB-1' }).error));
+});
+
+test('nabídka nikdy neobsahuje lidi s jiným důvodem nepřítomnosti (sloužící ani volné)', () => {
+  const { call, data, zadosti } = svet();
+  data.persons.push(Object.assign({}, data.persons[1], { id: 'HA-5', name: 'HA-5', email: 'HA-5@x' }));
+  data.persons.push(Object.assign({}, data.persons[5], { id: 'HB-2', name: 'HB-2', email: 'HB-2@x' }));
+  data.persons.push(Object.assign({}, data.persons[5], { id: 'HB-vel', name: 'HB-vel', email: 'HB-vel@x', canWrite: true }));
+  data.records.push({ id: 'n1', pid: 'HA-1', date: '2027-01-03', code: 'Nemoc', status: '' });
+  data.records.push({ id: 'n2', pid: 'HB-2', date: '2027-01-03', code: 'Nemoc', status: '' }); // volný den, ale nepřítomen
+  const a = call('HA-vel', 'candidates', { date: '2027-01-03', req: 'R1' });
+  assert.ok(a.ok, a.error);
+  assert.ok(!a.data.some((p) => p.name === 'HA-1'));
+  zadosti.push({ id: 'R2', date: '2027-01-03', station: 'Hlinsko', shift: 'B', forStation: 'Chrudim', forShift: 'A', status: 'čeká' });
+  const b = call('HB-vel', 'candidates', { date: '2027-01-03', req: 'R2' });
+  assert.ok(b.ok, b.error);
+  assert.strictEqual(b.data.map((p) => p.name + (p.presun ? '*' : '')).sort().join(','), 'HB-1,HB-vel');
+});

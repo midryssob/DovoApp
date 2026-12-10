@@ -22,6 +22,23 @@ var Api = (function () {
   function pendingReqs(B, date, st, sh) { return (B && B.requests ? B.requests() : []).filter(function (q) { return q.status === 'čeká' && q.date === date && ((q.station === st && q.shift === sh) || (q.forStation === st && q.forShift === sh)); }); }
   function userOut(u) { var o = pub(u); o.role = u.role; o.email = u.email; return o; }
   function stationAllowed(u, st) { return u.role === 'Správce' || u.station === st; }
+  /* Čekající žádost o doplnění, kterou smí uživatel vyřídit (editor oslovené směny nebo Správce). */
+  function zadostDoplneni(ctx, id) {
+    var u = ctx.user, q = (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (x) { return x.kind !== 'vymena' && x.id === id; })[0];
+    if (!q || q.status !== 'čeká') throw new Error('Žádost neexistuje nebo už je vyřízena.');
+    if (!(u.role === 'Správce' || (u.station === q.station && u.shift === q.shift && !!u.canWrite))) throw new Error('Žádost vyřídí editoři směny, ke které byla odeslána.');
+    return q;
+  }
+  /* Zápis při vyřízení žádosti: pravidla zápisu jako u běžného zápisu, oprávnění už ověřila žádost. */
+  function zapisZaZadost(ctx, a) {
+    var email = ctx.user.email;
+    return ctx.backend.transact(function (data) {
+      var m = new L.Model(data), p = m.persons[a.pid];
+      var err = m.validate({ role: 'Správce' }, p, a.date, a.code, 0, a.target || null);
+      if (err) throw new Error(err);
+      return { add: { date: a.date, pid: a.pid, code: a.code, hours: 0, note: '', target: a.code === 'DOPL' ? a.target : '', by: email } };
+    });
+  }
   /* Poznámka k dovolené = poznámka buňky v listu ZÁPIS (píše se v tabulce i v aplikaci). V aplikaci ji vidí a píše osoba sama (i Čtenář), editoři její směny a Správce.
      Platí pro dovolenou (D 1–D 4) a VVS (dovolená zapsaná na svátek se přepisuje na VVS a poznámka zůstává). */
   function canNote(u, p) { return !!u && !!p && (u.id === p.id || u.role === 'Správce' || (!!u.canWrite && u.station === p.station && u.shift === p.shift)); }
@@ -193,7 +210,8 @@ var Api = (function () {
       var m = ctx.model, u = ctx.user, p = m.persons[a.pid];
       if (!p) throw new Error('Osoba neexistuje.');
       if (!m.canEdit(u, p, a.date, a.target || null)) throw new Error('K této osobě nemáte oprávnění.');
-      var rec = m.dopl(p.id, a.date) || m.shiftCode(p.id, a.date);
+      var sc = m.shiftCode(p.id, a.date), dp = m.dopl(p.id, a.date);
+      var rec = (dp && !dp.presun) ? dp : (sc || dp);
       var allowed = rec ? [] : m.allowedCodes(u, p, a.date).map(function (c) { return { code: c.code, desc: c.desc, type: c.type }; });
       var l = m.ledger(p, m.yearEnd());
       return {
@@ -204,6 +222,14 @@ var Api = (function () {
 
     candidates: function (ctx, a) {
       var m = ctx.model, u = ctx.user, st = a.station || u.station;
+      if (a.req) { // výběr osoby k žádosti o doplnění: volní členové oslovené směny + přesun sloužících (směna zůstane na minimu)
+        var q = zadostDoplneni(ctx, a.req), date = q.date;
+        var volni = m.candidates(q.forStation, date).filter(function (p) { return p.station === q.station && p.shift === q.shift; });
+        var presun = m.shiftOn(date) === q.shift ? m.presunKandidati(q.station, date) : [];
+        return volni.map(function (p) { var o = pub(p); o.presun = false; return o; })
+          .concat(presun.map(function (p) { var o = pub(p); o.presun = true; return o; }))
+          .sort(function (x, y) { return x.name.localeCompare(y.name, 'cs'); });
+      }
       if (!m.canEdit(u, { station: '', shift: '' }, a.date, st)) throw new Error('K doplnění této směny nemáte oprávnění.');
       var lst = m.candidates(st, a.date);
        if (u.shift && u.role !== 'Správce') lst = lst.filter(function (p) { return p.station === u.station && p.shift === u.shift; });
@@ -318,15 +344,18 @@ var Api = (function () {
     },
 
     reqDecide: function (ctx, a) {
-      var u = ctx.user, m = ctx.model;
-      var q = (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (x) { return x.kind !== 'vymena' && x.id === a.id; })[0];
-      if (!q || q.status !== 'čeká') throw new Error('Žádost neexistuje nebo už je vyřízena.');
-      var canDecide = u.role === 'Správce' || (u.station === q.station && u.shift === q.shift && !!u.canWrite);
-      if (!canDecide) throw new Error('Žádost vyřídí editoři směny, ke které byla odeslána.');
+      var u = ctx.user, m = ctx.model, q = zadostDoplneni(ctx, a.id);
       if (a.decision === 'reject') { ctx.backend.transact(function () { return { reqDecide: { id: q.id, status: 'zamítnuto', by: u.email } }; }); return { saved: true }; }
       var p = m.persons[a.pid];
       if (!p) throw new Error('Vyberte osobu.');
-      actions.write(ctx, { pid: p.id, date: q.date, code: 'DOPL', target: q.forStation });
+      if (u.role !== 'Správce' && !(p.station === q.station && p.shift === q.shift)) throw new Error('Vyberte člena směny ' + q.station + ' ' + q.shift + '.');
+      // Sloužící člen = přesun (kód cílové stanice v domácí buňce, FPD beze změny), volný = doplnění (řádek Doplnění v cílové směně).
+      var presun = m.isServiceDay(p, q.date) && p.station === q.station;
+      if (presun && !m.presunKandidati(q.station, q.date).some(function (x) { return x.id === p.id; })) {
+        throw new Error('Bez ' + p.name + ' by směna ' + q.station + ' ' + q.shift + ' klesla pod minimum (nebo osoba ten den nemůže).');
+      }
+      // Oprávnění dává žádost (vyřizuje editor oslovené směny), proto se kontrolují jen pravidla zápisu.
+      zapisZaZadost(ctx, presun ? { pid: p.id, date: q.date, code: q.forStation } : { pid: p.id, date: q.date, code: 'DOPL', target: q.forStation });
       ctx.backend.transact(function () { return { reqDecide: { id: q.id, status: 'schváleno', by: u.email, pid: p.id } }; });
       return { saved: true };
     },

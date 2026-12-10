@@ -361,12 +361,9 @@ function reqSheet(d) {
 }
 function fillSheet(d, reqId, srcSt, srcSh) {
   loadingSheet('Doplnit směnu');
-  call('candidates', { date: d.date, station: d.station })
+  // U žádosti vrací server volné členy oslovené směny i sloužící, které lze přesunout (směna zůstane na minimu).
+  call('candidates', reqId ? { date: d.date, station: d.station, req: reqId } : { date: d.date, station: d.station })
     .then(function (list) {
-      if (reqId)
-        list = list.filter(function (p) {
-          return p.station === srcSt && p.shift === srcSh;
-        });
       function render(f) {
         f = (f || '').toLowerCase();
         var items = list.filter(function (p) {
@@ -386,7 +383,9 @@ function fillSheet(d, reqId, srcSt, srcSh) {
                   quals(p.q) +
                   '</div><div class="s">' +
                   esc(p.station + ' · směna ' + p.shift + ' · ' + p.rank) +
-                  '</div></div></button>'
+                  '</div></div>' +
+                  (p.presun ? '<div class="end"><span class="pill info">ve službě · přesun</span></div>' : '') +
+                  '</button>'
                 );
               })
               .join('')
@@ -402,13 +401,23 @@ function fillSheet(d, reqId, srcSt, srcSh) {
                 '?</h3><div class="sh-sub">' +
                 esc(d.station + ' · směna ' + d.shift + ' · ' + d.day) +
                 '</div>' +
-                '<div class="note">Hodiny a případné volno za svátek se započtou na domovskou osobu (' +
-                esc(p.station + ' ' + p.shift) +
-                ').</div>' +
+                (p.presun
+                  ? '<div class="note">Přesun ze služby: ' +
+                    esc(p.name) +
+                    ' ten den slouží místo na směně ' +
+                    esc(p.station + ' ' + p.shift) +
+                    ' na stanici ' +
+                    esc(d.station) +
+                    '. Doma se zapíše kód „' +
+                    esc(d.station) +
+                    '“, fond pracovní doby se nemění.</div>'
+                  : '<div class="note">Hodiny a případné volno za svátek se započtou na domovskou osobu (' +
+                    esc(p.station + ' ' + p.shift) +
+                    ').</div>') +
                 '<div class="row2"><button class="btn sec" id="bk">Zpět</button><button class="btn" id="ok">Doplnit</button></div><div id="msg"></div>'
             );
             $('#bk').onclick = function () {
-              fillSheet(d);
+              fillSheet(d, reqId, srcSt, srcSh);
             };
             $('#ok').onclick = function () {
               this.disabled = true;
@@ -434,7 +443,11 @@ function fillSheet(d, reqId, srcSt, srcSh) {
       sheetBody(
         '<h3>Doplnit směnu</h3><div class="sh-sub">' +
           esc(d.station + ' · směna ' + d.shift + ' · ' + d.day) +
-          '<br>Nabídka nezahrnuje členy doplňované směny ani lidi, kteří ten den slouží.</div>' +
+          (reqId
+            ? '<br>Nabídka: volní členové směny ' +
+              esc(srcSt + ' ' + srcSh) +
+              ' a sloužící, bez kterých směna zůstane na minimu (přesun).</div>'
+            : '<br>Nabídka nezahrnuje členy doplňované směny ani lidi, kteří ten den slouží.</div>') +
           '<input class="inp" id="flt" placeholder="Hledat jméno nebo stanici" autocomplete="off"><div class="list mt" id="cands"></div>'
       );
       render('');
@@ -518,6 +531,12 @@ function extraSheet() {
 
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
+  {
+    d: '2026-12-10',
+    t: [
+      'Žádost o doplnění lze vyřídit i přesunem člověka, který ten den slouží na jiné stanici – nabídnou se jen ti, bez kterých jejich směna zůstane na minimu. V tabulce se mu doma zapíše kód cílové stanice.'
+    ]
+  },
   {
     d: '2026-12-10',
     t: ['O doplnění z jiných stanic teď mohou požádat všichni editoři, nejen velitelé.']

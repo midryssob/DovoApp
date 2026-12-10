@@ -68,7 +68,16 @@ var Logic = (function () {
     var self = this;
     return this.recs(pid, date).filter(function (r) { return !self.isExtra(r) && r.code !== 'DOPL'; })[0] || null;
   };
-  M.dopl = function (pid, date) { return this.recs(pid, date).filter(function (r) { return r.code === 'DOPL'; })[0] || null; };
+  /* Doplnění jiné stanice v den D: záznam DOPL (řádek Doplnění v cílové tabulce), nebo přesun ze služby –
+   * kód typu „Přeřazení“ (= název cílové stanice) v domácí buňce sloužící osoby. DovoTab ho v cílové tabulce
+   * ukáže v řádcích Doplnění 1–3 sám; než se cílová tabulka znovu načte, počítá se z domácího kódu. */
+  M.dopl = function (pid, date) {
+    var self = this, rs = this.recs(pid, date);
+    var r = rs.filter(function (x) { return x.code === 'DOPL'; })[0];
+    if (r) return r;
+    var pr = rs.filter(function (x) { var c = self.codes[x.code]; return !!c && c.type === 'Přeřazení'; })[0];
+    return pr ? { id: pr.id, pid: pid, date: date, code: 'DOPL', target: pr.code, auto: true, presun: true, status: pr.status } : null;
+  };
   M.isServiceDay = function (p, date) { return ORDER.indexOf(p.shift) >= 0 && this.shiftOn(date) === p.shift; };
   M.serves = function (p, date) {
     if (this.dopl(p.id, date)) return true;
@@ -273,6 +282,15 @@ var Logic = (function () {
     var self = this;
     return this.d.codes.filter(function (c) {
       return c.code !== 'DOPL' && self.holidayCode(date, c.code) === c.code && !self.validate(u, p, date, c.code, 0, null);
+    });
+  };
+
+  /* Přesun ze služby: přítomní členové sloužící směny stanice, bez kterých směna zůstane na minimu. */
+  M.presunKandidati = function (station, date) {
+    var c = this.crew(station, date), m = c.min, self = this;
+    return c.rows.filter(function (x) { return x.present; }).map(function (x) { return x.p; }).filter(function (p) {
+      var zbytek = c.pres.filter(function (q) { return q.id !== p.id; }), k = countCrew(zbytek, m);
+      return k.osob >= m.min && k.vel >= m.vel && k.str >= m.str && k.lez >= m.lez && !self.dopl(p.id, date);
     });
   };
 

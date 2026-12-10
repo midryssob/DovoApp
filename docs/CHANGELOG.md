@@ -1,5 +1,12 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-10 – žádost o doplnění: přesun sloužících, oprava vyřízení
+- Problém: žádost Chrudim A → Hlinsko A na 3. 1. 2027 (Hlinsko A má ten den službu 7/6) měla prázdnou nabídku – DovoApp nabízel jen lidi s volnem.
+- Nabídka k žádosti (`candidates` s `req`) teď obsahuje volné členy oslovené směny i **sloužící, bez kterých směna zůstane na minimu** (osoby, velitelé, strojníci, lezci) – v seznamu označeni „ve službě · přesun“ (`Logic.presunKandidati`). Nikdy v ní nejsou lidé, kteří mají ten den jiný záznam (nepřítomnost, doplnění jinde…).
+- Vyřízení přesunem zapíše sloužícímu do domácí buňky kód cílové stanice (typ „Přeřazení“ z KÓDY, např. „Chrudim“); DovoTab ho v cílové tabulce ukáže v řádcích Doplnění 1–3 sám, FPD se nemění. DovoApp ho v cílové směně počítá hned (`Logic.dopl` bere kód Přeřazení jako doplnění). Server před zápisem znovu ověří minimum.
+- Oprava: žádost vyřizuje editor oslovené směny, ale zápis doplnění kontroloval oprávnění k cílové stanici, takže běžný editor žádost vyřídit nemohl (prošlo jen Správci a veliteli stanic). Oprávnění teď dává žádost (`zadostDoplneni`, `zapisZaZadost`); vybrat lze jen člena oslovené směny.
+- Web: tlačítko Zpět v okně doplnění zachová žádost. Novinky. Testy `tests/doplneni.test.js`. `DOVOAPP_VERZE` = 0.4.3.
+
 ## 2026-12-10 – žádost o doplnění pro všechny editory
 - `Api.gs` (`freeCrews`): přehled směn všech stanic, ze kterého se vybírá, odkud doplnit, dostane každý editor (OSOBY, sloupec Oprávnění = Editor) a Správce. Dříve rozhodovala funkce (Příslušník byl odmítnut i jako editor), takže editoři-příslušníci nemohli žádost podat. Čtenáři přehled nedostanou (žádost stejně podat nemohou). Samotná žádost (`reqFill`) už editora vyžadovala.
 - Novinky v aplikaci. `DOVOAPP_VERZE` = 0.4.2.
