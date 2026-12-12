@@ -35,6 +35,8 @@ function viewCmd() {
       setHead('Přehled velitele', r.station + ' · jen výjimky');
       var html = cmdBar();
       html +=
+        '<div class="bar"><button class="btn sec block" id="btnObnovit" style="font-size:13px;padding:8px 6px">↻ Obnovit z tabulek</button></div>';
+      html +=
         '<div class="tiles"><div class="tile ' +
         (r.low.length ? 'crit' : 'good') +
         '" data-tog="cmdLowTog"><div class="lab">Problémové směny</div><div class="val">' +
@@ -54,7 +56,53 @@ function viewCmd() {
         (r.vzs.length ? 'warn' : 'good') +
         '" data-tog="cmdVzsTog"><div class="lab">Propadá VZS</div><div class="val">' +
         r.vzs.length +
-        '</div><div class="hint">do 30 dní</div></div></div>';
+        '</div><div class="hint">do 30 dní</div></div>' +
+        (function () {
+          var dl = r.dopl || [],
+            ceka = dl.filter(function (x) {
+              return x.status === 'čeká';
+            }).length;
+          return (
+            '<div class="tile ' +
+            (ceka ? 'warn' : 'good') +
+            '" data-tog="cmdDoplTog"><div class="lab">Doplnění</div><div class="val">' +
+            ceka +
+            '</div><div class="hint">čeká · ' +
+            (dl.length - ceka) +
+            ' schváleno (60 dní)</div></div>'
+          );
+        })() +
+        '</div>';
+      html +=
+        '<div class="list cmdsec" id="cmdDoplTog" style="display:none"><h2 class="sec">Doplnění</h2>' +
+        ((r.dopl || []).length
+          ? r.dopl
+              .map(function (x) {
+                return (
+                  '<button class="item wrap" data-day="' +
+                  esc(x.date) +
+                  '" data-st="' +
+                  esc(x.station) +
+                  '" data-sh="' +
+                  esc(x.shift) +
+                  '"><div class="main"><div class="t">' +
+                  esc(x.day + ' · ' + x.to) +
+                  '</div><div class="s">' +
+                  esc(
+                    x.status === 'čeká'
+                      ? 'žádá ' + shortName(x.byName) + ' ze směny ' + x.from
+                      : shortName(x.person) + ' z ' + x.from + (x.presun ? ' (přesun ze služby)' : '')
+                  ) +
+                  '</div></div><div class="end"><span class="pill ' +
+                  (x.status === 'čeká' ? 'warn' : 'ok') +
+                  '">' +
+                  esc(x.status === 'čeká' ? 'čeká' : 'schváleno') +
+                  '</span></div></button>'
+                );
+              })
+              .join('')
+          : '<div class="empty">Na příštích 60 dní žádná doplnění.</div>') +
+        '</div>';
       html +=
         '<div class="list cmdsec" id="cmdLowTog" style="display:none"><h2 class="sec">Problémové směny</h2>' +
         (r.low.length
@@ -184,6 +232,10 @@ function viewCmd() {
         $('#csh').onchange = function () {
           S.cmdSh = this.value;
           go('velitel');
+        };
+      if ($('#btnObnovit'))
+        $('#btnObnovit').onclick = function () {
+          obnovitZTabulek(S.cmd === 'Vše' ? '' : S.cmd);
         };
       bindDays();
     })

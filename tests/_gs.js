@@ -33,7 +33,7 @@ function napodobeneSluzby() {
       getProperties: () => ({ ...props }), getProperty: (k) => (k in props ? props[k] : null),
       setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: (k) => { delete props[k]; }
     }) },
-    LockService: { getScriptLock: () => ({ waitLock() { zamky++; }, releaseLock() { zamky--; } }) },
+    LockService: { getScriptLock: () => ({ waitLock() { zamky++; }, tryLock() { zamky++; return true; }, releaseLock() { zamky--; } }) },
     SpreadsheetApp: {
       openById: () => ({ getSheetByName: (n) => listy[n] || null, insertSheet: (n) => (listy[n] = list(n)) }),
       flush() {}

@@ -125,7 +125,8 @@ function viewDay() {
           I.clock +
           ' Mimo směnu FPD</button><button class="btn sec" id="btnPlanDay" style="flex:1;font-size:13px;padding:8px 6px">Plán. nepřítomnost</button></div>';
       html +=
-        '<div class="bar" style="gap:6px"><button class="btn sec" id="btnSwaps" style="flex:1;font-size:13px;padding:8px 6px">Schválené výměny a doplnění</button></div>';
+        '<div class="bar" style="gap:6px"><button class="btn sec" id="btnSwaps" style="flex:1;font-size:13px;padding:8px 6px">Schválené výměny a doplnění</button>' +
+        '<button class="btn sec" id="btnObnovit" style="flex:0 0 auto;font-size:13px;padding:8px 10px" title="Načíst znovu z tabulek DovoTab">↻ Obnovit z tabulek</button></div>';
       if (d.reqs && d.reqs.length) {
         window.REQMAP = {};
         d.reqs.forEach(function (q) {
@@ -230,6 +231,10 @@ function viewDay() {
           go('smena');
         };
       });
+      if ($('#btnObnovit'))
+        $('#btnObnovit').onclick = function () {
+          obnovitZTabulek(S.station);
+        };
       if ($('#btnSwaps'))
         $('#btnSwaps').onclick = function () {
           swapsView(d.date.slice(0, 7));

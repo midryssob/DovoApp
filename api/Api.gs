@@ -203,7 +203,29 @@ var Api = (function () {
       });
       fpd.sort(function (x, y) { return Math.max(Math.abs(y.fpd), Math.abs(y.fpdEnd)) - Math.max(Math.abs(x.fpd), Math.abs(x.fpdEnd)); });
       vzs.sort(function (x, y) { return x.expires < y.expires ? -1 : 1; });
-      return { station: all ? 'Všechny stanice' : sts[0], shift: sh, today: t, low: low, fpd: fpd, vzs: vzs, toApprove: swapsFor(ctx.backend, u).filter(function (x) { return x.canDecide; }) };
+      // Doplnění (žádosti o doplnění) týkající se stanice: čekající i schválená na příštích 60 dní.
+      var konec = L.addDays(t, 60);
+      var dopl = (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (q) {
+        if (q.kind === 'vymena' || (q.status !== 'čeká' && q.status !== 'schváleno')) return false;
+        if (q.date < t || q.date > konec) return false;
+        if (sts.indexOf(q.station) < 0 && sts.indexOf(q.forStation) < 0) return false;
+        return !sh || q.shift === sh || q.forShift === sh;
+      }).map(function (q) {
+        var p = q.pid ? m.persons[q.pid] : null, zde = sts.indexOf(q.station) >= 0;
+        return { id: q.id, date: q.date, day: L.czDay(q.date), status: q.status, from: q.station + ' ' + q.shift, to: q.forStation + ' ' + q.forShift,
+          byName: q.byName || '', person: p ? p.name : '', presun: !!p && m.isServiceDay(p, q.date) && p.station === q.station,
+          station: zde ? q.station : q.forStation, shift: zde ? q.shift : q.forShift };
+      }).sort(function (x, y) { return x.date < y.date ? -1 : (x.date > y.date ? 1 : 0); });
+      return { station: all ? 'Všechny stanice' : sts[0], shift: sh, today: t, low: low, fpd: fpd, vzs: vzs, dopl: dopl, toApprove: swapsFor(ctx.backend, u).filter(function (x) { return x.canDecide; }) };
+    },
+
+    /* Obnovit z tabulek (P1): SPRÁVCE a soubory směn zvolené stanice se načtou znovu. Smí každý přihlášený, nejvýš 1× za minutu. */
+    obnovit: function (ctx, a) {
+      var st = String(a.station || '');
+      if (st && st !== 'Vše' && !stationAllowed(ctx.user, st)) st = ctx.user.station;
+      if (st === 'Vše') st = '';
+      if (!ctx.backend.refresh) return { files: 0 };
+      return ctx.backend.refresh(ctx.user.email, st);
     },
 
     codes: function (ctx, a) {
@@ -541,6 +563,7 @@ var Api = (function () {
       if (req.action === 'verifyCode') return { ok: true, data: B.auth.verifyCode(String(args.email || ''), String(args.code || '')) };
       if (req.action === 'login') return { ok: true, data: B.auth.login(String(args.email || ''), String(args.password || '')) };
       if (req.action === 'setPassword') return { ok: true, data: B.auth.setPassword(req.token, String(args.password || '')) };
+      if (req.action === 'signal') return { ok: true, data: B.signal ? B.signal(args) : null }; // signál z DovoTab, bez přihlášení (ověřuje klíč)
       var email = B.auth.check(req.token);
       if (!email) return { ok: false, auth: true, error: 'Přihlášení vypršelo. Přihlaste se znovu.' };
       if (req.action === 'logout') { B.auth.revoke(req.token); return { ok: true, data: true }; }

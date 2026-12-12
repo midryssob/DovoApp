@@ -90,3 +90,23 @@ test('schválená doplnění v přehledu schválených výměn (s příznakem p�
   const f = r.data.fills[0];
   assert.strictEqual(f.person + '|' + f.from + '|' + f.to + '|' + f.presun, 'HA-2|Hlinsko A|Chrudim A|true');
 });
+
+test('karta Velitel: doplnění čekající i schválená pro stanici', () => {
+  const { call, zadosti } = svet();
+  zadosti.push({ id: 'R3', date: '2027-01-06', station: 'Hlinsko', shift: 'A', forStation: 'Chrudim', forShift: 'A', status: 'schváleno', pid: 'HA-3', byName: 'CA-vel' });
+  zadosti.push({ id: 'R4', date: '2027-01-06', station: 'Seč', shift: 'A', forStation: 'Seč', forShift: 'A', status: 'čeká' }); // jiná stanice
+  const r = call('CA-vel', 'commander', { station: 'Chrudim' });
+  assert.ok(r.ok, r.error);
+  assert.strictEqual(r.data.dopl.map((x) => x.id + ':' + x.status).join(','), 'R1:čeká,R3:schváleno');
+  assert.strictEqual(r.data.dopl[1].person + '|' + r.data.dopl[1].presun, 'HA-3|true');
+});
+
+test('signál z DovoTab se bez platného klíče odmítne, bez přihlášení projde jen akce signal', () => {
+  const { ctx } = svet();
+  let volano = null;
+  const B = { auth: { check: () => '' }, signal: (a) => { if (a.klic !== 'tajne') throw new Error('Neplatný signál.'); volano = a.soubor; return { smazano: 'x' }; } };
+  assert.ok(!ctx.Api.dispatch({ action: 'signal', args: { klic: 'spatne', soubor: 'id1' } }, B).ok);
+  assert.ok(ctx.Api.dispatch({ action: 'signal', args: { klic: 'tajne', soubor: 'id1' } }, B).ok);
+  assert.strictEqual(volano, 'id1');
+  assert.ok(ctx.Api.dispatch({ action: 'obnovit', args: {} }, B).auth); // ostatní akce chtějí přihlášení
+});

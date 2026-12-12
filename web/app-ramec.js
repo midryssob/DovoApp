@@ -187,3 +187,25 @@ document.addEventListener('visibilitychange', function () {
   if (!S.me || !$('#main')) boot();
   else go(S.tab);
 });
+
+/* Obnovit z tabulek (P1): server znovu načte SPRÁVCE a soubory směn stanice; pak se obrazovka překreslí. */
+function obnovitZTabulek(station) {
+  var b = $('#btnObnovit');
+  if (b) {
+    b.disabled = true;
+    b.textContent = 'Načítám z tabulek…';
+  }
+  toast('Načítám aktuální data z tabulek…');
+  call('obnovit', { station: station || '' })
+    .then(function () {
+      toast('Data obnovena z tabulek');
+      go(S.tab);
+    })
+    .catch(function (e) {
+      toast(e.message || String(e));
+      if (b) {
+        b.disabled = false;
+        b.textContent = '↻ Obnovit z tabulek';
+      }
+    });
+}

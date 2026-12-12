@@ -235,3 +235,15 @@ function opravitDuplicityD() {
     return { zmen: zmen, stor: stor, log: log };
   } finally { lock.releaseLock(); }
 }
+
+
+/**
+ * Spustit ručně v editoru (jednou na serveru): vytvoří klíč pro signál z DovoTab (rychlé propsání změn z tabulek, P1)
+ * a vypíše ho do protokolu. Klíč a adresu serveru pak vložit do skriptu Správa stanic (docs/signal-dovotab.md).
+ * Opakované spuštění klíč nemění; nový klíč: smazat vlastnost SIGNAL_KLIC a spustit znovu.
+ */
+function nastavitSignal() {
+  var props = PropertiesService.getScriptProperties(), k = props.getProperty('SIGNAL_KLIC');
+  if (!k) { k = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''); props.setProperty('SIGNAL_KLIC', k); }
+  Logger.log('SIGNAL_KLIC = ' + k);
+}

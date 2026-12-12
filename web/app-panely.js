@@ -534,6 +534,13 @@ var NOVINKY = [
   {
     d: '2026-12-12',
     t: [
+      'Tlačítko „↻ Obnovit z tabulek“ na Směně a v Přehledu velitele načte hned aktuální data z tabulek (dřív se změny v tabulkách propisovaly až za 15–30 minut). Lze použít jednou za minutu.',
+      'Přehled velitele má novou dlaždici Doplnění: čekající a schválené žádosti o doplnění stanice na příštích 60 dní; klepnutím na řádek se otevře daný den.'
+    ]
+  },
+  {
+    d: '2026-12-12',
+    t: [
       'Směna: tlačítko „Schválené výměny a doplnění“ ukazuje vedle výměn i schválená doplnění – kdo, odkud a kam šel (u přesunu ze služby s poznámkou).',
       'Žádosti o doplnění mají kratší texty, které se na telefonu zalomí místo ořezání; tlačítka Vybrat a Zamítnout se případně posunou pod text.'
     ]

@@ -39,6 +39,37 @@ var Server = {
   },
   feedback: function (u, msg) { return zpetnaVazbaOdeslat_(u, msg); }, // ZpetnaVazba.gs
   usage: function (u, email, action) { return vyuzitiZaznam_(u, email, action); }, // Vyuziti.gs
+  /* Tlačítko „Obnovit z tabulek“: znovu načte SPRÁVCE a soubory směn dané stanice (bez stanice všech) a uloží do mezipaměti.
+   * Nejvýš jednou za minutu na uživatele; souběžné obnovení se nespouští dvakrát. */
+  refresh: function (email, station) {
+    var c = CacheService.getScriptCache(), k = 'obn_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(email))).slice(0, 16);
+    if (c.get(k)) throw new Error('Data jste obnovili před chvílí. Zkuste to znovu za minutu.');
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(25000)) throw new Error('Data se právě obnovují, zkuste to za chvíli.');
+    try {
+      var t0 = Date.now(), n = 0;
+      if (!c.get('obn_cerstve')) { cachePut_(readSpravce_()); c.remove('tab_files'); }
+      if (tabCteniZapnuto_()) {
+        var files = tabSoubory_();
+        Object.keys(files).filter(function (f) { return !station || f.split('|')[0] === station; }).forEach(function (f) {
+          var recs = tabNactiSoubor_(f, files[f]); tabCachePut_(f, recs); n++;
+        });
+      }
+      zadCacheClear_();
+      c.put(k, '1', 60); c.put('obn_cerstve', '1', 20);
+      return { files: n, ms: Date.now() - t0 };
+    } finally { lock.releaseLock(); }
+  },
+  /* Signál z DovoTab (Správa stanic při úpravě tabulky): soubor = ID tabulky. Ověřuje se klíčem SIGNAL_KLIC (vlastnost skriptu). */
+  signal: function (args) {
+    var klic = vlastnost_('SIGNAL_KLIC');
+    if (!klic || String(args.klic || '') !== klic) throw new Error('Neplatný signál.');
+    var id = String(args.soubor || '');
+    if (id && id === spravceId_()) { cacheClear_(); CacheService.getScriptCache().remove('tab_files'); return { smazano: 'spravce' }; }
+    var files = tabSoubory_(), key = Object.keys(files).filter(function (f) { return files[f] === id; })[0];
+    if (key) { tabSmazCache_(key); return { smazano: key }; }
+    return { smazano: '' };
+  },
   saveNote: function (rec, text, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabPoznamka_(rec, text, by); }, // poznámka buňky v ZÁPIS (Tab.gs)
   requests: function () { return zadostiVse_(); }, // list ŽÁDOSTI v auditní tabulce (Zadosti.gs)
   load: function () {

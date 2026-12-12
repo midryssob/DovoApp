@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-12 – P1 rychlejší propsání změn z tabulek, doplnění v Přehledu velitele
+- `obnovit` (Api) + `Server.refresh` (Data.gs): tlačítko „↻ Obnovit z tabulek“ (Směna, Přehled velitele) znovu načte SPRÁVCE a soubory směn zvolené stanice a uloží je do mezipaměti. Nejvýš 1× za minutu na uživatele, souběžně jen jedno obnovení (zámek), SPRÁVCE se nečte znovu, pokud ho jiné obnovení načetlo před méně než 20 s.
+- `signal` (Api, bez přihlášení) + `Server.signal`: signál ze skriptu Správa stanic po úpravě tabulky (ID souboru) smaže mezipaměť jen toho souboru, u SPRÁVCE data správce. Ověřuje se klíčem `SIGNAL_KLIC` (vlastnost skriptu, vytvoří `nastavitSignal`). Návod a funkce pro Správu stanic: `docs/signal-dovotab.md`. Na straně DovoTab zatím nenainstalováno.
+- `commander`: nové pole `dopl` – čekající a schválené žádosti o doplnění stanice (zdroj nebo cíl) na příštích 60 dní. Web: dlaždice „Doplnění“ (počet čekajících) a seznam s odkazem na den.
+- Testy `tests/signal.test.js`, doplněny `tests/doplneni.test.js` (22 testů). Novinky. `DOVOAPP_VERZE` = 0.5.0.
+
 ## 2026-12-12 – schválená doplnění v přehledu, čitelné žádosti na mobilu
 - `Api.gs` (`swapsApproved`): vrací navíc `fills` – schválené žádosti o doplnění daného měsíce a směny (osoba, odkud, kam, kdo žádal, příznak přesunu ze služby).
 - Web: obrazovka „Schválené výměny a doplnění“ (tlačítko na Směně) má sekci Schválená doplnění.
