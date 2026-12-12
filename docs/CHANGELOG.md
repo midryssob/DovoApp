@@ -1,5 +1,12 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-12 – příprava přechodu na živé tabulky (kroky 3–6)
+- Termín přepnutí: 30. 12. 2026; hesla se přenesou ze serveru VÝVOJ na PROVOZ (vlastnosti SALT a pwd_*).
+- Krok 3: živá SPRÁVCE CENTRÁLNÍ porovnána s kopií VÝVOJ – KÓDY a NASTAVENÍ shodné, PŘIPOJENÍ vede na živé soubory směn (žádný na VÝVOJ), rozložení listu ZÁPIS včetně řádků Doplnění 4–5 shodné ve všech 9 souborech. Rozdíly v OSOBY: 5 funkcí (zástupce velitele / strojníka) je jen v živé tabulce, 1 osoba má v živé tabulce Oprávnění Čtenář místo Editor.
+- Krok 4: Config.gs serveru PROVOZ – nová auditní tabulka „DovoApp – auditní záznam (PROVOZ)“, role a příjemci shodně s VÝVOJ, doplněn VYUZITI_PRIJEMCI_JMENA, ZAPIS_DO_TABULEK = false.
+- Krok 5: server PROVOZ nasazen z GitHubu (0.5.4), `prevestZadostiNaList` převedl 7 starých žádostí z vlastností na list „ŽÁDOSTI PROVOZ“.
+- Krok 6: na serveru PROVOZ už běží časovač `zahrejMezipamet` (čte živé tabulky; po nasazení posílá i report využití).
+
 ## 2026-12-12 – C4 pomocné funkce v Api.gs, Ž1 časy na listu ŽÁDOSTI (0.5.4)
 - Ž1 (`Zadosti.gs`): nový řádek se zapisuje do oblasti s formátem text (dřív `appendRow` → Tabulky převedly časy na datum). Starý list bez textového formátu se při prvním zápisu jednou opraví: sloupce dostanou formát text a řádky se přepíšou ze záznamu JSON. Řádek listu skládá `zadRadek_`.
 - C4 (`Api.gs`): společné pomocné funkce místo opakovaného kódu – `zadosti`, `jeEditorSmeny`, `overStanici`, `osoba`, `osobaKUprave`, `kodDovolene`, `podleData`, `podleJmena`, `konecCtvrtleti`, `zadostOut` (žádost o doplnění pro Moje i Směnu), `doplneniOsoba` (osoba a přesun u vyřízeného doplnění pro Velitel i Schválené), `otevrenaVymena`, `zapisVymeny`. Pravidlo „editor směny“ je na jednom místě (dřív 8 kopií).
