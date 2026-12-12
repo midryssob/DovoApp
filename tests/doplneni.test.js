@@ -80,3 +80,13 @@ test('nabídka nikdy neobsahuje lidi s jiným důvodem nepřítomnosti (slouží
   assert.ok(b.ok, b.error);
   assert.strictEqual(b.data.map((p) => p.name + (p.presun ? '*' : '')).sort().join(','), 'HB-1,HB-vel');
 });
+
+test('schválená doplnění v přehledu schválených výměn (s příznakem přesunu)', () => {
+  const { call } = svet();
+  assert.ok(call('HA-vel', 'reqDecide', { id: 'R1', decision: 'approve', pid: 'HA-2' }).ok);
+  const r = call('CA-vel', 'swapsApproved', { ym: '2027-01' });
+  assert.ok(r.ok, r.error);
+  assert.strictEqual(r.data.fills.length, 1);
+  const f = r.data.fills[0];
+  assert.strictEqual(f.person + '|' + f.from + '|' + f.to + '|' + f.presun, 'HA-2|Hlinsko A|Chrudim A|true');
+});

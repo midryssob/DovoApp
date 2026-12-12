@@ -125,7 +125,7 @@ function viewDay() {
           I.clock +
           ' Mimo směnu FPD</button><button class="btn sec" id="btnPlanDay" style="flex:1;font-size:13px;padding:8px 6px">Plán. nepřítomnost</button></div>';
       html +=
-        '<div class="bar" style="gap:6px"><button class="btn sec" id="btnSwaps" style="flex:1;font-size:13px;padding:8px 6px">Schválené výměny</button></div>';
+        '<div class="bar" style="gap:6px"><button class="btn sec" id="btnSwaps" style="flex:1;font-size:13px;padding:8px 6px">Schválené výměny a doplnění</button></div>';
       if (d.reqs && d.reqs.length) {
         window.REQMAP = {};
         d.reqs.forEach(function (q) {
@@ -135,34 +135,7 @@ function viewDay() {
           '<h2 class="sec">Žádosti o doplnění (' +
           d.reqs.length +
           ')</h2><div class="list">' +
-          d.reqs
-            .map(function (q) {
-              var title = q.incoming
-                ? 'Chtějí doplnit ' + q.forStation + ' · ' + q.forShift
-                : 'Moje žádost: ze ' + q.srcStation + ' · ' + q.srcShift;
-              var sub =
-                (q.incoming ? 'od ' + q.by : 'pro ' + q.forStation + ' · ' + q.forShift) +
-                (q.note ? ' · ' + q.note : '') +
-                ' · ' +
-                czd(q.date);
-              var right = q.canDecide
-                ? '<div class="end"><button class="pill accent" data-req="' +
-                  esc(q.id) +
-                  '">Vybrat</button> <button class="pill" data-rej="' +
-                  esc(q.id) +
-                  '">Zamítnout</button></div>'
-                : '<div class="end"><span class="pill info">čeká</span></div>';
-              return (
-                '<div class="item"><div class="main"><div class="t">' +
-                esc(title) +
-                '</div><div class="s">' +
-                esc(sub) +
-                '</div></div>' +
-                right +
-                '</div>'
-              );
-            })
-            .join('') +
+          d.reqs.map(reqItemHtml).join('') +
           '</div>';
       }
       html +=

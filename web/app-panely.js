@@ -532,6 +532,13 @@ function extraSheet() {
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
   {
+    d: '2026-12-12',
+    t: [
+      'Směna: tlačítko „Schválené výměny a doplnění“ ukazuje vedle výměn i schválená doplnění – kdo, odkud a kam šel (u přesunu ze služby s poznámkou).',
+      'Žádosti o doplnění mají kratší texty, které se na telefonu zalomí místo ořezání; tlačítka Vybrat a Zamítnout se případně posunou pod text.'
+    ]
+  },
+  {
     d: '2026-12-10',
     t: [
       'Žádost o doplnění lze vyřídit i přesunem člověka, který ten den slouží na jiné stanici – nabídnou se jen ti, bez kterých jejich směna zůstane na minimu. V tabulce se mu doma zapíše kód cílové stanice.'

@@ -451,7 +451,18 @@ var Api = (function () {
       }).map(function (q) {
         return { id: q.id, date: q.date, from: q.from.station + ' ' + q.from.shift, to: q.to.station + ' ' + q.to.shift, byName: q.byName || '', takerName: q.takerName || '', canCancel: canCancelApproved(u, q) };
       }).sort(function (x, y) { return x.date < y.date ? -1 : (x.date > y.date ? 1 : 0); });
-      return { ym: ym, shift: hasShift ? mine : '', list: list };
+      // Schválená doplnění (žádosti o doplnění vyřízené výběrem osoby) – stejný měsíc a směna.
+      var m = ctx.model;
+      var fills = (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (q) {
+        if (q.kind === 'vymena' || q.status !== 'schváleno') return false;
+        if (String(q.date).slice(0, 7) !== ym) return false;
+        return !hasShift || q.shift === mine || q.forShift === mine;
+      }).map(function (q) {
+        var p = m.persons[q.pid];
+        return { id: q.id, date: q.date, from: q.station + ' ' + q.shift, to: q.forStation + ' ' + q.forShift, byName: q.byName || '', person: p ? p.name : (q.pid || ''),
+          presun: !!p && m.isServiceDay(p, q.date) && p.station === q.station };
+      }).sort(function (x, y) { return x.date < y.date ? -1 : (x.date > y.date ? 1 : 0); });
+      return { ym: ym, shift: hasShift ? mine : '', list: list, fills: fills };
     },
 
     /* Zpětná vazba z aplikace – smí každý přihlášený (i Čtenář); odeslání e-mailu zajistí backend. */

@@ -3,40 +3,40 @@
 'use strict';
 
 /* ---------- Moje ---------- */
+/* Řádek žádosti o doplnění – krátké texty, které se zalomí (celé čitelné i na úzkém displeji). */
+function reqItemHtml(q) {
+  var title = q.incoming
+    ? 'Doplnit ' + q.forStation + ' ' + q.forShift + ' · ' + czd(q.date)
+    : 'Moje žádost · ' + czd(q.date);
+  var sub = q.incoming
+    ? 'žádá ' + shortName(q.by || '') + (q.srcShift ? ' · z ' + q.srcStation + ' ' + q.srcShift : '')
+    : 'z ' + q.srcStation + ' ' + q.srcShift + ' pro ' + q.forStation + ' ' + q.forShift;
+  var right = q.canDecide
+    ? '<div class="end"><button class="pill accent" data-req="' +
+      esc(q.id) +
+      '">Vybrat</button> <button class="pill" data-rej="' +
+      esc(q.id) +
+      '">Zamítnout</button></div>'
+    : '<div class="end"><span class="pill info">čeká</span></div>';
+  return (
+    '<div class="item wrap"><div class="main"><div class="t">' +
+    esc(title) +
+    '</div><div class="s">' +
+    esc(sub) +
+    '</div>' +
+    (q.note ? '<div class="s">' + esc(q.note) + '</div>' : '') +
+    '</div>' +
+    right +
+    '</div>'
+  );
+}
 function reqsHtml(reqs) {
   if (!reqs || !reqs.length) return '';
   return (
     '<h2 class="sec">Žádosti o doplnění (' +
     reqs.length +
     ')</h2><div class="list">' +
-    reqs
-      .map(function (q) {
-        var title = q.incoming
-          ? 'Chtějí doplnit ' + q.forStation + ' · ' + q.forShift
-          : 'Moje žádost: ze ' + q.srcStation + ' · ' + q.srcShift;
-        var sub =
-          (q.incoming ? 'od ' + q.by : 'pro ' + q.forStation + ' · ' + q.forShift) +
-          (q.note ? ' · ' + q.note : '') +
-          ' · ' +
-          czd(q.date);
-        var right = q.canDecide
-          ? '<div class="end"><button class="pill accent" data-req="' +
-            esc(q.id) +
-            '">Vybrat</button> <button class="pill" data-rej="' +
-            esc(q.id) +
-            '">Zamítnout</button></div>'
-          : '<div class="end"><span class="pill info">čeká</span></div>';
-        return (
-          '<div class="item"><div class="main"><div class="t">' +
-          esc(title) +
-          '</div><div class="s">' +
-          esc(sub) +
-          '</div></div>' +
-          right +
-          '</div>'
-        );
-      })
-      .join('') +
+    reqs.map(reqItemHtml).join('') +
     '</div>'
   );
 }
@@ -448,7 +448,7 @@ function bindSwaps() {
 function swapsView(ym) {
   call('swapsApproved', { ym: ym })
     .then(function (r) {
-      setHead('Schválené výměny', ymLabel(r.ym));
+      setHead('Schválené výměny a doplnění', ymLabel(r.ym));
       var y = ym.slice(0, 4);
       var html =
         '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px">' +
@@ -492,6 +492,28 @@ function swapsView(ym) {
                     '">Zrušit výměnu</button></div>'
                   : '') +
                 '</div>'
+              );
+            })
+            .join('') +
+          '</div>';
+      var fills = r.fills || [];
+      html += '<h2 class="sec">Schválená doplnění</h2>';
+      if (!fills.length) html += '<div class="card muted">V tomto měsíci nejsou žádná schválená doplnění.</div>';
+      else
+        html +=
+          '<div class="list">' +
+          fills
+            .map(function (x) {
+              return (
+                '<div class="item wrap"><div class="main"><div class="t">' +
+                esc(czd(x.date)) +
+                ' · ' +
+                esc(x.to) +
+                '</div><div class="s">' +
+                esc(shortName(x.person || '') + ' z ' + x.from + (x.presun ? ' (přesun ze služby)' : '')) +
+                '</div><div class="s">' +
+                esc('žádal ' + shortName(x.byName || '')) +
+                '</div></div></div>'
               );
             })
             .join('') +

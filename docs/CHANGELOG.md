@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-12 – schválená doplnění v přehledu, čitelné žádosti na mobilu
+- `Api.gs` (`swapsApproved`): vrací navíc `fills` – schválené žádosti o doplnění daného měsíce a směny (osoba, odkud, kam, kdo žádal, příznak přesunu ze služby).
+- Web: obrazovka „Schválené výměny a doplnění“ (tlačítko na Směně) má sekci Schválená doplnění.
+- Web: řádek žádosti o doplnění (`reqItemHtml`, společný pro Moje a Směnu) má kratší texty („Doplnit Chrudim A · Ne 3. 1.“, „žádá Štěrba J. · z Hlinsko A“, poznámka na vlastním řádku) a třídu `.item.wrap` – text se zalomí, tlačítka se na úzkém displeji posunou pod text. Ověřeno při šířce 375 px.
+- Novinky, test. `DOVOAPP_VERZE` = 0.4.4.
+
 ## 2026-12-10 – žádost o doplnění: přesun sloužících, oprava vyřízení
 - Problém: žádost Chrudim A → Hlinsko A na 3. 1. 2027 (Hlinsko A má ten den službu 7/6) měla prázdnou nabídku – DovoApp nabízel jen lidi s volnem.
 - Nabídka k žádosti (`candidates` s `req`) teď obsahuje volné členy oslovené směny i **sloužící, bez kterých směna zůstane na minimu** (osoby, velitelé, strojníci, lezci) – v seznamu označeni „ve službě · přesun“ (`Logic.presunKandidati`). Nikdy v ní nejsou lidé, kteří mají ten den jiný záznam (nepřítomnost, doplnění jinde…).
