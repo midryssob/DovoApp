@@ -4,7 +4,7 @@
 - Při vkládání `TAB_SIGNAL_URL` / `TAB_SIGNAL_KLIC` přes formulář Nastavení projektu → Vlastnosti skriptu se uložily jen 2 vlastnosti a ostatní na serveru VÝVOJ zmizely (SALT, hesla `pwd_*`, tokeny `tok_*`, SPRAVCI, SIGNAL_KLIC…). Data tabulek nedotčena (SPRAVCE_ID_DEFAULT v Config.gs vede na kopie VÝVOJ).
 - Obnoveno se souhlasem správce (20:44): SALT, 11 × `pwd_*` a SPRAVCI zkopírovány ze serveru PROVOZ dočasnou funkcí (hned smazána); hesla na VÝVOJ jsou teď stejná jako na PROVOZ. Přihlášená zařízení na VÝVOJ se musí přihlásit znovu (tokeny nešly obnovit). Server VÝVOJ i PROVOZ ověřeně odpovídají.
 - **Pravidlo: vlastnosti skriptu needitovat přes formulář Nastavení projektu** – nastavovat je funkcí (`setProperties(…, false)`) nebo přes Správu aplikace.
-- Signál Správě stanic: `TAB_SIGNAL_URL` a `TAB_SIGNAL_KLIC` nastaveny na VÝVOJ i PROVOZ, oprávnění `script.external_request` nasazeno a potvrzeno na VÝVOJ; PROVOZ čeká na schválení nasazení a potvrzení oprávnění.
+- Signál Správě stanic: `TAB_SIGNAL_URL` a `TAB_SIGNAL_KLIC` nastaveny na VÝVOJ i PROVOZ, oprávnění `script.external_request` nasazeno a potvrzeno na VÝVOJ i PROVOZ (PROVOZ 20:56, ověřeno – oba servery odpovídají). Signál běží na obou.
 
 ## 2026-12-12 – signál Správě stanic po zápisu z aplikace
 - `Tab.gs`: po zápisu a stornu v listu ZÁPIS (vlastní kód, doplnění, výměna) pošle server signál Správě stanic (`tabSignalTab_`). Tabulky pak do ~1–2 min provedou totéž co při ruční úpravě – hlavně přepočet Hospodářské (služba v kuchyni) při nepřítomnosti zapsané z aplikace. Dřív až noční kontrola ve 2:30.
