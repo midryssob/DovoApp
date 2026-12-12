@@ -16,7 +16,7 @@ var CACHE_TTL = 1800; // mezipaměť dat ze SPRÁVCE: 30 minut (obnovuje ji čas
  * Navíc: Správce = e-maily ve vlastnosti skriptu SPRAVCI (setup() tam zapíše účet, pod kterým běží). */
 /* ROLE_PODLE_PRIJMENI je v Config.gs (mimo repozitář, vzor Config.example.gs). */
 /* Lidé s rolí, kteří nejsou v APLIKACE (např. denní směna), dostanou e-mail z vlastnosti skriptu
- * EMAILY_NAVIC ve tvaru  Příjmení:email, Příjmení:email  (nastavuje funkce nastavitEmailyNavic v Setup.gs). */
+ * EMAILY_NAVIC ve tvaru  Příjmení:email, Příjmení:email  (nastavuje se v aplikaci: Správa aplikace, Sprava.gs). */
 function prijmeni_(name) { return String(name || '').split(/[\s,]+/)[0]; }
 var DEMO_NOTICE = 'Demo: lidé a obsazení ze SPRÁVCE, zápisy jsou jen zkušební a do tabulek se neukládají.';
 var VYVOJ_NOTICE = 'VÝVOJ: data i zápisy jdou do vývojových kopií tabulek DovoTab („VÝVOJ …“), ne do provozu.';
@@ -72,7 +72,8 @@ var Server = {
   },
   saveNote: function (rec, text, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabPoznamka_(rec, text, by); }, // poznámka buňky v ZÁPIS (Tab.gs)
   requests: function () { return zadostiVse_(); }, // list ŽÁDOSTI v auditní tabulce (Zadosti.gs)
-  request: function (id) { return zadostNajdi_(id); }, // čerstvá žádost přímo z listu (pod zámkem)
+  request: function (id) { return zadostNajdi_(id); },
+  sprava: function (op, a, kdo, token) { return sprava_(op, a, kdo, token); }, // Správa aplikace (Sprava.gs) // čerstvá žádost přímo z listu (pod zámkem)
   load: function () {
     var base = cacheGet_() || (function () { var d = readSpravce_(); cachePut_(d); return d; })();
     if (tabZapisZapnut_()) base.records = tabZaznamy_();

@@ -1,5 +1,12 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-12 – S5 Správa aplikace v rozhraní, S6 záznam chyb serveru (0.5.3)
+- S5: nový `Sprava.gs` a akce `sprava` (jen role Správce): stav serveru, správci (přidat/odebrat, sebe ne), e-maily navíc (kontrola tvaru), pevný dnešek (jen VÝVOJ), odhlášení všech zařízení kromě vlastního, smazání hesla uživatele, smazání zkušebních záznamů (rozsah 'vse' jen s potvrzením SMAZAT VŠE). Každý úkon jde do protokolu Spuštění.
+- Z editoru odstraněny funkce, které vyžadovaly úpravu kódu před spuštěním (`pridatSpravce`, `nastavitEmailyNavic`, `nastavitDnesek`, `smazatHeslo`, `odhlasitVsechny`, `smazatZaznamy` s proměnnými `SMAZAT_*`) – úprava v editoru by se při nasazení z GitHubu přepsala. V editoru zůstává `setup`, `nastavitSignal`, `prevestZadostiNaList` a testy.
+- Web: účet → Správa aplikace (jen správce); nevratné úkony se potvrzují druhým klepnutím.
+- S6 (`Api.gs`): každá chyba akce se zapíše do protokolu Spuštění s akcí a uživatelem. Chyba v kódu nebo ve službě Google se zapíše jako `console.error` (kód chyby, typ, zpráva, stack) a uživatel dostane obecnou hlášku s kódem chyby (`code: 'SERVER'`); vypršení zámku = „Server je právě vytížený…“ (`code: 'BUSY'`). Hlášky z pravidel aplikace projdou beze změny (zapíšou se jako `console.warn`).
+- Test `tests/sprava.test.js`. Novinky. `DOVOAPP_VERZE` = 0.5.3.
+
 ## 2026-12-12 – S3: schválení a vyřízení v jedné transakci (0.5.2)
 - `Data.gs`: `Server.transact` přijme `{ ops: [...] }` – víc změn pod jedním zámkem (`transakceDavka_`). Nejdřív se ověří stav všech dotčených žádostí (při souběhu se nezapíše nic), pak se změny provedou; když některá selže, zápisy provedené v dávce se stornují. Volitelná změna (`volitelne: true`) dávku nezastaví. Jednotlivá změna = `transakceKrok_`. Nově `Server.request(id)` – čerstvá žádost z listu.
 - `Api.gs`: v jedné transakci se teď provede vyřízení žádosti o doplnění (zápis + stav, minimum pro přesun se ověří znovu pod zámkem), schválení výměny (oba zápisy „Výměna“ + stav; souhlasy obou směn se čtou čerstvě, takže souběžné schválení nezapíše výměnu dvakrát ani napůl), převzetí výměny (+ zrušení souběžných nabídek) a zrušení schválené výměny (obě storna + stav).

@@ -534,6 +534,13 @@ var NOVINKY = [
   {
     d: '2026-12-12',
     t: [
+      'Správci aplikace mají v nabídce účtu novou položku Správa aplikace (správci, e-maily navíc, odhlášení zařízení, smazání hesla uživatele, úklid zkušebních záznamů).',
+      'Když na serveru nastane nečekaná chyba, aplikace ukáže krátký kód chyby. Pošlete ho prosím přes Zpětnou vazbu, podle něj chybu dohledáme.'
+    ]
+  },
+  {
+    d: '2026-12-12',
+    t: [
       'Přihlášení kódem: po odeslání aplikace napoví, kde kód hledat (i ve Spamu), ze které adresy chodí a co dělat, když nepřijde.'
     ]
   },
@@ -660,6 +667,7 @@ function accountSheet() {
         .join('') +
       '</div>' +
       '<div class="note">Na plochu telefonu si aplikaci přidáte v prohlížeči: Sdílet → Přidat na plochu (iPhone), nebo nabídka ⋮ → Přidat na plochu (Android).</div>' +
+      (u.role === 'Správce' ? '<button class="btn sec block mt" id="sprava">Správa aplikace</button>' : '') +
       '<button class="btn sec block mt" id="fb">Zpětná vazba</button>' +
       '<button class="btn sec block mt" id="news">Novinky' +
       (newsUnseen() ? ' <span class="pill accent" style="margin-left:6px">nové</span>' : '') +
@@ -722,6 +730,7 @@ function accountSheet() {
   });
   $('#fb').onclick = feedbackSheet;
   $('#news').onclick = newsSheet;
+  if ($('#sprava')) $('#sprava').onclick = spravaSheet;
   $('#lo').onclick = function () {
     call('logout')
       .catch(function () {})
@@ -1034,4 +1043,167 @@ function planSheet(station, shift, ym0) {
     .catch(function (e) {
       sheetBody('<div class="err">' + esc(e.message) + '</div>');
     });
+}
+
+/* Správa aplikace (jen role Správce): správci, e-maily navíc, pevný dnešek (VÝVOJ), přihlášení, zkušební záznamy.
+   Nahrazuje funkce, které se dřív spouštěly v editoru Apps Script úpravou kódu. */
+function spravaSheet() {
+  loadingSheet('Správa aplikace');
+  call('sprava', { op: 'stav' })
+    .then(spravaRender)
+    .catch(function (e) {
+      sheetBody('<div class="err">' + esc(e.message) + '</div>');
+    });
+}
+function spravaRender(st) {
+  var radek = function (k, v) {
+    return '<div class="item"><span>' + esc(k) + '</span><b style="margin-left:auto">' + esc(String(v)) + '</b></div>';
+  };
+  var me = String((S.me.user && S.me.user.email) || '').toLowerCase();
+  openSheet(
+    '<h3>Správa aplikace</h3><div class="sh-sub">Server ' +
+      esc(st.prostredi) +
+      ' · verze ' +
+      esc(st.verze) +
+      ' · zápis do tabulek ' +
+      (st.zapisDoTabulek ? 'zapnut' : 'vypnut') +
+      '</div>' +
+      radek('Přihlášená zařízení', st.prihlaseni) +
+      radek('Žádosti a výměny', st.zadosti) +
+      radek('Zkušební zápisy (bez tabulek)', st.zkusebniZapisy) +
+      radek('Zbývá e-mailů dnes', st.kvotaEmailu === '' ? '?' : st.kvotaEmailu) +
+      radek('Signál z DovoTab', st.signal ? 'nastaven' : 'nenastaven') +
+      '<label class="f">Správci aplikace</label>' +
+      st.spravci
+        .map(function (e) {
+          return (
+            '<div class="item"><span>' +
+            esc(e) +
+            '</span>' +
+            (e === me
+              ? '<span class="muted" style="margin-left:auto">vy</span>'
+              : '<button class="btn sec" style="margin-left:auto" data-odeber="' + esc(e) + '">Odebrat</button>') +
+            '</div>'
+          );
+        })
+        .join('') +
+      '<div class="row2"><input id="spNovy" class="inp" type="email" placeholder="e-mail nového správce"><button class="btn" id="spPridat">Přidat</button></div>' +
+      '<label class="f" for="spNavic">E-maily navíc (lidé s rolí mimo list APLIKACE)</label>' +
+      '<textarea id="spNavic" class="inp" rows="2" placeholder="Příjmení:email, Příjmení:email">' +
+      esc(st.emailyNavic) +
+      '</textarea><button class="btn sec block mt" id="spNavicUloz">Uložit e-maily navíc</button>' +
+      (st.prostredi !== 'PROVOZ'
+        ? '<label class="f" for="spDnes">Pevný dnešek (jen VÝVOJ, prázdné = skutečné datum)</label><div class="row2"><input id="spDnes" class="inp" type="date" value="' +
+          esc(st.dnes) +
+          '"><button class="btn sec" id="spDnesUloz">Uložit</button></div>'
+        : '') +
+      '<label class="f" for="spHeslo">Smazat heslo uživatele (odhlásí jeho zařízení, heslo si nastaví znovu kódem)</label>' +
+      '<div class="row2"><input id="spHeslo" class="inp" type="email" placeholder="e-mail uživatele"><button class="btn sec" id="spHesloSmaz">Smazat heslo</button></div>' +
+      '<button class="btn sec block mt" id="spOdhlas">Odhlásit všechna zařízení (kromě tohoto)</button>' +
+      '<label class="f" for="spRozsah">Smazat záznamy (zápisy v tabulkách DovoTab se nemažou)</label>' +
+      '<select id="spRozsah" class="inp"><option value="test">Zkušební zápisy a žádosti s poznámkou TEST</option><option value="zkusebni">Všechny zkušební zápisy</option><option value="vse">Vše včetně všech žádostí a výměn</option></select>' +
+      '<input id="spPotvrz" class="inp mt" style="display:none" placeholder="Pro smazání všeho napište: SMAZAT VŠE">' +
+      '<button class="btn sec block mt" id="spSmaz">Smazat záznamy</button>' +
+      '<div id="spMsg"></div>'
+  );
+  var msg = function (t, chyba) {
+    $('#spMsg').innerHTML = '<div class="' + (chyba ? 'err' : 'note') + '">' + esc(t) + '</div>';
+  };
+  /* Úkon se provede po druhém klepnutí (potvrzení); po úspěchu se panel načte znovu. */
+  var ukon = function (btn, args, hotovo, potvrdit) {
+    btn.onclick = function () {
+      if (potvrdit && !btn.getAttribute('data-ok')) {
+        btn.setAttribute('data-ok', '1');
+        btn.setAttribute('data-txt', btn.textContent);
+        btn.textContent = 'Opravdu? Klepněte znovu';
+        return;
+      }
+      btn.disabled = true;
+      call('sprava', args())
+        .then(function (r) {
+          toast(hotovo(r));
+          spravaSheet();
+        })
+        .catch(function (e) {
+          btn.disabled = false;
+          if (btn.getAttribute('data-txt')) btn.textContent = btn.getAttribute('data-txt');
+          btn.removeAttribute('data-ok');
+          msg(e.message, true);
+        });
+    };
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-odeber]'), function (b) {
+    var e = b.getAttribute('data-odeber');
+    ukon(
+      b,
+      function () {
+        return { op: 'spravce', email: e, odebrat: true };
+      },
+      function () {
+        return 'Správce odebrán';
+      },
+      true
+    );
+  });
+  ukon(
+    $('#spPridat'),
+    function () {
+      return { op: 'spravce', email: $('#spNovy').value.trim() };
+    },
+    function () {
+      return 'Správce přidán';
+    }
+  );
+  ukon(
+    $('#spNavicUloz'),
+    function () {
+      return { op: 'emailyNavic', text: $('#spNavic').value };
+    },
+    function () {
+      return 'E-maily navíc uloženy';
+    }
+  );
+  if ($('#spDnesUloz'))
+    ukon(
+      $('#spDnesUloz'),
+      function () {
+        return { op: 'dnesek', den: $('#spDnes').value };
+      },
+      function (r) {
+        return r.dnes ? 'Dnešek: ' + r.dnes : 'Skutečné datum';
+      }
+    );
+  ukon(
+    $('#spHesloSmaz'),
+    function () {
+      return { op: 'smazatHeslo', email: $('#spHeslo').value.trim() };
+    },
+    function (r) {
+      return r.mel ? 'Heslo smazáno' : 'Uživatel heslo neměl, zařízení odhlášena';
+    },
+    true
+  );
+  ukon(
+    $('#spOdhlas'),
+    function () {
+      return { op: 'odhlasitVsechny' };
+    },
+    function (r) {
+      return 'Odhlášeno zařízení: ' + r.odhlaseno;
+    },
+    true
+  );
+  ukon(
+    $('#spSmaz'),
+    function () {
+      return { op: 'smazatZaznamy', rozsah: $('#spRozsah').value, potvrzeni: $('#spPotvrz').value.trim() };
+    },
+    function (r) {
+      return 'Smazáno záznamů: ' + r.smazano;
+    },
+    true
+  );
+  $('#spRozsah').onchange = function () {
+    $('#spPotvrz').style.display = this.value === 'vse' ? '' : 'none';
+  };
 }

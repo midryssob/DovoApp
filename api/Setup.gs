@@ -31,20 +31,15 @@ function setup() {
 }
 
 /*
- * Mazání zkušebních záznamů – jedna funkce, rozsah se volí proměnnou SMAZAT_ROZSAH (spustit ručně v editoru):
+ * Mazání zkušebních záznamů (volá Správa aplikace v rozhraní, Sprava.gs):
  *   'test'     = zkušební zápisy (zap_) a žádosti s poznámkou začínající TEST (výchozí, bezpečné)
  *   'zkusebni' = všechny zkušební zápisy z provozu bez zápisu do tabulek (zap_)
- *   'vse'      = všechny zkušební zápisy a VŠECHNY žádosti a výměny; navíc musí být SMAZAT_POTVRZENI = 'SMAZAT VŠE'
+ *   'vse'      = všechny zkušební zápisy a VŠECHNY žádosti a výměny; potvrzení musí být 'SMAZAT VŠE'
  * Zápisy v tabulkách DovoTab se nikdy nemažou.
  */
-var SMAZAT_ROZSAH = 'test';
-var SMAZAT_POTVRZENI = '';
-
-function smazatZaznamy() { return smazatZaznamy_(SMAZAT_ROZSAH, SMAZAT_POTVRZENI); }
-
 function smazatZaznamy_(rozsah, potvrzeni) {
   if (['test', 'zkusebni', 'vse'].indexOf(rozsah) < 0) throw new Error('Neznámý rozsah: ' + rozsah);
-  if (rozsah === 'vse' && potvrzeni !== 'SMAZAT VŠE') throw new Error("Rozsah 'vse' smaže všechny žádosti – nastavte SMAZAT_POTVRZENI = 'SMAZAT VŠE'.");
+  if (rozsah === 'vse' && potvrzeni !== 'SMAZAT VŠE') throw new Error("Rozsah 'vse' smaže všechny žádosti – potvrďte textem SMAZAT VŠE.");
   var jeTest = function (o) { return !!o && String(o.note || '').indexOf('TEST') === 0; };
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -65,33 +60,7 @@ function smazatZaznamy_(rozsah, potvrzeni) {
   }
 }
 
-/** Přidá správce aplikace (e-mail). Spusťte po úpravě e-mailu v kódu níže. */
-function pridatSpravce() {
-  var email = 'doplnte@example.com'; // ← přepište
-  var props = PropertiesService.getScriptProperties();
-  var list = String(props.getProperty('SPRAVCI') || '').split(',').filter(String);
-  if (list.indexOf(email.toLowerCase()) < 0) list.push(email.toLowerCase());
-  props.setProperty('SPRAVCI', list.join(','));
-  cacheClear_();
-  Logger.log('Správci: ' + list.join(', '));
-}
-
-/** E-maily pro lidi s rolí, kteří nejsou v listu APLIKACE (Příjmení:email, oddělené čárkou). Spusťte po úpravě textu níže. */
-function nastavitEmailyNavic() {
-  var text = 'Prijmeni1:doplnte@example.com, Prijmeni2:doplnte@example.com'; // ← přepište
-  PropertiesService.getScriptProperties().setProperty('EMAILY_NAVIC', text);
-  cacheClear_();
-  Logger.log('E-maily navíc: ' + text);
-}
-
-/** Nastaví pevný „dnešek“ pro demo (prázdné = skutečné datum, před začátkem roku 1. 1.). */
-function nastavitDnesek() {
-  var den = '2027-03-15'; // ← přepište, nebo nechte '' pro skutečné datum
-  var props = PropertiesService.getScriptProperties();
-  if (den) props.setProperty('DEMO_DNES', den); else props.deleteProperty('DEMO_DNES');
-  Logger.log('Dnešek v demu: ' + (den || 'skutečné datum'));
-}
-
+/* Správci, e-maily navíc a pevný dnešek se nastavují v aplikaci: účet → Správa aplikace (Sprava.gs). */
 
 /* ===== Zátěžový test: projde kombinace uživatel × akce × dny × stanice × směny =====
    Spusťte v editoru funkci zatezovaciTest. Výsledek je v Protokolu spuštění (Zobrazit → Protokol).

@@ -478,6 +478,13 @@ var Api = (function () {
       return { saved: true, done: bothOk };
     },
 
+    /* Správa aplikace (S5): jen role Správce; úkony v Sprava.gs. */
+    sprava: function (ctx, a) {
+      if (ctx.user.role !== 'Správce') throw new Error('Správa aplikace je jen pro správce.');
+      if (!ctx.backend.sprava) throw new Error('Správa aplikace není na tomto serveru dostupná.');
+      return ctx.backend.sprava(String(a.op || 'stav'), a, String(ctx.email || ctx.user.email || '').toLowerCase(), ctx.token);
+    },
+
     swapsApproved: function (ctx, a) {
       var u = ctx.user, ym = String(a.ym || ctx.today.slice(0, 7)), mine = u.shift;
       var hasShift = L.ORDER.indexOf(mine) >= 0;
@@ -570,7 +577,29 @@ var Api = (function () {
     }
   };
 
+  /* S6: chyba v kódu nebo ve službě Google (ne hláška pro uživatele z pravidel aplikace). */
+  var CHYBY_KODU = ['TypeError', 'ReferenceError', 'RangeError', 'SyntaxError', 'EvalError', 'URIError', 'InternalError'];
+  function chybaKodu(e) {
+    if (e && CHYBY_KODU.indexOf(e.name) >= 0) return true;
+    return /^(Exception|Výjimka|Service |Služba |Lock |Too many|Address unavailable|We're sorry)/i.test(String((e && e.message) || e));
+  }
+  function chybaZamku(e) { return /lock|zámk/i.test(String((e && e.message) || e)); }
+  /* Chyba se zapíše do protokolu Spuštění (akce, uživatel). Uživatel u chyby kódu dostane obecnou hlášku s kódem chyby,
+     podle kterého ji správce v protokolu najde; hlášky z pravidel aplikace (česky, pro uživatele) projdou beze změny. */
+  function chybaOdpoved(e, akce, kdo) {
+    var zprava = String((e && e.message) || e);
+    if (!chybaKodu(e)) {
+      try { console.warn('DovoApp ' + akce + ' (' + (kdo || 'nepřihlášen') + '): ' + zprava); } catch (ew) { }
+      return { ok: false, error: zprava };
+    }
+    var kod = Math.random().toString(36).slice(2, 8).toUpperCase();
+    try { console.error(JSON.stringify({ chyba: kod, akce: akce, uzivatel: kdo || '', typ: (e && e.name) || '', zprava: zprava, stack: String((e && e.stack) || '') })); } catch (el) { }
+    if (chybaZamku(e)) return { ok: false, code: 'BUSY', error: 'Server je právě vytížený. Zkuste to prosím za chvíli znovu.' };
+    return { ok: false, code: 'SERVER', error: 'Na serveru nastala chyba (kód ' + kod + '). Zkuste to znovu; když se opakuje, pošlete Zpětnou vazbu s tímto kódem.' };
+  }
+
   function dispatchApi(req, B) {
+    var kdo = '';
     try {
       req = req || {};
       var args = req.args || {};
@@ -580,6 +609,7 @@ var Api = (function () {
       if (req.action === 'setPassword') return { ok: true, data: B.auth.setPassword(req.token, String(args.password || '')) };
       if (req.action === 'signal') return { ok: true, data: B.signal ? B.signal(args) : null }; // signál z DovoTab, bez přihlášení (ověřuje klíč)
       var email = B.auth.check(req.token);
+      kdo = email || '';
       if (!email) return { ok: false, auth: true, error: 'Přihlášení vypršelo. Přihlaste se znovu.' };
       if (req.action === 'logout') { B.auth.revoke(req.token); return { ok: true, data: true }; }
       var data = B.load();
@@ -591,11 +621,11 @@ var Api = (function () {
       var fn = actions[req.action];
       if (!fn) throw new Error('Neznámá akce.');
       if (B.usage) { try { B.usage(user, email, req.action); } catch (eu) { } } // statistika využití (Vyuziti.gs)
-      var out = fn({ user: user, model: model, today: B.today(model), backend: B }, args);
+      var out = fn({ user: user, model: model, today: B.today(model), backend: B, token: req.token, email: email }, args);
       if (req.action === 'me') { out.notice = B.notice || ''; out.user.email = email; out.hasPassword = B.auth.hasPassword(email); }
       return { ok: true, data: out };
     } catch (e) {
-      return { ok: false, error: String((e && e.message) || e) };
+      return chybaOdpoved(e, String((req && req.action) || ''), kdo);
     }
   }
 

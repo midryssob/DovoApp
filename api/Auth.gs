@@ -176,18 +176,4 @@ function authNewCode_() {
   return ('00000' + n).slice(-6);
 }
 
-/** Spustit ručně v editoru: odhlásí všechna zařízení všech uživatelů (hesla zůstanou). */
-function odhlasitVsechny() {
-  var props = PropertiesService.getScriptProperties(), all = props.getProperties();
-  Object.keys(all).forEach(function (k) { if (k.indexOf('tok_') === 0) props.deleteProperty(k); });
-  Logger.log('Všechna přihlášení zrušena.');
-}
-
-/** Spustit ručně v editoru po úpravě e-mailu: smaže heslo uživatele a odhlásí jeho zařízení. */
-function smazatHeslo() {
-  var email = 'doplnte@example.com'; // ← přepište
-  email = authNorm_(email);
-  vlastnostSmaz_('pwd_' + authHash_(email));
-  authRevokeEmail_(email, null);
-  Logger.log('Heslo smazáno a zařízení odhlášena: ' + email);
-}
+/* Odhlášení všech zařízení a smazání hesla uživatele: v aplikaci, účet → Správa aplikace (Sprava.gs). */
