@@ -15,6 +15,7 @@ var TAB_BLOK = 29;          // řádků na měsíc v listu ZÁPIS
 var TAB_OSOB = 15;          // řádků osob v bloku
 var TAB_DNU = 11;           // sloupců B:L s daty služeb
 var TAB_RUCNI_DOPL = [3, 4]; // Doplnění 4 a 5 (0 = Doplnění 1) – ruční řádky; 1–3 plní tabulka sama (z předání)
+var TAB_FPD_POSLEDNI = 301; // karta FPD: tabulky DovoTab počítají jen řádky 2–301 (ZÁPIS T/U), dál se nečte ani nezapisuje
 var TAB_CACHE_TTL = 1800;   // mezipaměť zápisů ze směn (s); obnovuje ji časovač zahrejMezipamet, zápis z aplikace maže svůj soubor hned
 
 function tabZapisZapnut_() {
@@ -85,7 +86,7 @@ function tabNactiSoubor_(k, id) {
   var zapis, fpd, out = [];
   try {
     var res = Sheets.Spreadsheets.Values.batchGet(id, {
-      ranges: ["'ZÁPIS'!A1:L" + (TAB_BLOK * 12), "'FPD'!A2:E400"],
+      ranges: ["'ZÁPIS'!A1:L" + (TAB_BLOK * 12), "'FPD'!A2:E" + TAB_FPD_POSLEDNI],
       valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER'
     });
     var vr = res.valueRanges || [];
@@ -95,7 +96,7 @@ function tabNactiSoubor_(k, id) {
     try {
       var ss = SpreadsheetApp.openById(id), shZ = ss.getSheetByName('ZÁPIS'), shF = ss.getSheetByName('FPD');
       zapis = shZ ? tabNaSerial_(shZ.getRange(1, 1, TAB_BLOK * 12, 12).getValues()) : [];
-      fpd = shF ? tabNaSerial_(shF.getRange(2, 1, 399, 5).getValues()) : [];
+      fpd = shF ? tabNaSerial_(shF.getRange(2, 1, TAB_FPD_POSLEDNI - 1, 5).getValues()) : [];
     } catch (e2) { throw new Error('Nelze načíst soubor směny ' + k.replace('|', ' ') + ': ' + e2.message); }
   }
   tabParsuj_(k, zapis, fpd, out, tabPoznamkyNacti_(id));
@@ -246,9 +247,9 @@ function tabZapis_(rec, model) {
 
   if (extra) {
     var f = ss.getSheetByName('FPD'); if (!f) throw new Error('Soubor směny nemá list FPD.');
-    var colA = f.getRange(2, 1, Math.max(f.getMaxRows() - 1, 1), 2).getValues(), r = -1;
+    var colA = f.getRange(2, 1, Math.min(f.getMaxRows(), TAB_FPD_POSLEDNI) - 1, 2).getValues(), r = -1;
     for (var i = 0; i < colA.length; i++) { if (colA[i][0] === '' && colA[i][1] === '') { r = i + 2; break; } }
-    if (r < 0) throw new Error('List FPD je plný.');
+    if (r < 0) throw new Error('List FPD je plný (tabulky počítají jen řádky 2–' + TAB_FPD_POSLEDNI + '). Ozvi se správci.');
     var d = rec.date.split('-');
     f.getRange(r, 1, 1, 5).setValues([[new Date(+d[0], +d[1] - 1, +d[2]), p.name, rec.code, +rec.hours, String(rec.note || '')]]);
     out.id = ['T', keyH, 'F', r].join('~');

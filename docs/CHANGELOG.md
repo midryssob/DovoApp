@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-12 – DovoTab C2 a C4: FPD jen do ř. 301, hlídání limitu běhu časovače
+- C2 (`Tab.gs`): karta FPD se čte i zapisuje jen v řádcích 2–301 (`TAB_FPD_POSLEDNI`) – tabulky DovoTab (ZÁPIS T/U) dál nepočítají. Dřív aplikace hledala volný řádek až do konce listu (1 000 řádků) a zápis pod ř. 301 by se do salda nezapočítal. Plný list hlásí srozumitelnou chybu.
+- C4 (`Data.gs`, `Vyuziti.gs`): časovač `zahrejMezipamet` si zapisuje denní součet svého běhu (vlastnost `BEH_CASOVACE`, 14 dní). Po vyčerpání rozpočtu 30 min/den (`BEH_LIMIT_MIN`, lze přepsat `BEH_LIMIT_MIN_CONFIG` v Config.gs) se zahřívání do půlnoci vynechává, aby DovoApp VÝVOJ + PROVOZ a Správa stanic nepřekročily limit účtu ~90 min/den. Report využití nově obsahuje tabulku běhu po dnech (červeně nad 80 % rozpočtu). Ručně: `behStav()`.
+- C3 ověřeno: dovolená / výběr FPD na svátek se v aplikaci nenabízí a zapisuje se jako VVS (`holidayCode`) – beze změny.
+
 ## 2026-12-12 – příprava přechodu na živé tabulky (kroky 3–6)
 - Termín přepnutí: 30. 12. 2026; hesla se přenesou ze serveru VÝVOJ na PROVOZ (vlastnosti SALT a pwd_*).
 - Krok 3: živá SPRÁVCE CENTRÁLNÍ porovnána s kopií VÝVOJ – KÓDY a NASTAVENÍ shodné, PŘIPOJENÍ vede na živé soubory směn (žádný na VÝVOJ), rozložení listu ZÁPIS včetně řádků Doplnění 4–5 shodné ve všech 9 souborech. Rozdíly v OSOBY: 5 funkcí (zástupce velitele / strojníka) je jen v živé tabulce, 1 osoba má v živé tabulce Oprávnění Čtenář místo Editor.

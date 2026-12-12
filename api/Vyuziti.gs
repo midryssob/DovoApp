@@ -112,6 +112,7 @@ function vyuzitiReportOdeslat_(od) {
       }).join('') + '</table>' : '<div style="color:#666">V období se nikdo nepřihlásil.</div>') +
     '<h3 style="margin:18px 0 6px">Bez přístupu v období (' + nikdy.length + ')</h3><div style="font-size:13px;color:#444">' +
     (nikdy.length ? Object.keys(nikdyPoStanici).sort().map(function (s) { return '<b>' + h(s) + ':</b> ' + h(nikdyPoStanici[s].map(function (n) { return String(n).split(',')[0]; }).sort().join(', ')); }).join('<br>') : 'všichni se přihlásili') + '</div>' +
+    behReportHtml_(from, h, td, th) +
     '<p style="color:#888;font-size:12px;margin-top:18px">Čas v aplikaci je odhad: počítá se počet 5minutových úseků, ve kterých uživatel s aplikací pracoval. Spuštění = otevření aplikace nebo návrat do ní po delší době. ' +
     (r.chybi.length ? 'Nenalezení příjemci: ' + h(r.chybi.join(', ')) + '. ' : '') + 'Report posílá server DovoApp každé ' + VYUZITI_PERIODA_DNU + ' dny.</p></div>';
   var text = 'Využití DovoApp ' + obdobi + '\nUživatelů: ' + list.length + ', spuštění: ' + celkem.spusteni + ', čas: ' + hod(celkem.sloty) + ', zápisů: ' + celkem.zapisy + '\n\n' +
@@ -122,4 +123,18 @@ function vyuzitiReportOdeslat_(od) {
   for (var i = 0; i < rows.length; i++) { var t0 = rows[i][0] instanceof Date ? fmt(rows[i][0]) : String(rows[i][0]); if (t0 < limit) stare++; else break; }
   if (stare) sh.deleteRows(2, stare);
   Logger.log('Report využití odeslán: ' + r.to.join(', ') + ', uživatelů ' + list.length);
+}
+
+/** Tabulka běhu časovače zahrejMezipamet za období reportu (hlídání limitu spouštěčů, Data.gs). */
+function behReportHtml_(from, h, td, th) {
+  if (typeof behPrehled_ !== 'function') return '';
+  var dny = behPrehled_(from); if (!dny.length) return '';
+  var lim = behLimitMin_(), varovani = dny.some(function (x) { return x.vynech || x.min >= lim * 0.8; });
+  return '<h3 style="margin:18px 0 6px">Běh časovače serveru (rozpočet ' + lim + ' min/den, limit účtu ~90 min/den)</h3>' +
+    '<table style="border-collapse:collapse;font-size:13px"><tr><th ' + th + '>Den</th><th ' + th + '>Běh</th><th ' + th + '>Spuštění</th><th ' + th + '>Vynecháno</th></tr>' +
+    dny.map(function (x) {
+      var st = x.vynech || x.min >= lim * 0.8 ? ' style="padding:4px 8px;border-bottom:1px solid #eee;color:#b00;font-weight:bold"' : ' ' + td;
+      return '<tr><td ' + td + '>' + h(x.den) + '</td><td' + st + '>' + x.min + ' min</td><td ' + td + '>' + x.n + '</td><td ' + td + '>' + x.vynech + '</td></tr>';
+    }).join('') + '</table>' +
+    (varovani ? '<div style="color:#b00;font-size:13px;margin-top:4px">Pozor: běh se blíží rozpočtu nebo byl překročen – zahřívání mezipaměti se ten den vynechávalo.</div>' : '');
 }

@@ -369,7 +369,11 @@ function cacheClear_() { CacheService.getScriptCache().remove('dt_n'); }
 function zahrejMezipamet(e) {
   var h = +Utilities.formatDate(new Date(), TZ, 'H');
   if (e && (h >= 22 || h < 5)) return; // jen při spuštění časovačem; ručně běží vždy
+  if (e && behVycerpano_()) { behZapis_(0, true); return; } // denní rozpočet běhu vyčerpán – data se načtou až na požádání uživatele
   var t0 = Date.now();
+  try { zahrejMezipametBeh_(e, t0); } finally { if (e) behZapis_(Date.now() - t0, false); }
+}
+function zahrejMezipametBeh_(e, t0) {
   cachePut_(readSpravce_());
   CacheService.getScriptCache().remove('tab_files');
   var n = 0;
@@ -379,4 +383,39 @@ function zahrejMezipamet(e) {
   }
   Logger.log('Mezipaměť zahřáta: ' + n + ' zápisů ze směn, ' + (Date.now() - t0) + ' ms');
   if (e && typeof vyuzitiReportPokudJeCas_ === 'function') vyuzitiReportPokudJeCas_(); // report využití každé 3 dny (Vyuziti.gs)
+}
+
+/**
+ * Hlídání denního limitu běhu časovačů (DovoTab C4). Účet stanice má pro všechny spouštěče dohromady
+ * limit ~90 min/den – sdílí ho DovoApp VÝVOJ, DovoApp PROVOZ i Správa stanic (DovoTab).
+ * Každý server si proto vede vlastní součet běhu časovače zahrejMezipamet (vlastnost BEH_CASOVACE, 14 dní)
+ * a po vyčerpání rozpočtu BEH_LIMIT_MIN až do půlnoci zahřívání vynechává. Aplikace funguje dál,
+ * jen první načtení po vypršení mezipaměti trvá déle (běh webové aplikace se do limitu spouštěčů nepočítá).
+ * Přehled posílá report využití (Vyuziti.gs); ručně: behStav().
+ */
+var BEH_LIMIT_MIN = 30;
+function behLimitMin_() { return typeof BEH_LIMIT_MIN_CONFIG !== 'undefined' ? +BEH_LIMIT_MIN_CONFIG : BEH_LIMIT_MIN; }
+function behNacti_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('BEH_CASOVACE') || '{}'); } catch (e) { return {}; }
+}
+function behDen_(d) { return Utilities.formatDate(d || new Date(), TZ, 'yyyy-MM-dd'); }
+function behVycerpano_() { var x = behNacti_()[behDen_()]; return !!x && x.ms >= behLimitMin_() * 60000; }
+function behZapis_(ms, vynechano) {
+  try {
+    var s = behNacti_(), d = behDen_(), x = s[d] || (s[d] = { ms: 0, n: 0, vynech: 0 });
+    if (vynechano) x.vynech++; else { x.ms += ms; x.n++; }
+    Object.keys(s).sort().reverse().slice(14).forEach(function (k) { delete s[k]; });
+    PropertiesService.getScriptProperties().setProperty('BEH_CASOVACE', JSON.stringify(s));
+  } catch (err) { console.warn('Běh časovače se nepodařilo zaznamenat: ' + err.message); }
+}
+/** Dny od data `od` (včetně): [{den, min, n, vynech}] – pro report využití. */
+function behPrehled_(od) {
+  var s = behNacti_(), from = behDen_(od || new Date(Date.now() - 7 * 86400000));
+  return Object.keys(s).sort().filter(function (k) { return k >= from; })
+    .map(function (k) { return { den: k, min: Math.round(s[k].ms / 6000) / 10, n: s[k].n, vynech: s[k].vynech }; });
+}
+/** Ruční spuštění v editoru: vypíše běh časovače za posledních 14 dní. */
+function behStav() {
+  Logger.log('Rozpočet ' + behLimitMin_() + ' min/den (limit účtu ~90 min/den pro všechny spouštěče)');
+  behPrehled_(new Date(Date.now() - 14 * 86400000)).forEach(function (x) { Logger.log(x.den + ': ' + x.min + ' min, ' + x.n + ' běhů, vynecháno ' + x.vynech); });
 }
