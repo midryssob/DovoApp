@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-12 – doručování ověřovacího kódu (0.5.1)
+- Nejčastější příčina nedoručení: e-mail osoby chybí v listu APLIKACE. Server záměrně odpoví „odesláno“ i pro neznámý e-mail, takže to uživatel nepozná. E-maily v kopii VÝVOJ sjednoceny s živou tabulkou; chybějící e-maily v živé tabulce je třeba doplnit před přepnutím.
+- `Auth.gs`: každá žádost o kód a každé ověření se zapíše na list „OVĚŘOVACÍ KÓDY“ v auditní tabulce (čas, zadaný e-mail, osoba, výsledek – odesláno / není v APLIKACE / limit žádostí / chyba odeslání / nesprávný kód / ověřeno, zbývající denní limit e-mailů). Drží se posledních ~2000 záznamů. Samotný kód se nezapisuje. Chyba zápisu přihlášení nezastaví; chyba odeslání vrátí srozumitelnou hlášku.
+- `requestCode` vrací adresu odesílatele (`from`); web po odeslání napoví Spam, odesílatele do kontaktů a obrácení se na velitele či správce.
+- Test `tests/kody.test.js`. Novinky. `DOVOAPP_VERZE` = 0.5.1.
+
 ## 2026-12-12 – P1 rychlejší propsání změn z tabulek, doplnění v Přehledu velitele
 - `obnovit` (Api) + `Server.refresh` (Data.gs): tlačítko „↻ Obnovit z tabulek“ (Směna, Přehled velitele) znovu načte SPRÁVCE a soubory směn zvolené stanice a uloží je do mezipaměti. Nejvýš 1× za minutu na uživatele, souběžně jen jedno obnovení (zámek), SPRÁVCE se nečte znovu, pokud ho jiné obnovení načetlo před méně než 20 s.
 - `signal` (Api, bez přihlášení) + `Server.signal`: signál ze skriptu Správa stanic po úpravě tabulky (ID souboru) smaže mezipaměť jen toho souboru, u SPRÁVCE data správce. Ověřuje se klíčem `SIGNAL_KLIC` (vlastnost skriptu, vytvoří `nastavitSignal`). Návod a funkce pro Správu stanic: `docs/signal-dovotab.md`. Na straně DovoTab zatím nenainstalováno.

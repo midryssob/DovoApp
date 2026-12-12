@@ -534,6 +534,12 @@ var NOVINKY = [
   {
     d: '2026-12-12',
     t: [
+      'Přihlášení kódem: po odeslání aplikace napoví, kde kód hledat (i ve Spamu), ze které adresy chodí a co dělat, když nepřijde.'
+    ]
+  },
+  {
+    d: '2026-12-12',
+    t: [
       'Tlačítko „↻ Obnovit z tabulek“ na Směně a v Přehledu velitele načte hned aktuální data z tabulek (dřív se změny v tabulkách propisovaly až za 15–30 minut). Lze použít jednou za minutu.',
       'Přehled velitele má novou dlaždici Doplnění: čekající a schválené žádosti o doplnění stanice na příštích 60 dní; klepnutím na řádek se otevře daný den.'
     ]

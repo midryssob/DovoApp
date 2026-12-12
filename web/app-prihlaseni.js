@@ -65,9 +65,12 @@ function renderLogin(email, msg, mode, preview) {
       '<button id="send" class="btn block mt">Poslat ověřovací kód</button><button id="back" class="btn ghost block mt">Zpět na přihlášení</button>';
   } else if (mode === 'code2') {
     body =
-      '<p class="muted" style="margin:0 0 4px">Kód jsme poslali na <b>' +
+      '<p class="muted" style="margin:0 0 4px">Pokud je <b>' +
       esc(email) +
-      '</b>, pokud je adresa v evidenci. Platí 10 minut.</p>' +
+      '</b> v evidenci (list APLIKACE), kód přijde do 2 minut a platí 10 minut.</p>' +
+      '<div class="note">Nepřišel? Podívejte se i do složky Spam / Hromadné' +
+      (S.kodOd ? ' a přidejte si odesílatele <b>' + esc(S.kodOd) + '</b> do kontaktů' : '') +
+      '. Když kód nepřijde ani tak, je e-mail nejspíš jiný než v evidenci – obraťte se na velitele nebo správce aplikace.</div>' +
       (preview ? '<div class="note">Náhled: kód je <b>' + esc(preview) + '</b></div>' : '') +
       '<label class="f" for="code">Ověřovací kód</label><input id="code" class="inp code-inp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">' +
       '<button id="go" class="btn block mt">Ověřit</button><button id="back" class="btn ghost block mt">Jiný e-mail</button>';
@@ -129,6 +132,7 @@ function renderLogin(email, msg, mode, preview) {
       $('#send').disabled = true;
       call('requestCode', { email: em })
         .then(function (r) {
+          S.kodOd = (r && r.from) || '';
           renderLogin(em, '', 'code2', r.previewCode);
         })
         .catch(function (e) {

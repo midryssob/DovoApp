@@ -29,11 +29,14 @@ var Auth = {
     email = authNorm_(email);
     var cache = CacheService.getScriptCache(), h = authHash_(email);
     var n = +(cache.get('rl_' + h) || 0);
-    if (n >= AUTH_REQUESTS_PER_HOUR) throw new Error('Příliš mnoho žádostí o kód. Zkuste to za hodinu.');
+    if (n >= AUTH_REQUESTS_PER_HOUR) { authKodZaznam_(email, '', 'limit žádostí (5 za hodinu)'); throw new Error('Příliš mnoho žádostí o kód. Zkuste to za hodinu.'); }
     cache.put('rl_' + h, String(n + 1), 3600);
-    if (authPerson_(email)) {
+    var osoba = authPerson_(email);
+    if (!osoba) authKodZaznam_(email, '', 'neodesláno – e-mail není v listu APLIKACE (nebo osoba není aktivní)');
+    if (osoba) {
       var code = authNewCode_();
       cache.put('otp_' + h, JSON.stringify({ c: authHash_(code), t: 0 }), AUTH_CODE_TTL);
+      try {
       MailApp.sendEmail({
         to: email,
         subject: 'DovoApp – ověřovací kód ' + code,
@@ -42,8 +45,13 @@ var Auth = {
           '</p><p>Platí 10 minut. Pokud jste o kód nežádali, zprávu ignorujte.</p>',
         name: 'DovoApp'
       });
+      } catch (e) {
+        authKodZaznam_(email, osoba.name, 'CHYBA odeslání: ' + e.message);
+        throw new Error('Kód se nepodařilo odeslat. Zkuste to později, případně se obraťte na velitele nebo správce aplikace.');
+      }
+      authKodZaznam_(email, osoba.name, 'odesláno');
     }
-    return { sent: true }; // vždy stejná odpověď – nejde zjistit, kdo v evidenci je
+    return { sent: true, from: authOdesilatel_() }; // vždy stejná odpověď – nejde zjistit, kdo v evidenci je
   },
 
   /** Ověří kód z e-mailu; vrací token a informaci, zda si má uživatel nastavit heslo. */
@@ -55,9 +63,11 @@ var Auth = {
     if (o.t >= AUTH_CODE_TRIES) { cache.remove('otp_' + h); throw new Error('Příliš mnoho chybných pokusů. Požádejte o nový kód.'); }
     if (authHash_(String(code).trim()) !== o.c) {
       o.t++; cache.put('otp_' + h, JSON.stringify(o), AUTH_CODE_TTL);
+      authKodZaznam_(email, '', 'nesprávný kód (pokus ' + o.t + ')');
       throw new Error('Nesprávný kód.');
     }
     cache.remove('otp_' + h);
+    authKodZaznam_(email, '', 'kód ověřen');
     return { token: authIssue_(email, true), needPassword: true };
   },
 
@@ -96,6 +106,30 @@ var Auth = {
   hasPassword: function (email) { return !!vlastnost_('pwd_' + authHash_(authNorm_(email))); },
   revoke: function (token) { if (token) vlastnostSmaz_('tok_' + authHash_(token)); }
 };
+
+/*
+ * Záznam žádostí o ověřovací kód (list „OVĚŘOVACÍ KÓDY“ v auditní tabulce): čas, e-mail, osoba, výsledek, zbývající
+ * denní limit e-mailů. Slouží k dohledání, proč někomu kód nepřišel. Chyba záznamu nezastaví přihlášení.
+ */
+var AUTH_KODY_LIST = 'OVĚŘOVACÍ KÓDY', AUTH_KODY_UCHOVAT = 2000;
+function authKodZaznam_(email, jmeno, vysledek) {
+  try {
+    if (typeof AUDIT_ID === 'undefined' || !AUDIT_ID) return;
+    var ss = SpreadsheetApp.openById(AUDIT_ID), sh = ss.getSheetByName(AUTH_KODY_LIST);
+    if (!sh) {
+      sh = ss.insertSheet(AUTH_KODY_LIST);
+      sh.getRange(1, 1, 1, 5).setValues([['Čas', 'Zadaný e-mail', 'Osoba (APLIKACE)', 'Výsledek', 'Zbývá e-mailů dnes']]).setFontWeight('bold');
+      sh.setFrozenRows(1);
+    }
+    var kvota = ''; try { kvota = MailApp.getRemainingDailyQuota(); } catch (eq) { }
+    sh.appendRow([Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'), email, jmeno || '', vysledek, kvota]);
+    if (sh.getLastRow() > AUTH_KODY_UCHOVAT + 200) sh.deleteRows(2, 200); // drží posledních ~2000 záznamů
+  } catch (e) { console.warn('Záznam ověřovacího kódu se nepodařilo zapsat: ' + e.message); }
+}
+/** Adresa, ze které chodí ověřovací kódy (účet, pod kterým běží server) – aby si ji lidé mohli uložit do kontaktů. */
+function authOdesilatel_() {
+  try { return Session.getEffectiveUser().getEmail() || ''; } catch (e) { return ''; }
+}
 
 function authNorm_(email) {
   email = String(email || '').trim().toLowerCase();
