@@ -72,6 +72,7 @@ var Server = {
   },
   saveNote: function (rec, text, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabPoznamka_(rec, text, by); }, // poznámka buňky v ZÁPIS (Tab.gs)
   requests: function () { return zadostiVse_(); }, // list ŽÁDOSTI v auditní tabulce (Zadosti.gs)
+  request: function (id) { return zadostNajdi_(id); }, // čerstvá žádost přímo z listu (pod zámkem)
   load: function () {
     var base = cacheGet_() || (function () { var d = readSpravce_(); cachePut_(d); return d; })();
     if (tabZapisZapnut_()) base.records = tabZaznamy_();
@@ -88,7 +89,8 @@ var Server = {
   /**
    * Zápis pod zámkem skriptu: funkce fn ověří pravidla nad čerstvými daty a vrátí jednu změnu:
    * add / storno (zápis do tabulek DovoTab, v provozu bez zápisu zkušebně do vlastností skriptu),
-   * req / reqPatch / reqDecide (žádosti na listu ŽÁDOSTI, Zadosti.gs). Zámek se uvolní vždy v finally.
+   * req / reqPatch / reqDecide (žádosti na listu ŽÁDOSTI, Zadosti.gs),
+   * nebo { ops: [změna, …] } – víc změn najednou (S3, viz transakceDavka_). Zámek se uvolní vždy v finally.
    */
   transact: function (fn) {
     var lock = LockService.getScriptLock();
@@ -97,63 +99,106 @@ var Server = {
       var data = Server.load();
       var res = fn(data) || {};
       var ts = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss");
-
-      if (res.req) {
-        var q = res.req;
-        q.id = 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 10); q.at = ts; q.status = 'čeká';
-        return zadostUloz_(q);
-      }
-      if (res.reqPatch) {
-        var po = zadostNajdi_(res.reqPatch.id);
-        if (!po) throw new Error('Žádost neexistuje.');
-        if (po.status !== (res.reqPatch.expect || 'čeká')) throw new Error('Žádost už byla mezitím změněna.');
-        Object.keys(res.reqPatch.patch).forEach(function (k) { po[k] = res.reqPatch.patch[k]; });
-        po.updatedAt = ts;
-        return zadostUloz_(po);
-      }
-      if (res.reqDecide) {
-        var ro = zadostNajdi_(res.reqDecide.id);
-        if (!ro) throw new Error('Žádost neexistuje.');
-        if (ro.status !== 'čeká') throw new Error('Žádost už je vyřízena.');
-        ro.status = res.reqDecide.status; ro.decidedBy = res.reqDecide.by; ro.decidedAt = ts; ro.pid = res.reqDecide.pid || '';
-        return zadostUloz_(ro);
-      }
-
-      var tab = tabZapisZapnut_();
-      if (tab && res.add) {
-        var saved = tabZapis_(res.add, new Logic.Model(data));
-        SpreadsheetApp.flush(); tabSmazCache_(saved.id); // znovu se načte jen tento soubor
-        saved.at = ts; saved.status = '';
-        return saved;
-      }
-      if (tab && res.storno) {
-        var rec = data.records.filter(function (x) { return x.id === res.storno; })[0];
-        tabStorno_(rec, res.by);
-        SpreadsheetApp.flush(); tabSmazCache_(res.storno);
-        return { id: res.storno };
-      }
-      var props = PropertiesService.getScriptProperties();
-      if (res.add) { // provoz bez zápisu do tabulek: zkušební zápis
-        var r = res.add;
-        r.id = 'Z' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
-        r.at = ts; r.status = ''; r.test = true;
-        vlastnostNastav_('zap_' + r.id, JSON.stringify(r));
-        return r;
-      }
-      if (res.storno) {
-        if (String(res.storno).indexOf('T~') === 0) throw new Error('Záznam z tabulky DovoTab lze ve zkušebním provozu změnit jen přímo v tabulce.');
-        var key = 'zap_' + res.storno, raw = props.getProperty(key);
-        if (!raw) throw new Error('Záznam neexistuje.');
-        var o = JSON.parse(raw); o.status = 'storno'; o.stornoBy = res.by; o.stornoAt = ts;
-        vlastnostNastav_(key, JSON.stringify(o));
-        return { id: res.storno };
-      }
-      return null;
+      if (res.ops) return transakceDavka_(res.ops, data, ts);
+      return transakceKrok_(res, data, ts);
     } finally {
       lock.releaseLock();
     }
   }
 };
+
+/**
+ * Víc změn v jedné transakci (pod jedním zámkem): schválení výměny = 2 zápisy + stav žádosti,
+ * vyřízení žádosti o doplnění = zápis + stav žádosti.
+ * 1) Nejdřív se ověří stav všech dotčených žádostí – když se mezitím změnil, nezapíše se nic.
+ * 2) Změny se provedou v pořadí; když některá selže, zápisy add provedené v této dávce se stornují
+ *    (do tabulek nezůstane polovina výměny) a chyba se vrátí uživateli.
+ * Změna s volitelne: true se neověřuje předem a její chyba dávku nezastaví.
+ * Vrací pole výsledků jednotlivých změn.
+ */
+function transakceDavka_(ops, data, ts) {
+  ops = (ops || []).filter(function (o) { return o && Object.keys(o).length; });
+  ops.forEach(function (o) {
+    var id = o.reqPatch ? o.reqPatch.id : o.reqDecide ? o.reqDecide.id : '';
+    if (!id || o.volitelne) return; // volitelná změna (např. zrušení souběžných výměn) dávku nezastaví
+    var q = zadostNajdi_(id);
+    if (!q) throw new Error('Žádost neexistuje.');
+    var expect = o.reqPatch ? (o.reqPatch.expect || 'čeká') : 'čeká';
+    if (q.status !== expect) throw new Error(o.reqDecide ? 'Žádost už je vyřízena.' : 'Žádost už byla mezitím změněna.');
+  });
+  var hotovo = [], out = [];
+  try {
+    ops.forEach(function (o) {
+      if (o.volitelne) { try { out.push(transakceKrok_(o, data, ts)); } catch (ev) { out.push(null); } return; }
+      var r = transakceKrok_(o, data, ts);
+      if (o.add && r) hotovo.push({ rec: r, by: o.add.by });
+      out.push(r);
+    });
+  } catch (e) {
+    var nevraceno = [];
+    hotovo.reverse().forEach(function (h) {
+      try { transakceKrok_({ storno: h.rec.id, by: h.by, _rec: h.rec }, data, ts); } catch (e2) { nevraceno.push(h.rec.id + ': ' + e2.message); }
+    });
+    if (nevraceno.length) console.error('Transakce: nepodařilo se vrátit zápisy ' + nevraceno.join('; '));
+    throw new Error((e.message || e) + (hotovo.length ? (nevraceno.length ? ' Část zápisů se nepodařilo vrátit, zkontrolujte tabulku.' : ' Nic se nezapsalo.') : ''));
+  }
+  return out;
+}
+
+/** Jedna změna z transakce (volá se pod zámkem). */
+function transakceKrok_(res, data, ts) {
+  if (res.req) {
+    var q = res.req;
+    q.id = 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 10); q.at = ts; q.status = 'čeká';
+    return zadostUloz_(q);
+  }
+  if (res.reqPatch) {
+    var po = zadostNajdi_(res.reqPatch.id);
+    if (!po) throw new Error('Žádost neexistuje.');
+    if (po.status !== (res.reqPatch.expect || 'čeká')) throw new Error('Žádost už byla mezitím změněna.');
+    Object.keys(res.reqPatch.patch).forEach(function (k) { po[k] = res.reqPatch.patch[k]; });
+    po.updatedAt = ts;
+    return zadostUloz_(po);
+  }
+  if (res.reqDecide) {
+    var ro = zadostNajdi_(res.reqDecide.id);
+    if (!ro) throw new Error('Žádost neexistuje.');
+    if (ro.status !== 'čeká') throw new Error('Žádost už je vyřízena.');
+    ro.status = res.reqDecide.status; ro.decidedBy = res.reqDecide.by; ro.decidedAt = ts; ro.pid = res.reqDecide.pid || '';
+    return zadostUloz_(ro);
+  }
+
+  var tab = tabZapisZapnut_();
+  if (tab && res.add) {
+    var saved = tabZapis_(res.add, new Logic.Model(data));
+    SpreadsheetApp.flush(); tabSmazCache_(saved.id); // znovu se načte jen tento soubor
+    saved.at = ts; saved.status = '';
+    return saved;
+  }
+  if (tab && res.storno) {
+    var rec = res._rec || data.records.filter(function (x) { return x.id === res.storno; })[0];
+    tabStorno_(rec, res.by);
+    SpreadsheetApp.flush(); tabSmazCache_(res.storno);
+    return { id: res.storno };
+  }
+  var props = PropertiesService.getScriptProperties();
+  if (res.add) { // provoz bez zápisu do tabulek: zkušební zápis
+    var r = res.add;
+    r.id = 'Z' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+    r.at = ts; r.status = ''; r.test = true;
+    vlastnostNastav_('zap_' + r.id, JSON.stringify(r));
+    return r;
+  }
+  if (res.storno) {
+    if (String(res.storno).indexOf('T~') === 0) throw new Error('Záznam z tabulky DovoTab lze ve zkušebním provozu změnit jen přímo v tabulce.');
+    var key = 'zap_' + res.storno, raw = props.getProperty(key);
+    if (!raw) throw new Error('Záznam neexistuje.');
+    var o = JSON.parse(raw); o.status = 'storno'; o.stornoBy = res.by; o.stornoAt = ts;
+    vlastnostNastav_(key, JSON.stringify(o));
+    return { id: res.storno };
+  }
+  return null;
+}
 
 function spravceId_() {
   return vlastnost_('SPRAVCE_ID') || SPRAVCE_ID_DEFAULT;

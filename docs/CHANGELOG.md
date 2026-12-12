@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-12 – S3: schválení a vyřízení v jedné transakci (0.5.2)
+- `Data.gs`: `Server.transact` přijme `{ ops: [...] }` – víc změn pod jedním zámkem (`transakceDavka_`). Nejdřív se ověří stav všech dotčených žádostí (při souběhu se nezapíše nic), pak se změny provedou; když některá selže, zápisy provedené v dávce se stornují. Volitelná změna (`volitelne: true`) dávku nezastaví. Jednotlivá změna = `transakceKrok_`. Nově `Server.request(id)` – čerstvá žádost z listu.
+- `Api.gs`: v jedné transakci se teď provede vyřízení žádosti o doplnění (zápis + stav, minimum pro přesun se ověří znovu pod zámkem), schválení výměny (oba zápisy „Výměna“ + stav; souhlasy obou směn se čtou čerstvě, takže souběžné schválení nezapíše výměnu dvakrát ani napůl), převzetí výměny (+ zrušení souběžných nabídek) a zrušení schválené výměny (obě storna + stav).
+- Testy: dávky v `zadosti.test.js`, souběh vyřízení žádosti v `doplneni.test.js`, nový `vymena.test.js` (celý průběh výměny). `DOVOAPP_VERZE` = 0.5.2.
+
 ## 2026-12-12 – doručování ověřovacího kódu (0.5.1)
 - Nejčastější příčina nedoručení: e-mail osoby chybí v listu APLIKACE. Server záměrně odpoví „odesláno“ i pro neznámý e-mail, takže to uživatel nepozná. E-maily v kopii VÝVOJ sjednoceny s živou tabulkou; chybějící e-maily v živé tabulce je třeba doplnit před přepnutím.
 - `Auth.gs`: každá žádost o kód a každé ověření se zapíše na list „OVĚŘOVACÍ KÓDY“ v auditní tabulce (čas, zadaný e-mail, osoba, výsledek – odesláno / není v APLIKACE / limit žádostí / chyba odeslání / nesprávný kód / ověřeno, zbývající denní limit e-mailů). Drží se posledních ~2000 záznamů. Samotný kód se nezapisuje. Chyba zápisu přihlášení nezastaví; chyba odeslání vrátí srozumitelnou hlášku.

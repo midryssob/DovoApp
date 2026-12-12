@@ -23,7 +23,7 @@ function svet() {
   const B = {
     auth: { check: (t) => String(t).toLowerCase(), hasPassword: () => true },
     load: () => data, today: () => '2026-12-10', requests: () => zadosti,
-    transact: (fn) => { const res = fn(data) || {}; if (res.add) { const r = Object.assign({ id: 'N' + data.records.length, status: '' }, res.add); data.records.push(r); return r; }
+    transact: (fn) => { const res = fn(data) || {}; if (res.ops) return res.ops.map((o) => B.transact(() => o)); if (res.add) { const r = Object.assign({ id: 'N' + data.records.length, status: '' }, res.add); data.records.push(r); return r; }
       if (res.reqDecide) { const q = zadosti.find((x) => x.id === res.reqDecide.id); q.status = res.reqDecide.status; q.pid = res.reqDecide.pid; return q; } return null; }
   };
   const call = (kdo, action, args) => ctx.Api.dispatch({ token: kdo + '@x', action, args }, B);
@@ -109,4 +109,12 @@ test('signál z DovoTab se bez platného klíče odmítne, bez přihlášení pr
   assert.ok(ctx.Api.dispatch({ action: 'signal', args: { klic: 'tajne', soubor: 'id1' } }, B).ok);
   assert.strictEqual(volano, 'id1');
   assert.ok(ctx.Api.dispatch({ action: 'obnovit', args: {} }, B).auth); // ostatní akce chtějí přihlášení
+});
+
+test('S3: dva editoři vyřizují stejnou žádost – zapíše se jen první, druhý nic nezapíše', () => {
+  const { call, data } = svet();
+  assert.ok(call('HA-vel', 'reqDecide', { id: 'R1', decision: 'approve', pid: 'HA-2' }).ok);
+  const r = call('HA-vel', 'reqDecide', { id: 'R1', decision: 'approve', pid: 'HA-3' });
+  assert.ok(!r.ok && /vyřízena/.test(r.error));
+  assert.strictEqual(data.records.length, 1);
 });

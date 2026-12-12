@@ -29,15 +29,11 @@ var Api = (function () {
     if (!(u.role === 'Správce' || (u.station === q.station && u.shift === q.shift && !!u.canWrite))) throw new Error('Žádost vyřídí editoři směny, ke které byla odeslána.');
     return q;
   }
-  /* Zápis při vyřízení žádosti: pravidla zápisu jako u běžného zápisu, oprávnění už ověřila žádost. */
-  function zapisZaZadost(ctx, a) {
-    var email = ctx.user.email;
-    return ctx.backend.transact(function (data) {
-      var m = new L.Model(data), p = m.persons[a.pid];
-      var err = m.validate({ role: 'Správce' }, p, a.date, a.code, 0, a.target || null);
-      if (err) throw new Error(err);
-      return { add: { date: a.date, pid: a.pid, code: a.code, hours: 0, note: '', target: a.code === 'DOPL' ? a.target : '', by: email } };
-    });
+  /* Zápis při vyřízení žádosti (uvnitř transakce nad čerstvými daty): pravidla zápisu jako u běžného zápisu, oprávnění už ověřila žádost. */
+  function zapisZaZadost(m, a, email) {
+    var err = m.validate({ role: 'Správce' }, m.persons[a.pid], a.date, a.code, 0, a.target || null);
+    if (err) throw new Error(err);
+    return { add: { date: a.date, pid: a.pid, code: a.code, hours: 0, note: '', target: a.code === 'DOPL' ? a.target : '', by: email } };
   }
   /* Poznámka k dovolené = poznámka buňky v listu ZÁPIS (píše se v tabulce i v aplikaci). V aplikaci ji vidí a píše osoba sama (i Čtenář), editoři její směny a Správce.
      Platí pro dovolenou (D 1–D 4) a VVS (dovolená zapsaná na svátek se přepisuje na VVS a poznámka zůstává). */
@@ -377,8 +373,15 @@ var Api = (function () {
         throw new Error('Bez ' + p.name + ' by směna ' + q.station + ' ' + q.shift + ' klesla pod minimum (nebo osoba ten den nemůže).');
       }
       // Oprávnění dává žádost (vyřizuje editor oslovené směny), proto se kontrolují jen pravidla zápisu.
-      zapisZaZadost(ctx, presun ? { pid: p.id, date: q.date, code: q.forStation } : { pid: p.id, date: q.date, code: 'DOPL', target: q.forStation });
-      ctx.backend.transact(function () { return { reqDecide: { id: q.id, status: 'schváleno', by: u.email, pid: p.id } }; });
+      // Zápis i stav žádosti v jedné transakci (S3): dva editoři současně nezapíšou dvě osoby.
+      var zapis = presun ? { pid: p.id, date: q.date, code: q.forStation } : { pid: p.id, date: q.date, code: 'DOPL', target: q.forStation };
+      ctx.backend.transact(function (data) {
+        var m2 = new L.Model(data);
+        if (presun && !m2.presunKandidati(q.station, q.date).some(function (x) { return x.id === p.id; })) {
+          throw new Error('Bez ' + p.name + ' by směna ' + q.station + ' ' + q.shift + ' klesla pod minimum (nebo osoba ten den nemůže).');
+        }
+        return { ops: [zapisZaZadost(m2, zapis, u.email), { reqDecide: { id: q.id, status: 'schváleno', by: u.email, pid: p.id } }] };
+      });
       return { saved: true };
     },
 
@@ -403,9 +406,11 @@ var Api = (function () {
       var toHere2 = q.to.shift === '*' ? (q.offShifts || []).indexOf(u.shift) >= 0 : u.shift === q.to.shift;
       if (u.station !== q.to.station || !toHere2) throw new Error('Výměnu může převzít příslušník vybrané směny.');
       var need0 = swapNeed(q); if (!needOk(u, need0)) throw new Error('Výměna hledá funkci: ' + need0.toLowerCase() + '. Tu nemáte v evidenci (OSOBY).');
-      ctx.backend.transact(function () { return { reqPatch: { id: q.id, expect: 'čeká', patch: { status: 'převzato', taker: u.id, takerName: u.name, to: { station: q.to.station, shift: u.shift } } } }; });
-      var others = (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (o) { return o.kind === 'vymena' && o.id !== q.id && o.from.pid === q.from.pid && o.date === q.date && o.status === 'čeká'; });
-      others.forEach(function (o) { ctx.backend.transact(function () { return { reqPatch: { id: o.id, expect: 'čeká', patch: { status: 'zrušeno' } } }; }); });
+      // Převzetí a zrušení souběžných nabídek téhož dne v jedné transakci (S3).
+      ctx.backend.transact(function () {
+        var others = (ctx.backend.requests ? ctx.backend.requests() : []).filter(function (o) { return o.kind === 'vymena' && o.id !== q.id && o.from.pid === q.from.pid && o.date === q.date && o.status === 'čeká'; });
+        return { ops: [{ reqPatch: { id: q.id, expect: 'čeká', patch: { status: 'převzato', taker: u.id, takerName: u.name, to: { station: q.to.station, shift: u.shift } } } }].concat(others.map(function (o) { return { reqPatch: { id: o.id, expect: 'čeká', patch: { status: 'zrušeno' } }, volitelne: true }; })) };
+      });
       return { saved: true };
     },
 
@@ -418,24 +423,24 @@ var Api = (function () {
       }
       if (q.status !== 'schváleno') throw new Error('Výměna už je vyřízena.');
       if (!canCancelApproved(u, q)) throw new Error('Schválenou výměnu zruší editor dotčené směny.');
-      /* Schválená výměna: stornovat oba zápisy (kód „Výměna“ u předávajícího, doplnění u přebírajícího), pokud ještě existují. */
-      var removed = [], errs = [];
-      [q.from.pid, q.taker].forEach(function (pid) {
-        if (!pid) return;
-        try {
-          B.transact(function (data) {
-            var r = data.records.filter(function (x) {
-              return x.pid === pid && x.date === q.date && x.status !== 'storno' && !x.auto &&
-                (x.code === 'Výměna' || (x.code === 'DOPL' && x.target === q.from.station));
-            })[0];
-            if (!r) return {};
-            removed.push(pid);
-            return { storno: r.id, by: u.email };
-          });
-        } catch (e) { errs.push(String(e.message || e)); }
+      /* Schválená výměna: stornovat oba zápisy (kód „Výměna“ u předávajícího, doplnění u přebírajícího), pokud ještě existují,
+         a žádost označit jako zrušenou – vše v jedné transakci (S3). */
+      var removed = [];
+      B.transact(function (data) {
+        removed = [];
+        var ops = [];
+        [q.from.pid, q.taker].forEach(function (pid) {
+          if (!pid) return;
+          var r = data.records.filter(function (x) {
+            return x.pid === pid && x.date === q.date && x.status !== 'storno' && !x.auto &&
+              (x.code === 'Výměna' || (x.code === 'DOPL' && x.target === q.from.station));
+          })[0];
+          if (r) { removed.push(pid); ops.push({ storno: r.id, by: u.email }); }
+        });
+        ops.push({ reqPatch: { id: q.id, expect: 'schváleno', patch: { status: 'zrušeno', cancelledBy: u.email } } });
+        return { ops: ops };
       });
-      B.transact(function () { return { reqPatch: { id: q.id, expect: 'schváleno', patch: { status: 'zrušeno', cancelledBy: u.email } } }; });
-      return { saved: true, removed: removed, errors: errs };
+      return { saved: true, removed: removed, errors: [] };
     },
 
     swapDecide: function (ctx, a) {
@@ -453,14 +458,24 @@ var Api = (function () {
       var patch = {};
       if (fromSide) patch.okFrom = u.email;
       if (toSide) patch.okTo = u.email;
-      var bothOk = (patch.okFrom || q.okFrom) && (patch.okTo || q.okTo);
-      if (bothOk) {
-        ctx.backend.transact(function () { return { add: { date: q.date, pid: q.taker, code: 'Výměna', hours: 0, note: 'výměna ' + q.id, target: q.from.station, by: u.email } }; });
-        ctx.backend.transact(function () { return { add: { date: q.date, pid: q.from.pid, code: 'Výměna', hours: 0, note: 'výměna ' + q.id, target: q.to.station, by: u.email } }; });
-        patch.status = 'schváleno';
-      }
-      ctx.backend.transact(function () { return { reqPatch: { id: q.id, expect: 'převzato', patch: patch } }; });
-      return { saved: true, done: !!bothOk };
+      // Oba zápisy „Výměna“ a stav žádosti v jedné transakci (S3). Souhlasy se znovu čtou pod zámkem,
+      // takže když obě strany schvalují současně, výměna se zapíše jednou a nikdy jen napůl.
+      var bothOk = false;
+      ctx.backend.transact(function () {
+        var cur = (ctx.backend.request ? ctx.backend.request(q.id) : null) || swapOf(ctx.backend, q.id);
+        if (cur.status !== 'převzato') throw new Error('Výměna už byla mezitím vyřízena.');
+        if ((fromSide && cur.okFrom) || (toSide && cur.okTo)) throw new Error('Vaše směna už výměnu schválila.');
+        bothOk = !!((patch.okFrom || cur.okFrom) && (patch.okTo || cur.okTo));
+        var ops = [];
+        if (bothOk) {
+          ops.push({ add: { date: cur.date, pid: cur.taker, code: 'Výměna', hours: 0, note: 'výměna ' + cur.id, target: cur.from.station, by: u.email } });
+          ops.push({ add: { date: cur.date, pid: cur.from.pid, code: 'Výměna', hours: 0, note: 'výměna ' + cur.id, target: cur.to.station, by: u.email } });
+          patch.status = 'schváleno';
+        }
+        ops.push({ reqPatch: { id: cur.id, expect: 'převzato', patch: patch } });
+        return { ops: ops };
+      });
+      return { saved: true, done: bothOk };
     },
 
     swapsApproved: function (ctx, a) {

@@ -1,0 +1,60 @@
+/* Výměna služby: převzetí, schválení oběma směnami a zrušení – zápisy a stav žádosti vždy v jedné transakci (S3). */
+const test = require('node:test'), assert = require('node:assert');
+const { nactiServer } = require('./_gs');
+
+function svet() {
+  const ctx = nactiServer(['Logic.gs', 'Api.gs']);
+  const osoba = (id, sh, extra) => Object.assign({ id, name: id, station: 'Chrudim', shift: sh, rank: 'stržm.', role: 'Příslušník', canWrite: false, email: id + '@x' }, extra || {});
+  const persons = [osoba('CA-vel', 'A', { vel: true, canWrite: true }), osoba('CA-1', 'A'), osoba('CB-vel', 'B', { vel: true, canWrite: true }), osoba('CB-1', 'B')];
+  const data = {
+    settings: { year: 2027, anchorShift: 'A', anchorDate: '2027-01-03', shiftHours: 24, dayHours: 8, leave: 20, stations: ['Chrudim'], minima: { Chrudim: { min: 1, vel: 0, str: 0, lez: 0 } } },
+    codes: [{ code: 'Výměna', desc: 'Výměna služby', type: 'Výměna' }, { code: 'DOPL', desc: 'Doplnění', type: 'Doplnění' }],
+    holidays: [], persons, records: []
+  };
+  const zadosti = [];
+  let davek = 0;
+  const krok = (o) => {
+    if (o.req) { const q = Object.assign({ id: 'R' + (zadosti.length + 1), status: 'čeká' }, o.req); zadosti.push(q); return q; }
+    if (o.reqPatch) { const q = zadosti.find((x) => x.id === o.reqPatch.id); if (q.status !== o.reqPatch.expect) throw new Error('Žádost už byla mezitím změněna.'); Object.assign(q, o.reqPatch.patch); return q; }
+    if (o.add) { const r = Object.assign({ id: 'Z' + data.records.length, status: '' }, o.add); data.records.push(r); return r; }
+    if (o.storno) { data.records.find((x) => x.id === o.storno).status = 'storno'; return { id: o.storno }; }
+    return null;
+  };
+  const B = {
+    auth: { check: (t) => String(t).toLowerCase(), hasPassword: () => true },
+    load: () => data, today: () => '2026-12-10', requests: () => zadosti, request: (id) => zadosti.find((x) => x.id === id),
+    transact: (fn) => { const res = fn(data) || {}; if (res.ops) { davek++; return res.ops.map(krok); } return krok(res); }
+  };
+  const call = (kdo, action, args) => ctx.Api.dispatch({ token: kdo + '@x', action, args }, B);
+  return { data, zadosti, call, davek: () => davek };
+}
+
+test('výměna: převzetí, schválení obou směn → dva zápisy a stav v jedné dávce; zrušení stornuje oba', () => {
+  const { call, data, zadosti, davek } = svet();
+  const c = call('CA-1', 'swapCreate', { date: '2027-01-03', station: 'Chrudim', shift: 'B', need: '' });
+  assert.ok(c.ok, c.error);
+  assert.ok(call('CB-1', 'swapTake', { id: c.data.id }).ok);
+  assert.strictEqual(zadosti[0].status, 'převzato');
+  const a1 = call('CA-vel', 'swapDecide', { id: c.data.id, decision: 'approve' });
+  assert.ok(a1.ok && !a1.data.done, a1.error);
+  assert.ok(/už výměnu schválila/.test(call('CA-vel', 'swapDecide', { id: c.data.id, decision: 'approve' }).error));
+  const n = davek();
+  const a2 = call('CB-vel', 'swapDecide', { id: c.data.id, decision: 'approve' });
+  assert.ok(a2.ok && a2.data.done, a2.error);
+  assert.strictEqual(davek(), n + 1);
+  assert.strictEqual(data.records.map((r) => r.pid + ':' + r.code).sort().join(','), 'CA-1:Výměna,CB-1:Výměna');
+  assert.strictEqual(zadosti[0].status, 'schváleno');
+  const z = call('CA-vel', 'swapCancel', { id: c.data.id });
+  assert.ok(z.ok, z.error);
+  assert.strictEqual(data.records.filter((r) => r.status === 'storno').length, 2);
+  assert.strictEqual(zadosti[0].status, 'zrušeno');
+});
+
+test('výměna: převzetí zruší souběžné nabídky téhož dne, převzatá výměna se už převzít nedá', () => {
+  const { call, zadosti } = svet();
+  const a = call('CA-1', 'swapCreate', { date: '2027-01-03', station: 'Chrudim', shift: 'B', need: '' });
+  zadosti.push({ id: 'R9', kind: 'vymena', date: '2027-01-03', status: 'čeká', from: { pid: 'CA-1', station: 'Chrudim', shift: 'A' }, to: { station: 'Chrudim', shift: 'C' } });
+  assert.ok(call('CB-1', 'swapTake', { id: a.data.id }).ok);
+  assert.strictEqual(zadosti.find((q) => q.id === 'R9').status, 'zrušeno');
+  assert.ok(!call('CB-vel', 'swapTake', { id: a.data.id }).ok);
+});

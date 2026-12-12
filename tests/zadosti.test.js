@@ -51,3 +51,59 @@ test('mazání žádostí podle podmínky', () => {
   assert.strictEqual(ctx.zadostiSmaz_((q) => String(q.note).indexOf('TEST') === 0), 1);
   assert.strictEqual(JSON.stringify(ctx.zadostiVse_().map((q) => q.id)), JSON.stringify([b.id]));
 });
+
+function serverZapis() {
+  const ctx = server(), P = ctx.__stav.props;
+  ctx.tabZapisZapnut_ = () => false; // zkušební zápis do vlastností
+  ctx.vlastnostNastav_ = (k, v) => { P[k] = v; };
+  return { ctx, S: ctx.Server, P };
+}
+const zapisy = (P) => Object.keys(P).filter((k) => k.indexOf('zap_') === 0).map((k) => JSON.parse(P[k]));
+
+test('S3: dávka – zápisy i stav žádosti najednou', () => {
+  const { S, P } = serverZapis();
+  const q = S.transact(() => ({ req: { kind: 'vymena', date: '2027-01-07' } }));
+  S.transact(() => ({ reqPatch: { id: q.id, expect: 'čeká', patch: { status: 'převzato' } } }));
+  const out = S.transact(() => ({ ops: [
+    { add: { date: '2027-01-07', pid: 'a', code: 'Výměna', by: 'x@y' } },
+    { add: { date: '2027-01-07', pid: 'b', code: 'Výměna', by: 'x@y' } },
+    { reqPatch: { id: q.id, expect: 'převzato', patch: { status: 'schváleno' } } }
+  ] }));
+  assert.strictEqual(out.length, 3);
+  assert.strictEqual(zapisy(P).filter((r) => r.status === '').length, 2);
+  assert.strictEqual(S.request(q.id).status, 'schváleno');
+});
+
+test('S3: změněná žádost – dávka nezapíše nic', () => {
+  const { ctx, S, P } = serverZapis();
+  const q = S.transact(() => ({ req: { kind: 'vymena', date: '2027-01-07' } }));
+  assert.throws(() => S.transact(() => ({ ops: [
+    { add: { date: '2027-01-07', pid: 'a', code: 'Výměna', by: 'x@y' } },
+    { reqPatch: { id: q.id, expect: 'převzato', patch: { status: 'schváleno' } } }
+  ] })), /mezitím změněna/);
+  assert.strictEqual(zapisy(P).length, 0);
+  assert.strictEqual(ctx.__stav.zamky(), 0);
+});
+
+test('S3: chyba uprostřed dávky – provedené zápisy se vrátí (storno)', () => {
+  const { S, P } = serverZapis();
+  assert.throws(() => S.transact(() => ({ ops: [
+    { add: { date: '2027-01-07', pid: 'a', code: 'Výměna', by: 'x@y' } },
+    { storno: 'ZNENI', by: 'x@y' }
+  ] })), /Nic se nezapsalo/);
+  const z = zapisy(P);
+  assert.strictEqual(z.length, 1);
+  assert.strictEqual(z[0].status, 'storno');
+});
+
+test('S3: volitelná změna dávku nezastaví', () => {
+  const { S } = serverZapis();
+  const a = S.transact(() => ({ req: { kind: 'vymena', date: '2027-01-07' } }));
+  const b = S.transact(() => ({ req: { kind: 'vymena', date: '2027-01-07' } }));
+  S.transact(() => ({ reqPatch: { id: b.id, expect: 'čeká', patch: { status: 'zrušeno' } } }));
+  S.transact(() => ({ ops: [
+    { reqPatch: { id: a.id, expect: 'čeká', patch: { status: 'převzato' } } },
+    { reqPatch: { id: b.id, expect: 'čeká', patch: { status: 'zrušeno' } }, volitelne: true }
+  ] }));
+  assert.strictEqual(S.request(a.id).status, 'převzato');
+});
