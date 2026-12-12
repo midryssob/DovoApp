@@ -32,3 +32,16 @@ test('obnovení: znovu načte soubory zvolené stanice, druhé do minuty se odm�
   assert.throws(() => ctx.Server.refresh('a@b', 'Seč'), /před chvílí/);
   assert.strictEqual(ctx.Server.refresh('c@d', '').files, 2);
 });
+
+test('signál Správě stanic: zápis do ZÁPIS pošle soubor a buňku, FPD a chybějící nastavení nic', () => {
+  const ctx = server(), volani = [];
+  ctx.UrlFetchApp = { fetch: (url, o) => { volani.push([url, JSON.parse(o.payload)]); return {}; } };
+  assert.strictEqual(ctx.tabSignalTab_('IDA', 'ZÁPIS!C5'), false); // bez TAB_SIGNAL_URL / KLIC
+  ctx.__stav.props.TAB_SIGNAL_URL = 'https://x/exec'; ctx.__stav.props.TAB_SIGNAL_KLIC = 'k1';
+  if (ctx.vlastnostiMemo_) ctx.vlastnostiMemo_ = null;
+  assert.strictEqual(ctx.tabSignalTab_('IDA', 'FPD!A2:E2'), false);
+  assert.strictEqual(ctx.tabSignalTab_('IDA', 'ZÁPIS!C5'), true);
+  assert.deepStrictEqual(volani, [['https://x/exec', { klic: 'k1', soubor: 'IDA', bunka: 'ZÁPIS!C5' }]]);
+  ctx.UrlFetchApp = { fetch: () => { throw new Error('síť'); } };
+  assert.strictEqual(ctx.tabSignalTab_('IDA', 'ZÁPIS!C5'), false); // chyba zápis nezastaví
+});

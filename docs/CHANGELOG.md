@@ -1,5 +1,9 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-12 – signál Správě stanic po zápisu z aplikace
+- `Tab.gs`: po zápisu a stornu v listu ZÁPIS (vlastní kód, doplnění, výměna) pošle server signál Správě stanic (`tabSignalTab_`). Tabulky pak do ~1–2 min provedou totéž co při ruční úpravě – hlavně přepočet Hospodářské (služba v kuchyni) při nepřítomnosti zapsané z aplikace. Dřív až noční kontrola ve 2:30.
+- Nové oprávnění `script.external_request` (appsscript.json); vlastnosti `TAB_SIGNAL_URL`, `TAB_SIGNAL_KLIC`. Chyba signálu zápis nezastaví. Popis: docs/signal-dovotab.md.
+
 ## 2026-12-12 – DovoTab C2 a C4: FPD jen do ř. 301, hlídání limitu běhu časovače
 - C2 (`Tab.gs`): karta FPD se čte i zapisuje jen v řádcích 2–301 (`TAB_FPD_POSLEDNI`) – tabulky DovoTab (ZÁPIS T/U) dál nepočítají. Dřív aplikace hledala volný řádek až do konce listu (1 000 řádků) a zápis pod ř. 301 by se do salda nezapočítal. Plný list hlásí srozumitelnou chybu.
 - C4 (`Data.gs`, `Vyuziti.gs`): časovač `zahrejMezipamet` si zapisuje denní součet svého běhu (vlastnost `BEH_CASOVACE`, 14 dní). Po vyčerpání rozpočtu 30 min/den (`BEH_LIMIT_MIN`, lze přepsat `BEH_LIMIT_MIN_CONFIG` v Config.gs) se zahřívání do půlnoci vynechává, aby DovoApp VÝVOJ + PROVOZ a Správa stanic nepřekročily limit účtu ~90 min/den. Report využití nově obsahuje tabulku běhu po dnech (červeně nad 80 % rozpočtu). Ručně: `behStav()`.

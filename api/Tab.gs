@@ -238,6 +238,7 @@ function tabZapis_(rec, model) {
     loc.sheet.getRange(free, loc.col).setValue(p.name);
     out.code = 'DOPL'; out.target = st; out.id = ['T', key, 'Z', free, loc.col].join('~'); out.note = rec.code === 'Výměna' ? (rec.note || 'výměna') : out.note;
     tabAudit_('zápis', st, sh, out, ssD.getName(), 'ZÁPIS!' + loc.sheet.getRange(free, loc.col).getA1Notation());
+    tabSignalTab_(ssD.getId(), 'ZÁPIS!' + loc.sheet.getRange(free, loc.col).getA1Notation());
     return out;
   }
 
@@ -266,6 +267,7 @@ function tabZapis_(rec, model) {
   cell.setValue(rec.code);
   out.id = ['T', keyH, 'Z', loc2.r0 + 2 + idx, loc2.col].join('~');
   tabAudit_('zápis', p.station, p.shift, out, ss.getName(), 'ZÁPIS!' + cell.getA1Notation());
+  tabSignalTab_(ss.getId(), 'ZÁPIS!' + cell.getA1Notation());
   return out;
 }
 
@@ -289,6 +291,22 @@ function tabStorno_(rec, by) {
   cell.clearContent();
   if (rec.code !== 'DOPL' && cell.getNote()) cell.setNote(''); // poznámka k dovolené patří ke smazanému kódu
   tabAudit_('storno', st, sh, { date: rec.date, pid: rec.pid, code: rec.code, hours: rec.hours, note: rec.note, by: by }, ss.getName(), 'ZÁPIS!' + cell.getA1Notation());
+  tabSignalTab_(ss.getId(), 'ZÁPIS!' + cell.getA1Notation());
+}
+
+/**
+ * Signál Správě stanic (DovoTab): zápis přes API nespouští v tabulkách onEdit (svátek → VVS, poznámky, Hospodářská).
+ * Správa stanic signál jen zařadí do fronty (odpověď ~1 s) a zpracuje ho do minuty. Adresa a klíč jsou ve vlastnostech
+ * skriptu TAB_SIGNAL_URL a TAB_SIGNAL_KLIC (docs/signal-dovotab.md); bez nich se nic neposílá. Chyba zápis nezastaví.
+ */
+function tabSignalTab_(soubor, bunka) {
+  try {
+    var url = vlastnost_('TAB_SIGNAL_URL'), klic = vlastnost_('TAB_SIGNAL_KLIC');
+    if (!url || !klic || !/^ZÁPIS!/.test(String(bunka))) return false;
+    UrlFetchApp.fetch(url, { method: 'post', contentType: 'text/plain;charset=utf-8', muteHttpExceptions: true,
+      payload: JSON.stringify({ klic: klic, soubor: soubor, bunka: bunka }) });
+    return true;
+  } catch (e) { console.warn('Signál Správě stanic: ' + e.message); return false; }
 }
 
 /** Řádek do auditní tabulky (selhání auditu zápis nezastaví, ale zapíše se do protokolu). */

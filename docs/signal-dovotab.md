@@ -31,3 +31,18 @@ function dovoAppSignal_(e) {
 ```
 
 Poznámky buněk (poznámka k dovolené) úpravu (onEdit) nespouští – projeví se po obnovení tlačítkem nebo časovačem.
+
+# Signál z DovoApp do DovoTab (zápis z aplikace → reakce tabulek)
+
+Zápis z aplikace (přes API) nespouští v tabulkách `onEdit`, takže by se reakce Správy stanic na úpravu listu ZÁPIS
+(svátek → VVS, úklid poznámek, přepočet Hospodářské) provedly až v noční kontrole. Proto server DovoApp po každém
+zápisu a stornu v listu ZÁPIS pošle Správě stanic signál (`tabSignalTab_` v `Tab.gs`: ID souboru + buňka).
+
+- Správa stanic je kvůli tomu nasazená jako **webová aplikace** (`doPost`, „Signál z DovoApp“, spouští se jako účet stanice,
+  přístup kdokoli – ověřuje se klíčem). Signál jen zařadí do fronty a odpoví do ~1 s; jednorázový spouštěč `signalZpracuj`
+  ho do ~1–2 min zpracuje stejně jako ruční úpravu (Hospodářská se přepočítá jednou na soubor).
+- Zápisy do karty FPD signál neposílají (Správa stanic na ně nereaguje).
+- Nastavení serveru DovoApp (VÝVOJ i PROVOZ): vlastnosti skriptu `TAB_SIGNAL_URL` (adresa `/exec` webové aplikace
+  Správy stanic) a `TAB_SIGNAL_KLIC` (= vlastnost `SIGNAL_APP_KLIC` ve Správě stanic). Bez nich se nic neposílá.
+- Server potřebuje oprávnění `script.external_request` (UrlFetch) – po prvním nasazení je nutné ho jednou potvrdit v editoru.
+- Soubory, které Správa stanic nehlídá (např. kopie VÝVOJ kromě VÝVOJ Chrudim B v Hospodářské), signál ignoruje.
