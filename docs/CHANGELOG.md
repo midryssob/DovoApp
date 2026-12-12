@@ -1,5 +1,12 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-12 – C4 pomocné funkce v Api.gs, Ž1 časy na listu ŽÁDOSTI (0.5.4)
+- Ž1 (`Zadosti.gs`): nový řádek se zapisuje do oblasti s formátem text (dřív `appendRow` → Tabulky převedly časy na datum). Starý list bez textového formátu se při prvním zápisu jednou opraví: sloupce dostanou formát text a řádky se přepíšou ze záznamu JSON. Řádek listu skládá `zadRadek_`.
+- C4 (`Api.gs`): společné pomocné funkce místo opakovaného kódu – `zadosti`, `jeEditorSmeny`, `overStanici`, `osoba`, `osobaKUprave`, `kodDovolene`, `podleData`, `podleJmena`, `konecCtvrtleti`, `zadostOut` (žádost o doplnění pro Moje i Směnu), `doplneniOsoba` (osoba a přesun u vyřízeného doplnění pro Velitel i Schválené), `otevrenaVymena`, `zapisVymeny`. Pravidlo „editor směny“ je na jednom místě (dřív 8 kopií).
+- Drobná změna chování: u žádosti o doplnění na obrazovce Směna smí „Vyřídit“ i editor oslovené směny, když prohlíží den žadatele (shodně s pravidlem serveru).
+- `storno` zápisu výměny: storno, protějšek a zrušení výměny v jedné transakci (navazuje na S3); když se protějšek nepovede, vrátí se `partnerError`.
+- Testy: oprava listu v `zadosti.test.js`, storno výměny ve `vymena.test.js`. `DOVOAPP_VERZE` = 0.5.4.
+
 ## 2026-12-12 – S5 Správa aplikace v rozhraní, S6 záznam chyb serveru (0.5.3)
 - S5: nový `Sprava.gs` a akce `sprava` (jen role Správce): stav serveru, správci (přidat/odebrat, sebe ne), e-maily navíc (kontrola tvaru), pevný dnešek (jen VÝVOJ), odhlášení všech zařízení kromě vlastního, smazání hesla uživatele, smazání zkušebních záznamů (rozsah 'vse' jen s potvrzením SMAZAT VŠE). Každý úkon jde do protokolu Spuštění.
 - Z editoru odstraněny funkce, které vyžadovaly úpravu kódu před spuštěním (`pridatSpravce`, `nastavitEmailyNavic`, `nastavitDnesek`, `smazatHeslo`, `odhlasitVsechny`, `smazatZaznamy` s proměnnými `SMAZAT_*`) – úprava v editoru by se při nasazení z GitHubu přepsala. V editoru zůstává `setup`, `nastavitSignal`, `prevestZadostiNaList` a testy.

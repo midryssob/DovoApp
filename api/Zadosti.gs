@@ -26,8 +26,25 @@ function zadList_() {
     sh.getRange(1, 1, sh.getMaxRows(), ZAD_HLAVICKA.length).setNumberFormat('@'); // text: Tabulky nepřevádějí data a časy
     sh.getRange(1, 1, 1, ZAD_HLAVICKA.length).setValues([ZAD_HLAVICKA]).setFontWeight('bold');
     sh.setFrozenRows(1);
-  }
+  } else zadOpravFormat_(sh);
   return sh;
+}
+
+/** Jeden řádek listu ze žádosti (vše jako text; celý záznam v posledním sloupci). */
+function zadRadek_(q) {
+  return [q.id, q.kind || 'doplneni', q.status || '', q.date || '', q.station || (q.from && q.from.station) || '',
+    q.shift || (q.from && q.from.shift) || '', q.at || '', q.updatedAt || q.decidedAt || q.at || '', JSON.stringify(q)];
+}
+
+/**
+ * Ž1: list založený před nastavením textového formátu (VÝVOJ, převod 6. 12.) měl data a časy převedené na datum.
+ * Jednou nastaví sloupcům formát text a řádky přepíše ze záznamu JSON (ten je vždy správně). Pak už se nic neděje.
+ */
+function zadOpravFormat_(sh) {
+  if (sh.getRange(1, 7).getNumberFormat() === '@') return;
+  sh.getRange(1, 1, sh.getMaxRows(), ZAD_HLAVICKA.length).setNumberFormat('@');
+  var t = zadNactiList_(sh);
+  t.list.forEach(function (q) { sh.getRange(t.row[q.id], 1, 1, ZAD_HLAVICKA.length).setValues([zadRadek_(q)]); });
 }
 
 /** Přečte list: { list: [žádosti], row: { id: číslo řádku } }. */
@@ -62,14 +79,12 @@ function zadostNajdi_(id) {
 
 /** Uloží žádost (nová = přidá řádek, existující = přepíše řádek). Volat jen pod zámkem skriptu. */
 function zadostUloz_(q) {
-  var sh = zadList_(), t = zadNactiList_(sh);
-  var row = [q.id, q.kind || 'doplneni', q.status || '', q.date || '', q.station || (q.from && q.from.station) || '',
-    q.shift || (q.from && q.from.shift) || '', q.at || '', q.updatedAt || q.decidedAt || q.at || '', JSON.stringify(q)];
+  var sh = zadList_(), t = zadNactiList_(sh), row = zadRadek_(q);
   if (t.row[q.id]) {
     sh.getRange(t.row[q.id], 1, 1, row.length).setValues([row]);
     t.list = t.list.map(function (x) { return x.id === q.id ? q : x; });
   } else {
-    sh.appendRow(row);
+    sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setNumberFormat('@').setValues([row]); // text, ne datum (Ž1)
     t.list.push(q);
   }
   zadCachePut_(t.list);

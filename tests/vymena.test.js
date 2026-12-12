@@ -58,3 +58,18 @@ test('výměna: převzetí zruší souběžné nabídky téhož dne, převzatá 
   assert.strictEqual(zadosti.find((q) => q.id === 'R9').status, 'zrušeno');
   assert.ok(!call('CB-vel', 'swapTake', { id: a.data.id }).ok);
 });
+
+test('storno jednoho zápisu výměny v jedné dávce stornuje i protějšek a zruší výměnu', () => {
+  const { call, data, zadosti, davek } = svet();
+  const c = call('CA-1', 'swapCreate', { date: '2027-01-03', station: 'Chrudim', shift: 'B', need: '' });
+  call('CB-1', 'swapTake', { id: c.data.id });
+  call('CA-vel', 'swapDecide', { id: c.data.id, decision: 'approve' });
+  call('CB-vel', 'swapDecide', { id: c.data.id, decision: 'approve' });
+  const n = davek();
+  const r = call('CA-vel', 'storno', { id: data.records.find((x) => x.pid === 'CA-1').id });
+  assert.ok(r.ok, r.error);
+  assert.strictEqual(davek(), n + 1);
+  assert.ok(r.data.swapCancelled && r.data.partner === 'CB-1' && !r.data.partnerError);
+  assert.strictEqual(data.records.filter((x) => x.status === 'storno').length, 2);
+  assert.strictEqual(zadosti[0].status, 'zrušeno');
+});

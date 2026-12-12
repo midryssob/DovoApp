@@ -107,3 +107,17 @@ test('S3: volitelná změna dávku nezastaví', () => {
   ] }));
   assert.strictEqual(S.request(a.id).status, 'převzato');
 });
+
+test('Ž1: starý list s časy převedenými na datum se jednou opraví ze záznamu JSON, nové řádky jsou text', () => {
+  const ctx = server(), S = ctx.Server;
+  const q = { id: 'R1', status: 'čeká', date: '2027-01-07', at: '2026-12-06T10:00:00' };
+  const sh = ctx.SpreadsheetApp.openById('x').insertSheet('ŽÁDOSTI VÝVOJ'); // bez textového formátu (jako převod 6. 12.)
+  sh.getRange(1, 1, 1, 9).setValues([ctx.ZAD_HLAVICKA]);
+  sh.getRange(2, 1, 1, 9).setValues([ctx.zadRadek_(q)]);
+  assert.ok(sh.radky[1][6] instanceof Date);
+  const n = S.transact(() => ({ req: { date: '2027-01-08' } }));
+  assert.strictEqual(sh.radky[1][6], '2026-12-06T10:00:00');
+  assert.strictEqual(typeof sh.radky[2][6], 'string');
+  assert.strictEqual(sh.radky.length, 3);
+  assert.ok(n.id);
+});

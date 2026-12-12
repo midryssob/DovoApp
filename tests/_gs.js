@@ -11,11 +11,16 @@ function napodobeneSluzby() {
       nazev, radky,
       getLastRow: () => radky.length,
       getMaxRows: () => 1000,
-      getRange: (r, c, nr, nc) => ({
-        setValues: (v) => { v.forEach((x, i) => { radky[r - 1 + i] = x.slice(); }); return { setFontWeight() {} }; },
-        getValues: () => radky.slice(r - 1, r - 1 + nr).map((x) => x.slice()),
-        setNumberFormat() { return this; }, setFontWeight() { return this; }
-      }),
+      formaty: {},
+      getRange(r, c, nr, nc) {
+        const sh = this;
+        return {
+          setValues: (v) => { v.forEach((x, i) => { radky[r - 1 + i] = x.map((h) => (sh.formaty[c] !== '@' && /^\d{4}-\d{2}-\d{2}T/.test(h) ? new Date(h) : h)); }); return { setFontWeight() {} }; },
+          getValues: () => radky.slice(r - 1, r - 1 + nr).map((x) => x.slice()),
+          getNumberFormat: () => sh.formaty[c] || '',
+          setNumberFormat(f) { if (r === 1) for (let k = c; k < c + (nc || 1); k++) sh.formaty[k] = f; return this; }, setFontWeight() { return this; }
+        };
+      },
       appendRow: (x) => radky.push(x.slice()),
       deleteRow: (r) => radky.splice(r - 1, 1),
       setFrozenRows() {}
