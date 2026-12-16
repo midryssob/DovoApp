@@ -220,7 +220,7 @@ var Logic = (function () {
     if (target) return target === u.station && this.shiftOn(date) === u.shift;
     return p.station === u.station && p.shift === u.shift;
   };
-  M.canSeeCodes = function (u, p) { return u.role !== 'Příslušník' || u.id === p.id; };
+  M.canSeeCodes = function (u, p) { return true; }; // kódy nepřítomnosti vidí všichni (rozhodnutí 16. 12. 2026); dřív jen velitelské role a správce
 
   /* Dovolená D n se ve směně dne (stanice + směna na službě) smí zapsat jen jednou. */
   M.slotTaken = function (p, date, code) {

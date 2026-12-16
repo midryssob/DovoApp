@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-16 – kódy nepřítomnosti vidí všichni (0.5.6)
+- Rozhodnutí správce: důvod nepřítomnosti (kód) u ostatních vidí každý přihlášený, nejen velitelské role a správce. `Logic.gs` `canSeeCodes` vždy true; `Api.gs` `month` vrací seznam nepřítomných se jménem a kódem i příslušníkům (dřív jen počet).
+- Podnět: hlášení „Android ukazuje jen nepřítomen, iOS D2/D3“ – rozdíl nebyl v zařízení, ale v roli přihlášeného (příslušník s oprávněním Editor kódy neviděl, i když je smí zapisovat).
+- Novinky. `DOVOAPP_VERZE` = 0.5.6.
+
 ## 2026-12-16 – Správa aplikace: jak server vidí osobu (0.5.5)
 - `Sprava.gs` op `osoba` + Správa aplikace v rozhraní: podle části jména nebo e-mailu ukáže, jakou roli, oprávnění (Editor/Čtenář), funkci velitele a zda kartu Velitel osobě server přiděluje. Pro dohledání hlášení typu „nevidím kartu Velitel“ bez přihlášení za uživatele.
 - Podnět: hlášení, že Hodek (Chrudim A, Velitel, Editor) nevidí kartu Velitel; data VÝVOJ i Config.gs jsou v pořádku, podle pravidla kartu mít má.

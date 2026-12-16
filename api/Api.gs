@@ -211,7 +211,7 @@ var Api = (function () {
         });
         days.push({
           date: d, day: L.czDay(d), shift: c.shift, holiday: c.holiday, status: c.status, lacks: c.lacks, osob: c.cnt.osob, min: c.min.min,
-          absent: u.role === 'Příslušník' ? abs.length : abs, dopl: c.dop.map(function (x) { return x.p.name; })
+          absent: abs, dopl: c.dop.map(function (x) { return x.p.name; })
         });
       }
       return { ym: ym, station: st, shift: shift, days: days, today: ctx.today };

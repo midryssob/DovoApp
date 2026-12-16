@@ -532,6 +532,12 @@ function extraSheet() {
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
   {
+    d: '2026-12-16',
+    t: [
+      'Na obrazovkách Směna a Měsíc teď všichni vidí důvod nepřítomnosti kolegů (D 1, VZS, FPD…), ne jen „nepřítomen“.'
+    ]
+  },
+  {
     d: '2026-12-12',
     t: [
       'Správci aplikace mají v nabídce účtu novou položku Správa aplikace (správci, e-maily navíc, odhlášení zařízení, smazání hesla uživatele, úklid zkušebních záznamů).',
