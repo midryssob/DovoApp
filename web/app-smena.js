@@ -4,7 +4,7 @@
 
 /* ---------- Směna (den) ---------- */
 function stationSelect(id, val) {
-  if (!S.me.perms.allStations) return '';
+  if (!S.me.perms.allStations && !S.me.perms.otherStations) return ''; // Správce a velitelé (jen ke čtení)
   return (
     '<select class="sel" id="' +
     id +

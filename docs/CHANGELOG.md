@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-16 – velitelé vidí i jiné stanice (0.5.7)
+- `Api.gs` `stationAllowed`: přehled jiné stanice (Směna, Měsíc, Přehled velitele) smí kromě Správce i každý, kdo má kartu Velitel (velitelská role + Editor). Jen ke čtení – zápis dál hlídá `canEdit` (vlastní stanice/směna). „Všechny stanice“ v Přehledu velitele zůstává jen pro Správce. `me` vrací `perms.otherStations`; web podle něj ukáže výběr stanice na Směně a v Měsíci.
+- Podnět: Hodek (Velitel družstva, Chrudim A) dostal v Přehledu velitele „Přehled jiné stanice není pro vaši roli dostupný“.
+- Test `tests/stanice.test.js`. Novinky. `DOVOAPP_VERZE` = 0.5.7.
+
 ## 2026-12-16 – Android: systémové lišty v barvě aplikace (web)
 - `theme-color` (index.html, offline.html, manifest) = barva pozadí aplikace (#f3f4f6, tmavý motiv #0e1115) místo červené #c8102e; `applyTheme` ji nastaví podle zvoleného motivu. V nainstalované aplikaci na Androidu tak stavový řádek i spodní navigační lišta splynou s aplikací jako na iOS. Úplné skrytí stavového řádku (`display: fullscreen`) záměrně ne – zmizely by hodiny a oznámení.
 - Novinky.

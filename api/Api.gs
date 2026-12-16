@@ -21,7 +21,8 @@ var Api = (function () {
   function stepDate(m, sh, from, dir) { var d = from; for (var i = 0; i < 400; i++) { d = L.addDays(d, dir); if (d > m.yearEnd() || d < '2000-01-01') return null; if (m.shiftOn(d) === sh) return d; } return null; }
   function pendingReqs(B, date, st, sh) { return zadosti(B).filter(function (q) { return q.status === 'čeká' && q.date === date && ((q.station === st && q.shift === sh) || (q.forStation === st && q.forShift === sh)); }); }
   function userOut(u) { var o = pub(u); o.role = u.role; o.email = u.email; return o; }
-  function stationAllowed(u, st) { return u.role === 'Správce' || u.station === st; }
+  /* Přehled jiné stanice (Směna, Měsíc, Velitel) smí Správce a velitelé s kartou Velitel – jen ke čtení; zápis dál hlídá canEdit. */
+  function stationAllowed(u, st) { return u.role === 'Správce' || u.station === st || isCommander(u); }
 
   /* ===== Společné pomocné funkce (C4): jedno pravidlo = jedno místo ===== */
   /** Všechny žádosti a výměny (prázdné pole, když backend žádosti nemá). */
@@ -172,7 +173,7 @@ var Api = (function () {
         fpd: now.fpd, fpdEnd: end.fpd, qcur: (function () { var qd = konecCtvrtleti(m.s.year, Math.ceil(+t.slice(5, 7) / 3)); return { date: qd, fpd: m.ledger(u, qd).fpd }; })(), quarters: [1, 2, 3, 4].map(function (q) { var qe = konecCtvrtleti(m.s.year, q); return { q: q, date: qe, fpd: m.ledger(u, qe).fpd }; }), dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed,
         vzs: now.vzs, lots: now.lots, expired: now.expired, next: next, hist: hist,
         nextLeave: (function () { var r = m.d.records.filter(function (x) { return x.pid === u.id && x.date >= t && x.status !== 'storno' && m.codes[x.code] && m.codes[x.code].dov; }).sort(podleData)[0]; return r ? { date: r.date, day: L.czDay(r.date), code: r.code } : null; })(),
-        perms: { write: !!u.canWrite, commander: isCommander(u), allStations: u.role === 'Správce' },
+        perms: { write: !!u.canWrite, commander: isCommander(u), allStations: u.role === 'Správce', otherStations: stationAllowed(u, '') },
         turnus: { shift: m.s.anchorShift, date: m.s.anchorDate } // kotva turnusu: rozhraní si směnu dne spočítá samo (V6)
       };
     },

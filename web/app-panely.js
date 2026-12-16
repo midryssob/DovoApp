@@ -535,7 +535,8 @@ var NOVINKY = [
     d: '2026-12-16',
     t: [
       'Na obrazovkách Směna a Měsíc teď všichni vidí důvod nepřítomnosti kolegů (D 1, VZS, FPD…), ne jen „nepřítomen“.',
-      'Android: horní a spodní lišta telefonu má barvu aplikace (dřív červená), aplikace tak působí přes celý displej jako na iPhonu.'
+      'Android: horní a spodní lišta telefonu má barvu aplikace (dřív červená), aplikace tak působí přes celý displej jako na iPhonu.',
+      'Velitelé si na obrazovkách Směna, Měsíc a Velitel mohou zobrazit i jinou stanici (jen k nahlédnutí, zapisovat lze dál jen na své).'
     ]
   },
   {
