@@ -5,6 +5,7 @@
 - Pomocné `reqTargets` / `reqHits` / `reqShiftLabel` / `editorZadosti`: vyřídit smí editor kterékoli oslovené směny; `candidates` u žádosti nabízí volné členy oslovených směn (a přesun sloužících) jen s požadovanou funkcí (`needOk`); `reqDecide` odmítne osobu bez funkce (kromě Správce). Přehledy (Velitel, měsíc) ukazují oslovené směny jako „A/B“, u vyřízené směnu vybrané osoby.
 - Web: formulář žádosti – Den, Stanice, „kterákoli volná směna“ (doporučeno) nebo konkrétní směna, Potřebuji, Poznámka. Řádek žádosti ukazuje „hledá …“, výběr osoby to připomene. Novinky.
 - Testy `tests/doplneni.test.js`. `DOVOAPP_VERZE` = 0.5.8.
+- Ověřeno v aplikaci na VÝVOJ (žádost „kterákoli volná směna“ + Velitel, nabídka jen velitelů/zástupců, duplicita a neznámá funkce odmítnuty, testovací žádost zamítnuta). PROVOZ nasazen 16. 12. 2026 po schválení (DovoApp API PROVOZ 0.5.8).
 
 ## 2026-12-16 – velitelé vidí i jiné stanice (0.5.7)
 - `Api.gs` `stationAllowed`: přehled jiné stanice (Směna, Měsíc, Přehled velitele) smí kromě Správce i každý, kdo má kartu Velitel (velitelská role + Editor). Jen ke čtení – zápis dál hlídá `canEdit` (vlastní stanice/směna). „Všechny stanice“ v Přehledu velitele zůstává jen pro Správce. `me` vrací `perms.otherStations`; web podle něj ukáže výběr stanice na Směně a v Měsíci.
