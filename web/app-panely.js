@@ -1104,6 +1104,9 @@ function spravaRender(st) {
       '<select id="spRozsah" class="inp"><option value="test">Zkušební zápisy a žádosti s poznámkou TEST</option><option value="zkusebni">Všechny zkušební zápisy</option><option value="vse">Vše včetně všech žádostí a výměn</option></select>' +
       '<input id="spPotvrz" class="inp mt" style="display:none" placeholder="Pro smazání všeho napište: SMAZAT VŠE">' +
       '<button class="btn sec block mt" id="spSmaz">Smazat záznamy</button>' +
+      '<label class="f" for="spOsoba">Jak server vidí osobu (role, oprávnění, karta Velitel)</label>' +
+      '<div class="row2"><input id="spOsoba" class="inp" placeholder="jméno nebo e-mail"><button class="btn sec" id="spOsobaHledat">Zjistit</button></div>' +
+      '<div id="spOsobaVysl"></div>' +
       '<div id="spMsg"></div>'
   );
   var msg = function (t, chyba) {
@@ -1205,5 +1208,40 @@ function spravaRender(st) {
   );
   $('#spRozsah').onchange = function () {
     $('#spPotvrz').style.display = this.value === 'vse' ? '' : 'none';
+  };
+  $('#spOsobaHledat').onclick = function () {
+    var out = $('#spOsobaVysl');
+    out.innerHTML = '<div class="muted">Hledám…</div>';
+    call('sprava', { op: 'osoba', hledat: $('#spOsoba').value.trim() })
+      .then(function (r) {
+        out.innerHTML = r.osoby.length
+          ? r.osoby
+              .map(function (o) {
+                return (
+                  '<div class="item wrap"><div><b>' +
+                  esc(o.jmeno) +
+                  '</b> · ' +
+                  esc(o.stanice + ' ' + o.smena) +
+                  '<div class="muted">' +
+                  esc(o.emaily || 'bez e-mailu') +
+                  '</div>' +
+                  '<div>Role: <b>' +
+                  esc(o.role) +
+                  '</b> · oprávnění: ' +
+                  esc(o.opravneni) +
+                  (o.zapis ? ' (zápis)' : ' (jen čtení)') +
+                  ' · velitel: ' +
+                  (o.velitel ? 'ano' : 'ne') +
+                  ' · karta Velitel: <b>' +
+                  (o.kartaVelitel ? 'ano' : 'ne') +
+                  '</b></div></div></div>'
+                );
+              })
+              .join('')
+          : '<div class="muted">Nikdo neodpovídá.</div>';
+      })
+      .catch(function (e) {
+        out.innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+      });
   };
 }

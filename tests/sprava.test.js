@@ -102,3 +102,16 @@ test('S6: služba Google a zámek → obecná hláška; hláška z pravidel proj
   assert.strictEqual(r.error, 'Tento e-mail už je správce.');
   assert.strictEqual(u.zaznam[0][0], 'warn');
 });
+
+test('dotaz na osobu: role, oprávnění a karta Velitel podle serveru', () => {
+  const { ctx, S } = server();
+  ctx.Server.load = () => ({ persons: [
+    { name: 'Hodek Milan', station: 'Chrudim', shift: 'A', emails: ['h@x.cz'], role: 'Velitel družstva', opr: 'Editor', canWrite: true, vel: true },
+    { name: 'Tesař Jan', station: 'Chrudim', shift: 'A', emails: ['t@x.cz'], role: 'Příslušník', opr: 'Čtenář', canWrite: false }
+  ] });
+  const r = S('osoba', { hledat: 'hodek' });
+  assert.strictEqual(r.osoby.length, 1);
+  assert.strictEqual(r.osoby[0].kartaVelitel, true);
+  assert.strictEqual(S('osoba', { hledat: 't@x' }).osoby[0].kartaVelitel, false);
+  assert.throws(() => S('osoba', { hledat: 'ab' }), /3 znaky/);
+});

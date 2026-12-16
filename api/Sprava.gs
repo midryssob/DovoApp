@@ -86,6 +86,21 @@ function sprava_(op, a, kdo, token) {
     log('smazáno heslo a odhlášena zařízení: ' + em);
     return { mel: mel };
   }
+  if (op === 'osoba') {
+    // Jak server vidí osobu: role, oprávnění, funkce a zda vidí kartu Velitel (pro dohledání „proč nevidím…“).
+    var hledat = String(a.hledat || '').trim().toLowerCase();
+    if (hledat.length < 3) throw new Error('Zadejte aspoň 3 znaky jména nebo e-mailu.');
+    var VELITELE = ['Správce', 'Velitel stanice', 'Velitel čety', 'Velitel družstva'];
+    var nalez = Server.load().persons.filter(function (p) {
+      return String(p.name).toLowerCase().indexOf(hledat) >= 0 || (p.emails || [p.email]).some(function (e) { return String(e || '').indexOf(hledat) >= 0; });
+    }).slice(0, 10).map(function (p) {
+      return { jmeno: p.name, stanice: p.station, smena: p.shift, emaily: (p.emails || [p.email]).filter(String).join(', '), role: p.role,
+        opravneni: p.opr || '', zapis: !!p.canWrite, velitel: !!p.vel, zastVelitele: !!p.zv,
+        kartaVelitel: p.role === 'Správce' || (VELITELE.indexOf(p.role) >= 0 && !!p.canWrite) };
+    });
+    log('dotaz na osobu „' + hledat + '“ (' + nalez.length + ')');
+    return { osoby: nalez };
+  }
   if (op === 'smazatZaznamy') {
     var n2 = smazatZaznamy_(String(a.rozsah || 'test'), String(a.potvrzeni || ''));
     log('smazány záznamy, rozsah ' + a.rozsah + ' (' + n2 + ')');

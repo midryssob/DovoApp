@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-16 – Správa aplikace: jak server vidí osobu (0.5.5)
+- `Sprava.gs` op `osoba` + Správa aplikace v rozhraní: podle části jména nebo e-mailu ukáže, jakou roli, oprávnění (Editor/Čtenář), funkci velitele a zda kartu Velitel osobě server přiděluje. Pro dohledání hlášení typu „nevidím kartu Velitel“ bez přihlášení za uživatele.
+- Podnět: hlášení, že Hodek (Chrudim A, Velitel, Editor) nevidí kartu Velitel; data VÝVOJ i Config.gs jsou v pořádku, podle pravidla kartu mít má.
+- Test v `sprava.test.js`. `DOVOAPP_VERZE` = 0.5.5.
+
 ## 2026-12-16 – zahřívání mezipaměti jen při změně (šetří limit běhu časovačů)
 - `Data.gs` `zahrejMezipamet`: časovač si nejdřív zjistí čas poslední změny SPRÁVCE a 9 souborů směn (pokročilá služba Drive v3, jen metadata) a znovu čte jen soubory změněné od minulého běhu nebo bez mezipaměti (zápis z aplikace, signál). Nezměněným jen prodlouží platnost mezipaměti (pod zámkem skriptu kvůli souběžnému zápisu). Jednou za hodinu a při ručním spuštění se načte vše (pojistka pro hodnoty ze vzorců, které čas změny souboru neposunou). Když čas změny zjistit nejde, zahřívá se celé jako dřív.
 - Důvod: běh časovače 26–31 min/den na server (rozpočet 30 min, limit účtu ~90 min sdílený se Správou stanic), 14. 12. vynecháno 20 zahřátí.
