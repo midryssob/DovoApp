@@ -1,5 +1,9 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-16 – Android: systémové lišty v barvě aplikace (web)
+- `theme-color` (index.html, offline.html, manifest) = barva pozadí aplikace (#f3f4f6, tmavý motiv #0e1115) místo červené #c8102e; `applyTheme` ji nastaví podle zvoleného motivu. V nainstalované aplikaci na Androidu tak stavový řádek i spodní navigační lišta splynou s aplikací jako na iOS. Úplné skrytí stavového řádku (`display: fullscreen`) záměrně ne – zmizely by hodiny a oznámení.
+- Novinky.
+
 ## 2026-12-16 – kódy nepřítomnosti vidí všichni (0.5.6)
 - Rozhodnutí správce: důvod nepřítomnosti (kód) u ostatních vidí každý přihlášený, nejen velitelské role a správce. `Logic.gs` `canSeeCodes` vždy true; `Api.gs` `month` vrací seznam nepřítomných se jménem a kódem i příslušníkům (dřív jen počet).
 - Podnět: hlášení „Android ukazuje jen nepřítomen, iOS D2/D3“ – rozdíl nebyl v zařízení, ale v roli přihlášeného (příslušník s oprávněním Editor kódy neviděl, i když je smí zapisovat).
