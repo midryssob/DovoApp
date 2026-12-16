@@ -229,4 +229,10 @@ function applyTheme() {
     S.theme === 'dark' ||
     (S.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  // Android (Chrome, nainstalovaná aplikace): stavový a navigační řádek systému mají barvu theme-color.
+  // Barva pozadí aplikace = aplikace působí přes celý displej jako na iOS (dřív červený pruh nahoře i dole).
+  // Obě značky (světlá/tmavá podle systému) dostanou barvu zvoleného motivu – platí i ruční volba motivu v účtu.
+  Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) {
+    m.setAttribute('content', dark ? '#0e1115' : '#f3f4f6');
+  });
 }
