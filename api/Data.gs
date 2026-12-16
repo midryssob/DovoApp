@@ -408,20 +408,13 @@ function zahrejMezipametBeh_(e, t0) {
 }
 
 /**
- * Časy poslední změny souborů z Disku Google (jen metadata, oprávnění drive.metadata.readonly), všechny dotazy naráz.
+ * Časy poslední změny souborů z Disku Google (pokročilá služba Drive v3, jen metadata – oprávnění drive.metadata.readonly).
  * Vrací { id: 'čas' } nebo null, když se nepodaří (pak se zahřívá celé jako dřív).
  */
 function zahrCasyZmen_(ids) {
   try {
-    var tok = ScriptApp.getOAuthToken(), out = {};
-    var res = UrlFetchApp.fetchAll(ids.map(function (id) {
-      return { url: 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=modifiedTime&supportsAllDrives=true',
-        headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true };
-    }));
-    for (var i = 0; i < ids.length; i++) {
-      if (res[i].getResponseCode() !== 200) { console.warn('Čas změny ' + ids[i] + ': HTTP ' + res[i].getResponseCode()); return null; }
-      out[ids[i]] = JSON.parse(res[i].getContentText()).modifiedTime || '';
-    }
+    var out = {};
+    ids.forEach(function (id) { out[id] = Drive.Files.get(id, { fields: 'modifiedTime', supportsAllDrives: true }).modifiedTime || ''; });
     return out;
   } catch (x) { console.warn('Časy změn souborů nezjištěny: ' + x.message); return null; }
 }

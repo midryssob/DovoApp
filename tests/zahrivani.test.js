@@ -4,13 +4,7 @@ const { nactiServer } = require('./_gs');
 
 function priprav(casy) {
   const ctx = nactiServer(['Data.gs', 'Tab.gs'], {
-    ScriptApp: { getOAuthToken: () => 'tok' },
-    UrlFetchApp: { fetchAll: (req) => { ctx.__drive++; return req.map((r) => {
-      const id = decodeURIComponent(r.url.split('/files/')[1].split('?')[0]);
-      return casy.chyba ? { getResponseCode: () => 403, getContentText: () => '' }
-        : { getResponseCode: () => 200, getContentText: () => JSON.stringify({ modifiedTime: casy[id] }) };
-    }); } },
-    __drive: 0
+    Drive: { Files: { get: (id) => { if (casy.chyba) throw new Error('403'); return { modifiedTime: casy[id] }; } } }
   });
   const files = { 'Chrudim|A': 'fA', 'Chrudim|B': 'fB', 'Seč|A': 'fS' };
   ctx.spravceId_ = () => 'spr';

@@ -1,7 +1,7 @@
 # CHANGELOG – DovoApp
 
 ## 2026-12-16 – zahřívání mezipaměti jen při změně (šetří limit běhu časovačů)
-- `Data.gs` `zahrejMezipamet`: časovač si nejdřív zjistí čas poslední změny SPRÁVCE a 9 souborů směn (Disk Google, jen metadata, jeden hromadný dotaz) a znovu čte jen soubory změněné od minulého běhu nebo bez mezipaměti (zápis z aplikace, signál). Nezměněným jen prodlouží platnost mezipaměti (pod zámkem skriptu kvůli souběžnému zápisu). Jednou za hodinu a při ručním spuštění se načte vše (pojistka pro hodnoty ze vzorců, které čas změny souboru neposunou). Když čas změny zjistit nejde, zahřívá se celé jako dřív.
+- `Data.gs` `zahrejMezipamet`: časovač si nejdřív zjistí čas poslední změny SPRÁVCE a 9 souborů směn (pokročilá služba Drive v3, jen metadata) a znovu čte jen soubory změněné od minulého běhu nebo bez mezipaměti (zápis z aplikace, signál). Nezměněným jen prodlouží platnost mezipaměti (pod zámkem skriptu kvůli souběžnému zápisu). Jednou za hodinu a při ručním spuštění se načte vše (pojistka pro hodnoty ze vzorců, které čas změny souboru neposunou). Když čas změny zjistit nejde, zahřívá se celé jako dřív.
 - Důvod: běh časovače 26–31 min/den na server (rozpočet 30 min, limit účtu ~90 min sdílený se Správou stanic), 14. 12. vynecháno 20 zahřátí.
 - Nové oprávnění `drive.metadata.readonly` (appsscript.json) – **po nasazení hned potvrdit v editoru**, jinak server neodpovídá.
 - Testy `tests/zahrivani.test.js` (4).
