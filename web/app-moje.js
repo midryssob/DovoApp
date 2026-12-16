@@ -11,6 +11,7 @@ function reqItemHtml(q) {
   var sub = q.incoming
     ? 'žádá ' + shortName(q.by || '') + (q.srcShift ? ' · z ' + q.srcStation + ' ' + q.srcShift : '')
     : 'z ' + q.srcStation + ' ' + q.srcShift + ' pro ' + q.forStation + ' ' + q.forShift;
+  if (q.need) sub += ' · hledá ' + q.need.toLowerCase();
   var right = q.canDecide
     ? '<div class="end"><button class="pill accent" data-req="' +
       esc(q.id) +
@@ -52,7 +53,8 @@ function bindReqs(reqs) {
         { date: q.date, station: q.forStation, shift: q.forShift, day: czd(q.date) },
         q.id,
         q.srcStation,
-        q.srcShift
+        q.srcShift,
+        q.need
       );
     };
   });

@@ -243,35 +243,60 @@ function confirmCode(c, code) {
   };
 }
 
+/* Žádost o doplnění – výběr jako u výměny: stanice, „kterákoli volná směna“ nebo konkrétní směna, a „Potřebuji“ (funkce). */
+var REQ_NEEDS = ['Kdokoliv', 'Velitel', 'Strojník', 'Lezec', 'Strojník + lezec', 'Velitel + lezec'];
 function reqSheet(d) {
+  var stations = (S.me && S.me.stations) || ['Chrudim', 'Hlinsko', 'Seč'];
   openSheet(
     '<h3>Požádat o doplnění</h3><div class="sh-sub">Vaše směna: ' +
       esc(d.station + ' · ' + d.shift) +
-      '. Vyberte den a směnu, ze které chcete doplnit.</div>' +
+      '. Vyberte den, stanici a směnu, ze které chcete doplnit.</div>' +
       '<label class="f">Den</label><input type="date" class="sel" id="rdate" value="' +
       esc(d.date) +
       '" style="width:100%">' +
+      '<label class="f">Stanice</label><select class="sel" id="rst" style="width:100%">' +
+      stations
+        .map(function (x) {
+          return '<option' + (x === d.station ? ' selected' : '') + '>' + esc(x) + '</option>';
+        })
+        .join('') +
+      '</select>' +
       '<div id="rgrid"></div><div id="rpick"></div>'
   );
+  var cache = {};
   function grid(date) {
+    var station = $('#rst').value;
+    $('#rpick').innerHTML = '';
     $('#rgrid').innerHTML = '<div class="skeleton mt"></div>';
-    call('freeCrews', { date: date })
+    (cache[date] ? Promise.resolve(cache[date]) : call('freeCrews', { date: date }))
       .then(function (list) {
+        cache[date] = list;
         var ORD = ['A', 'B', 'C'],
           mi = ORD.indexOf(d.shift),
           prev = ORD[(mi + 2) % 3],
           next = ORD[(mi + 1) % 3];
-        list = list
+        var mine = list
+          .filter(function (x) {
+            return x.station === station && !(x.station === d.station && x.shift === d.shift);
+          })
           .map(function (x) {
             x.rel = x.shift === prev ? 'přede mnou' : x.shift === next ? 'za mnou' : '';
             return x;
-          })
-          .sort(function (a, b) {
-            return (a.rel ? 0 : 1) - (b.rel ? 0 : 1);
           });
+        var volne = mine.filter(function (x) {
+          return !x.duty;
+        });
+        var any = volne.length
+          ? '<button class="item" aria-pressed="false" data-rs="' +
+            esc(station) +
+            '|*"><div class="main"><div class="t">' +
+            esc(station + ' · kterákoli volná směna (' + volne.map(function (x) { return x.shift; }).join(', ') + ')') +
+            '</div><div class="s">Žádost dostanou editoři všech volných směn, vyřídí ji první z nich.</div></div><div class="end"><span class="pill info" data-st="doporučeno">doporučeno</span></div></button>'
+          : '';
         $('#rgrid').innerHTML =
-          '<div class="note mt" id="rhint">Vyberte směnu a stanici, ze které chcete doplnit.</div><div class="list">' +
-          list
+          '<div class="note mt" id="rhint">Vyberte, ze které směny chcete doplnit.</div><div class="list">' +
+          any +
+          mine
             .map(function (x) {
               return (
                 '<button class="item" aria-pressed="false" data-rs="' +
@@ -279,7 +304,7 @@ function reqSheet(d) {
                 '|' +
                 esc(x.shift) +
                 '"><div class="main"><div class="t">' +
-                esc(x.station + ' · směna ' + x.shift + (x.rel ? ' · bezprostředně ' + x.rel : '')) +
+                esc(x.station + ' · směna ' + x.shift + (x.duty ? ' · ve službě (přesun)' : '') + (x.rel ? ' · bezprostředně ' + x.rel : '')) +
                 '</div><div class="s">' +
                 esc(x.osob + ' / ' + x.min + ' osob' + (x.lacks.length ? ' · chybí ' + x.lacks.join(', ') : '')) +
                 '</div></div><div class="end"><span class="pill info" data-st="' +
@@ -291,7 +316,7 @@ function reqSheet(d) {
             })
             .join('') +
           '</div>';
-        // Výběr směny: ostatní možnosti se skryjí, u vybrané je místo stavu „Zrušit výběr“; opětovné klepnutí vrátí celý seznam.
+        // Výběr: ostatní možnosti se skryjí, u vybrané je místo stavu „Zrušit výběr“; opětovné klepnutí vrátí celý seznam.
         function select(btn) {
           Array.prototype.forEach.call(document.querySelectorAll('[data-rs]'), function (b) {
             var on = b === btn,
@@ -302,9 +327,7 @@ function reqSheet(d) {
             pl.textContent = on ? 'Zrušit výběr' : pl.getAttribute('data-st');
             pl.className = 'pill ' + (on ? 'accent' : 'info');
           });
-          $('#rhint').textContent = btn
-            ? 'Vybraná směna (klepnutím výběr zrušíte):'
-            : 'Vyberte směnu a stanici, ze které chcete doplnit.';
+          $('#rhint').textContent = btn ? 'Vybraná směna (klepnutím výběr zrušíte):' : 'Vyberte, ze které směny chcete doplnit.';
           if (!btn) $('#rpick').innerHTML = '';
         }
         Array.prototype.forEach.call(document.querySelectorAll('[data-rs]'), function (b) {
@@ -315,24 +338,36 @@ function reqSheet(d) {
             }
             var p = b.getAttribute('data-rs').split('|');
             select(b);
-            pick(date, p[0], p[1]);
+            pick(date, p[0], p[1], volne);
           };
         });
       })
       .catch(fail);
   }
-  function pick(date, station, shift) {
+  function pick(date, station, shift, volne) {
+    var kde =
+      shift === '*'
+        ? 'kterékoli volné směny stanice <b>' + esc(station) + '</b> (' + esc(volne.map(function (x) { return x.shift; }).join(', ')) + ')'
+        : 'směny <b>' + esc(station + ' · ' + shift) + '</b>';
     $('#rpick').innerHTML =
-      '<div class="note mt">Doplnit ze směny <b>' +
-      esc(station + ' · ' + shift) +
-      '</b> na vaši směnu <b>' +
+      '<div class="note mt">Doplnit z ' +
+      kde +
+      ' na vaši směnu <b>' +
       esc(d.station + ' · ' + d.shift) +
       '</b>, ' +
       esc(czd(date)).replace(/\.$/, '') +
-      '. Žádost dostanou editoři vybrané směny (OSOBY, sloupec Oprávnění = Editor).</div>' +
+      '. Žádost dostanou editoři ' +
+      (shift === '*' ? 'těchto směn' : 'vybrané směny') +
+      ' (OSOBY, sloupec Oprávnění = Editor).</div>' +
+      '<label class="f">Potřebuji</label><select class="sel" id="rneed" style="width:100%">' +
+      REQ_NEEDS.map(function (x) {
+        return '<option>' + esc(x) + '</option>';
+      }).join('') +
+      '</select><div class="muted" style="font-size:12px">Při výběru funkce nabídne editor jen ty, kdo ji mají v evidenci (u kombinace obě).</div>' +
       '<label class="f">Poznámka</label><input class="sel" id="rnote" style="width:100%" placeholder="např. nemocný kolega">' +
       '<button class="btn block mt" id="rsend">Odeslat žádost</button>';
     $('#rsend').onclick = function () {
+      var need = $('#rneed').value;
       $('#rsend').disabled = true;
       call('reqFill', {
         station: station,
@@ -340,6 +375,7 @@ function reqSheet(d) {
         forStation: d.station,
         forShift: d.shift,
         date: date,
+        need: need === 'Kdokoliv' ? '' : need,
         note: $('#rnote').value
       })
         .then(function () {
@@ -354,12 +390,14 @@ function reqSheet(d) {
     };
   }
   $('#rdate').onchange = function () {
-    $('#rpick').innerHTML = '';
     grid(this.value);
+  };
+  $('#rst').onchange = function () {
+    grid($('#rdate').value);
   };
   grid(d.date);
 }
-function fillSheet(d, reqId, srcSt, srcSh) {
+function fillSheet(d, reqId, srcSt, srcSh, need) {
   loadingSheet('Doplnit směnu');
   // U žádosti vrací server volné členy oslovené směny i sloužící, které lze přesunout (směna zůstane na minimu).
   call('candidates', reqId ? { date: d.date, station: d.station, req: reqId } : { date: d.date, station: d.station })
@@ -417,7 +455,7 @@ function fillSheet(d, reqId, srcSt, srcSh) {
                 '<div class="row2"><button class="btn sec" id="bk">Zpět</button><button class="btn" id="ok">Doplnit</button></div><div id="msg"></div>'
             );
             $('#bk').onclick = function () {
-              fillSheet(d, reqId, srcSt, srcSh);
+              fillSheet(d, reqId, srcSt, srcSh, need);
             };
             $('#ok').onclick = function () {
               this.disabled = true;
@@ -446,7 +484,9 @@ function fillSheet(d, reqId, srcSt, srcSh) {
           (reqId
             ? '<br>Nabídka: volní členové směny ' +
               esc(srcSt + ' ' + srcSh) +
-              ' a sloužící, bez kterých směna zůstane na minimu (přesun).</div>'
+              ' a sloužící, bez kterých směna zůstane na minimu (přesun).' +
+              (need ? '<br>Hledá se: <b>' + esc(need.toLowerCase()) + '</b> – nabídka obsahuje jen ty, kdo funkci mají v evidenci.' : '') +
+              '</div>'
             : '<br>Nabídka nezahrnuje členy doplňované směny ani lidi, kteří ten den slouží.</div>') +
           '<input class="inp" id="flt" placeholder="Hledat jméno nebo stanici" autocomplete="off"><div class="list mt" id="cands"></div>'
       );
@@ -534,6 +574,7 @@ var NOVINKY = [
   {
     d: '2026-12-16',
     t: [
+      'Žádost o doplnění má stejný výběr jako výměna: zvolíte stanici a buď „kterákoli volná směna“ (žádost dostanou editoři všech volných směn a vyřídí ji první z nich), nebo konkrétní směnu. V „Potřebuji“ můžete vybrat funkci – velitel, strojník, lezec, strojník + lezec, velitel + lezec. Editor pak nabídne jen lidi, kteří funkci mají v evidenci.',
       'Na obrazovkách Směna a Měsíc teď všichni vidí důvod nepřítomnosti kolegů (D 1, VZS, FPD…), ne jen „nepřítomen“.',
       'Android: horní a spodní lišta telefonu má barvu aplikace (dřív červená), aplikace tak působí přes celý displej jako na iPhonu.',
       'Velitelé si na obrazovkách Směna, Měsíc a Velitel mohou zobrazit i jinou stanici (jen k nahlédnutí, zapisovat lze dál jen na své).'

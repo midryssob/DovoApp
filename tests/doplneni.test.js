@@ -24,6 +24,7 @@ function svet() {
     auth: { check: (t) => String(t).toLowerCase(), hasPassword: () => true },
     load: () => data, today: () => '2026-12-10', requests: () => zadosti,
     transact: (fn) => { const res = fn(data) || {}; if (res.ops) return res.ops.map((o) => B.transact(() => o)); if (res.add) { const r = Object.assign({ id: 'N' + data.records.length, status: '' }, res.add); data.records.push(r); return r; }
+      if (res.req) { const r = Object.assign({ id: 'R' + (zadosti.length + 1), status: 'čeká' }, res.req); zadosti.push(r); return r; }
       if (res.reqDecide) { const q = zadosti.find((x) => x.id === res.reqDecide.id); q.status = res.reqDecide.status; q.pid = res.reqDecide.pid; return q; } return null; }
   };
   const call = (kdo, action, args) => ctx.Api.dispatch({ token: kdo + '@x', action, args }, B);
@@ -117,4 +118,41 @@ test('S3: dva editoři vyřizují stejnou žádost – zapíše se jen první, d
   const r = call('HA-vel', 'reqDecide', { id: 'R1', decision: 'approve', pid: 'HA-3' });
   assert.ok(!r.ok && /vyřízena/.test(r.error));
   assert.strictEqual(data.records.length, 1);
+});
+
+/* Žádost „kterákoli volná směna“ s požadovanou funkcí (stejný výběr jako u výměny). */
+function svetFunkce() {
+  const s = svet();
+  const osoba = (id, st, sh, extra) => Object.assign({ id, name: id, station: st, shift: sh, rank: 'stržm.', role: 'Příslušník', canWrite: false, email: id + '@x' }, extra || {});
+  s.data.persons.push(osoba('HB-vel', 'Hlinsko', 'B', { vel: true, canWrite: true, role: 'Velitel družstva' }),
+    osoba('HC-ed', 'Hlinsko', 'C', { canWrite: true, str: true }), osoba('HC-vel', 'Hlinsko', 'C', { zv: true }));
+  return s;
+}
+const ZADOST = { station: 'Hlinsko', shift: '*', forStation: 'Chrudim', forShift: 'A', date: '2027-01-03' };
+
+test('kterákoli volná směna: uloží volné směny a funkci, vyřídí editor kterékoli z nich', () => {
+  const s = svetFunkce();
+  const r = s.call('CA-vel', 'reqFill', Object.assign({ need: 'Velitel' }, ZADOST));
+  assert.ok(r.ok, r.error);
+  const q = s.zadosti.find((x) => x.id === r.data.id);
+  assert.deepStrictEqual([q.offShifts.join(), q.need, q.to.sort().join()], ['B,C', 'Velitel', 'HB-vel,HC-ed']);
+  const mB = s.call('HB-vel', 'me', {}), mC = s.call('HC-ed', 'me', {});
+  assert.ok(mB.data.reqs.some((x) => x.id === q.id && x.incoming && x.canDecide && x.srcShift === 'B/C' && x.need === 'Velitel'));
+  assert.ok(mC.data.reqs.some((x) => x.id === q.id && x.canDecide));
+  // nabídka: jen volní z B a C s funkcí velitel (velitel nebo zástupce)
+  const c = s.call('HB-vel', 'candidates', { date: '2027-01-03', req: q.id });
+  assert.ok(c.ok, c.error);
+  assert.strictEqual(c.data.map((p) => p.name).sort().join(','), 'HB-vel,HC-vel');
+  assert.ok(/hledá funkci/.test(s.call('HC-ed', 'reqDecide', { id: q.id, decision: 'approve', pid: 'HB-1' }).error));
+  const ok = s.call('HC-ed', 'reqDecide', { id: q.id, decision: 'approve', pid: 'HC-vel' });
+  assert.ok(ok.ok, ok.error);
+  assert.strictEqual(s.data.records[s.data.records.length - 1].code, 'DOPL');
+  assert.strictEqual(q.status, 'schváleno');
+});
+
+test('reqFill: neznámá funkce a souběžná žádost na stejnou směnu se odmítnou', () => {
+  const s = svetFunkce();
+  assert.ok(/Neznámá požadovaná funkce/.test(s.call('CA-vel', 'reqFill', Object.assign({ need: 'Kuchař' }, ZADOST)).error));
+  s.zadosti.push({ id: 'R9', status: 'čeká', date: '2027-01-03', station: 'Hlinsko', shift: 'B', forStation: 'Chrudim', forShift: 'A' });
+  assert.ok(/už čeká/.test(s.call('CA-vel', 'reqFill', ZADOST).error));
 });

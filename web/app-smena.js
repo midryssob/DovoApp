@@ -266,7 +266,8 @@ function viewDay() {
             { date: q.date, station: q.forStation, shift: q.forShift, day: d.day },
             q.id,
             q.srcStation,
-            q.srcShift
+            q.srcShift,
+            q.need
           );
         };
       });
