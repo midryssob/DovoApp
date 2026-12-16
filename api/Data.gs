@@ -363,7 +363,9 @@ function cacheClear_() { CacheService.getScriptCache().remove('dt_n'); }
 /**
  * Zahřátí mezipaměti – spouští časovač (Spouštěče → zahrejMezipamet, každých 15 minut).
  * Načte SPRÁVCE i soubory směn předem a rovnou je uloží, takže uživatel skoro nikdy nečeká
- * na čtení 10 tabulek (studený start, v provozu cca 20–27 s). Do tabulek nic nezapisuje.
+ * na čtení 10 tabulek (studený start, v provozu cca 20–40 s). Do tabulek nic nezapisuje.
+ * Šetří limit běhu: čte jen soubory, které se od minulého běhu změnily (čas změny z Disku);
+ * nezměněným jen prodlouží platnost mezipaměti. Jednou za hodinu (a při ručním spuštění) načte vše.
  * V noci (22–5 h) se přeskakuje kvůli dennímu limitu běhu časovačů (90 min).
  */
 function zahrejMezipamet(e) {
@@ -374,15 +376,54 @@ function zahrejMezipamet(e) {
   try { zahrejMezipametBeh_(e, t0); } finally { if (e) behZapis_(Date.now() - t0, false); }
 }
 function zahrejMezipametBeh_(e, t0) {
-  cachePut_(readSpravce_());
-  CacheService.getScriptCache().remove('tab_files');
+  var c = CacheService.getScriptCache();
+  var plne = !e || !c.get('zahr_plne'); // ručně vždy celé; časovačem celé jednou za hodinu (pojistka pro změny vzorců, které čas změny souboru neposunou)
+  var files = tabCteniZapnuto_() ? tabSoubory_() : {};
+  var spId = spravceId_(), ids = [spId].concat(Object.keys(files).map(function (k) { return files[k]; }));
+  var mt = plne ? null : zahrCasyZmen_(ids);
+  if (!mt) { plne = true; mt = zahrCasyZmen_(ids) || {}; } // čas změny nezjištěn → načíst vše
+  var stare = {}; try { stare = JSON.parse(c.get('zahr_mt') || '{}'); } catch (x) { }
+  var zmena = function (id) { return plne || !mt[id] || mt[id] !== stare[id]; };
+  var keys = Object.keys(files).sort(), cist = [], spr = zmena(spId) || !c.get('dt_n');
+
+  // Nezměněné soubory: jen prodloužit platnost mezipaměti (bez čtení tabulek). Pod zámkem,
+  // aby souběžný zápis z aplikace (maže mezipaměť souboru pod stejným zámkem) nebyl přepsán starými daty.
+  var lock = LockService.getScriptLock();
+  if (lock.tryLock(10000)) {
+    try {
+      if (!spr) { var d = cacheGet_(); if (d) cachePut_(d); else spr = true; }
+      var hit = keys.length ? tabCacheGetVse_(keys) : {};
+      keys.forEach(function (k) { if (zmena(files[k]) || !hit[k]) cist.push(k); else tabCachePut_(k, hit[k]); });
+    } finally { lock.releaseLock(); }
+  } else { spr = true; cist = keys; }
+
   var n = 0;
-  if (tabCteniZapnuto_()) {
-    var files = tabSoubory_();
-    Object.keys(files).forEach(function (k) { var recs = tabNactiSoubor_(k, files[k]); tabCachePut_(k, recs); n += recs.length; });
-  }
-  Logger.log('Mezipaměť zahřáta: ' + n + ' zápisů ze směn, ' + (Date.now() - t0) + ' ms');
+  if (spr) { cachePut_(readSpravce_()); c.remove('tab_files'); }
+  cist.forEach(function (k) { var recs = tabNactiSoubor_(k, files[k]); tabCachePut_(k, recs); n += recs.length; });
+  c.put('zahr_mt', JSON.stringify(mt), 21600);
+  if (plne && e) c.put('zahr_plne', '1', 3300);
+  Logger.log('Mezipaměť zahřáta (' + (plne ? 'celá' : 'jen změny') + '): SPRÁVCE ' + (spr ? 'načten' : 'beze změny') + ', směn načteno '
+    + cist.length + '/' + keys.length + ' (' + n + ' zápisů), ' + (Date.now() - t0) + ' ms');
   if (e && typeof vyuzitiReportPokudJeCas_ === 'function') vyuzitiReportPokudJeCas_(); // report využití každé 3 dny (Vyuziti.gs)
+}
+
+/**
+ * Časy poslední změny souborů z Disku Google (jen metadata, oprávnění drive.metadata.readonly), všechny dotazy naráz.
+ * Vrací { id: 'čas' } nebo null, když se nepodaří (pak se zahřívá celé jako dřív).
+ */
+function zahrCasyZmen_(ids) {
+  try {
+    var tok = ScriptApp.getOAuthToken(), out = {};
+    var res = UrlFetchApp.fetchAll(ids.map(function (id) {
+      return { url: 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=modifiedTime&supportsAllDrives=true',
+        headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true };
+    }));
+    for (var i = 0; i < ids.length; i++) {
+      if (res[i].getResponseCode() !== 200) { console.warn('Čas změny ' + ids[i] + ': HTTP ' + res[i].getResponseCode()); return null; }
+      out[ids[i]] = JSON.parse(res[i].getContentText()).modifiedTime || '';
+    }
+    return out;
+  } catch (x) { console.warn('Časy změn souborů nezjištěny: ' + x.message); return null; }
 }
 
 /**
