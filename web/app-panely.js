@@ -3,17 +3,65 @@
 'use strict';
 
 /* ---------- spodní panely ---------- */
+/* Tlačítko / gesto Zpět (Android, prohlížeč): otevřený panel dostane vlastní záznam v historii,
+ * Zpět ho odebere a panel zavře místo opuštění aplikace. Když se panel zavře jinak (Zavřít, uložení,
+ * klepnutí vedle), záznam se uklidí přes history.back() a následný popstate se ignoruje.
+ * Panel otevřený hned po zavření (záznam se teprve uklízí) si záznam přidá až po dokončení úklidu. */
+var sheetHist = { inEntry: false, pendingBack: false, wantPush: false };
+function sheetIsOpen() {
+  var r = $('#sheet-root');
+  return !!(r && r.innerHTML);
+}
+function sheetHistPush() {
+  try {
+    history.pushState({ dovoSheet: 1 }, '');
+    sheetHist.inEntry = true;
+  } catch (e) {}
+}
 function openSheet(html) {
   $('#sheet-root').innerHTML =
     '<div class="backdrop" id="bd"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sh">' +
     html +
     '</div></div>';
   $('#bd').onclick = closeSheet;
+  if (!sheetHist.inEntry) {
+    if (sheetHist.pendingBack) sheetHist.wantPush = true;
+    else sheetHistPush();
+  }
 }
 function closeSheet() {
   var r = $('#sheet-root');
   if (r) r.innerHTML = '';
+  sheetHist.wantPush = false;
+  if (sheetHist.inEntry && !sheetHist.pendingBack) {
+    sheetHist.inEntry = false;
+    sheetHist.pendingBack = true;
+    try {
+      history.back();
+    } catch (e) {
+      sheetHist.pendingBack = false;
+    }
+  }
 }
+window.addEventListener('popstate', function () {
+  if (sheetHist.pendingBack) {
+    // dokončil se úklid po zavření panelu tlačítkem v aplikaci
+    sheetHist.pendingBack = false;
+    if (sheetHist.wantPush && sheetIsOpen()) sheetHistPush();
+    sheetHist.wantPush = false;
+    return;
+  }
+  if (sheetHist.inEntry) {
+    // uživatel stiskl Zpět při otevřeném panelu
+    sheetHist.inEntry = false;
+    var r = $('#sheet-root');
+    if (r) r.innerHTML = '';
+  }
+});
+// Po obnovení stránky s otevřeným panelem zůstane v historii jeho starý záznam – přepíše se na běžný.
+try {
+  if (history.state && history.state.dovoSheet) history.replaceState(null, '');
+} catch (e) {}
 function sheetBody(html) {
   $('#sh').innerHTML = html;
 }
@@ -571,6 +619,12 @@ function extraSheet() {
 
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
+  {
+    d: '2026-12-19',
+    t: [
+      'Android: tlačítko nebo gesto Zpět zavře otevřený panel (poznámku, žádost, Novinky, účet…) a aplikaci neopustí. Když žádný panel otevřený není, Zpět funguje jako dřív.'
+    ]
+  },
   {
     d: '2026-12-16',
     t: [

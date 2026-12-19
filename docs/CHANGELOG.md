@@ -1,5 +1,9 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-19 – Android: Zpět zavře panel (web)
+- `app-panely.js`: `openSheet` přidá do historie záznam `{ dovoSheet: 1 }`, `popstate` při otevřeném panelu panel zavře, takže systémové Zpět (tlačítko i gesto na Androidu, Zpět v prohlížeči) aplikaci neopustí. Zavření jinou cestou (`closeSheet` – Zavřít, uložení, klepnutí vedle) záznam uklidí přes `history.back()` a jeho `popstate` ignoruje; panel otevřený během úklidu si záznam přidá až po něm. Přepnutí panelu na jiný (`openSheet` nad otevřeným) nový záznam nepřidává. Starý záznam po obnovení stránky se přepíše `replaceState`.
+- Novinky.
+
 ## 2026-12-16 – žádost o doplnění: výběr jako u výměny + funkce (0.5.8)
 - `Api.gs` `reqFill`: `shift: '*'` = kterákoli volná směna stanice (uloží `offShifts` = směny, které ten den neslouží; žádost dostanou editoři všech), nové pole `need` (stejné hodnoty jako u výměny, `SWAP_NEEDS`). Souběžná žádost se odmítne, když se oslovené směny překrývají.
 - Pomocné `reqTargets` / `reqHits` / `reqShiftLabel` / `editorZadosti`: vyřídit smí editor kterékoli oslovené směny; `candidates` u žádosti nabízí volné členy oslovených směn (a přesun sloužících) jen s požadovanou funkcí (`needOk`); `reqDecide` odmítne osobu bez funkce (kromě Správce). Přehledy (Velitel, měsíc) ukazují oslovené směny jako „A/B“, u vyřízené směnu vybrané osoby.
