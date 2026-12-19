@@ -26,7 +26,10 @@ function openSheet(html) {
   $('#bd').onclick = closeSheet;
   if (!sheetHist.inEntry) {
     if (sheetHist.pendingBack) sheetHist.wantPush = true;
-    else sheetHistPush();
+    else {
+      exitGuardArm();
+      sheetHistPush();
+    }
   }
 }
 function closeSheet() {
@@ -56,12 +59,37 @@ window.addEventListener('popstate', function () {
     sheetHist.inEntry = false;
     var r = $('#sheet-root');
     if (r) r.innerHTML = '';
+    return;
   }
+  if (history.state && history.state.dovoExit) return;
+  // Zpět bez otevřeného panelu odebral pojistku: upozornit, další Zpět do 2 s aplikaci opustí.
+  exitGuard.armed = false;
+  toast('Pro ukončení stiskněte Zpět znovu');
+  clearTimeout(exitGuard.t);
+  exitGuard.t = setTimeout(exitGuardArm, 2000);
 });
-// Po obnovení stránky s otevřeným panelem zůstane v historii jeho starý záznam – přepíše se na běžný.
+
+/* Pojistka „stiskněte znovu pro ukončení“: pod aplikací leží v historii záznam { dovoExit: 1 }.
+ * První Zpět ho odebere (jen upozornění), druhé do 2 s opustí aplikaci; potom se pojistka obnoví.
+ * Poprvé se vloží až po prvním dotyku – Chrome záznamy přidané bez interakce uživatele při Zpět přeskakuje. */
+var exitGuard = { armed: false, t: null };
+function exitGuardArm() {
+  clearTimeout(exitGuard.t);
+  if (exitGuard.armed || sheetHist.pendingBack) return;
+  try {
+    if (!(history.state && history.state.dovoExit)) history.pushState({ dovoExit: 1 }, '');
+    exitGuard.armed = true;
+  } catch (e) {}
+}
+// Po obnovení stránky s otevřeným panelem zůstane v historii jeho starý záznam – přepíše se na pojistku.
 try {
-  if (history.state && history.state.dovoSheet) history.replaceState(null, '');
+  if (history.state && history.state.dovoSheet) history.replaceState({ dovoExit: 1 }, '');
+  if (history.state && history.state.dovoExit) exitGuard.armed = true;
 } catch (e) {}
+document.addEventListener('pointerdown', function prvni() {
+  document.removeEventListener('pointerdown', prvni, true);
+  if (!sheetHist.inEntry) exitGuardArm();
+}, true);
 function sheetBody(html) {
   $('#sh').innerHTML = html;
 }
@@ -622,7 +650,8 @@ var NOVINKY = [
   {
     d: '2026-12-19',
     t: [
-      'Android: tlačítko nebo gesto Zpět zavře otevřený panel (poznámku, žádost, Novinky, účet…) a aplikaci neopustí. Když žádný panel otevřený není, Zpět funguje jako dřív.'
+      'Android: tlačítko nebo gesto Zpět zavře otevřený panel (poznámku, žádost, Novinky, účet…) a aplikaci neopustí.',
+      'Když žádný panel otevřený není, první Zpět jen upozorní „Pro ukončení stiskněte Zpět znovu“ a aplikaci zavře až druhé stisknutí do 2 sekund.'
     ]
   },
   {

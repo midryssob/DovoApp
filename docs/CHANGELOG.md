@@ -1,5 +1,9 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-19 – pojistka „stiskněte znovu pro ukončení“ (web)
+- `app-panely.js`: pod aplikací se do historie vloží záznam `{ dovoExit: 1 }` (poprvé až po prvním `pointerdown`, protože Chrome záznamy bez interakce uživatele při Zpět přeskakuje). Zpět bez otevřeného panelu ho odebere a ukáže toast „Pro ukončení stiskněte Zpět znovu“; další Zpět do 2 s aplikaci opustí, jinak se pojistka obnoví. Otevření panelu během těch 2 s pojistku obnoví hned (pod panelem). Starý záznam panelu po obnovení stránky se přepíše na pojistku.
+- Novinky.
+
 ## 2026-12-19 – Android: Zpět zavře panel (web)
 - `app-panely.js`: `openSheet` přidá do historie záznam `{ dovoSheet: 1 }`, `popstate` při otevřeném panelu panel zavře, takže systémové Zpět (tlačítko i gesto na Androidu, Zpět v prohlížeči) aplikaci neopustí. Zavření jinou cestou (`closeSheet` – Zavřít, uložení, klepnutí vedle) záznam uklidí přes `history.back()` a jeho `popstate` ignoruje; panel otevřený během úklidu si záznam přidá až po něm. Přepnutí panelu na jiný (`openSheet` nad otevřeným) nový záznam nepřidává. Starý záznam po obnovení stránky se přepíše `replaceState`.
 - Novinky.
