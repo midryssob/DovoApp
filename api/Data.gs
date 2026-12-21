@@ -24,6 +24,7 @@ var PILOT_NOTICE = 'Zkušební provoz: data jsou živá z tabulek DovoTab, zápi
 
 var Server = {
   get notice() {
+    if (typeof zmrazeniAktivni_ === 'function' && zmrazeniAktivni_()) return ZMRAZENI_TEXT; // přepnutí na živé tabulky (Prepnuti.gs)
     if (typeof DOVOAPP_PROSTREDI !== 'undefined' && DOVOAPP_PROSTREDI === 'VÝVOJ') return VYVOJ_NOTICE;
     if (tabZapisZapnut_()) return '';
     return tabCteniZapnuto_() ? PILOT_NOTICE : DEMO_NOTICE;
@@ -71,6 +72,7 @@ var Server = {
     return { smazano: '' };
   },
   saveNote: function (rec, text, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabPoznamka_(rec, text, by); }, // poznámka buňky v ZÁPIS (Tab.gs)
+  frozen: function () { return typeof zmrazeniAktivni_ === 'function' && zmrazeniAktivni_(); },
   requests: function () { return zadostiVse_(); }, // list ŽÁDOSTI v auditní tabulce (Zadosti.gs)
   request: function (id) { return zadostNajdi_(id); },
   sprava: function (op, a, kdo, token) { return sprava_(op, a, kdo, token); }, // Správa aplikace (Sprava.gs) // čerstvá žádost přímo z listu (pod zámkem)
@@ -371,6 +373,7 @@ function cacheClear_() { CacheService.getScriptCache().remove('dt_n'); }
 function zahrejMezipamet(e) {
   var h = +Utilities.formatDate(new Date(), TZ, 'H');
   if (e && (h >= 22 || h < 5)) return; // jen při spuštění časovačem; ručně běží vždy
+  if (e && typeof casovacVypnut_ === 'function' && casovacVypnut_()) return; // VÝVOJ po přepnutí na živé tabulky (Prepnuti.gs)
   if (e && behVycerpano_()) { behZapis_(0, true); return; } // denní rozpočet běhu vyčerpán – data se načtou až na požádání uživatele
   var t0 = Date.now();
   try { zahrejMezipametBeh_(e, t0); } finally { if (e) behZapis_(Date.now() - t0, false); }

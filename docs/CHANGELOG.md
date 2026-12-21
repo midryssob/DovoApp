@@ -1,5 +1,13 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-21 – nástroje pro přepnutí na živé tabulky (0.5.9, milník M2)
+- Nový `api/Prepnuti.gs` (spouští se ručně v editoru, každá funkce hlídá prostředí):
+  - **Přenos hesel (R2):** `prenosHeselExport()` na VÝVOJ zapíše `SALT`, `pwd_*`, `SPRAVCI` a `EMAILY_NAVIC` do dočasné tabulky na Disku účtu stanice („DovoApp – přenos hesel VÝVOJ → PROVOZ“). Na PROVOZ `prenosVlastnosti()` = zkušební běh (jen počty a rozdíly), `prenosVlastnostiOstre()` = zápis `setProperties(…, false)`, smazání tokenů `tok_*` PROVOZU a otisků se starým SALT, kontrola počtu hesel. `SPRAVCI` a `EMAILY_NAVIC` se slučují. Obě funkce na PROVOZ dočasnou tabulku na konci vyprázdní. Tokeny se nepřenáší (web PROVOZ má klíč úložiště `p_`).
+  - **Zmrazení zápisů (R4):** `zmrazeniZapnout()` / `zmrazeniVypnout()` – vlastnost `ZAPIS_ZMRAZEN`. API pak odmítne zapisovací akce (`ZAPISOVE_AKCE`) s kódem `FROZEN` a textem pro uživatele; čtení funguje a text se ukáže jako upozornění v aplikaci.
+  - **Časovač VÝVOJ (C6):** `casovacVypnout()` / `casovacZapnout()` – vlastnost `CASOVAC_VYPNUT`; `zahrejMezipamet` spuštěná časovačem hned skončí. Nepotřebuje nové oprávnění (mazání spouštěčů by vyžadovalo `script.scriptapp`).
+- `Data.gs` (`notice`, `frozen`, `zahrejMezipamet`) a `Api.gs` (`dispatch`) – napojení; bez nastavených vlastností se chování nemění.
+- Testy `tests/prepnuti.test.js`. `DOVOAPP_VERZE` = 0.5.9.
+
 ## 2026-12-19 – pojistka „stiskněte znovu pro ukončení“ (web)
 - `app-panely.js`: pod aplikací se do historie vloží záznam `{ dovoExit: 1 }` (poprvé až po prvním `pointerdown`, protože Chrome záznamy bez interakce uživatele při Zpět přeskakuje). Zpět bez otevřeného panelu ho odebere a ukáže toast „Pro ukončení stiskněte Zpět znovu“; další Zpět do 2 s aplikaci opustí, jinak se pojistka obnoví. Otevření panelu během těch 2 s pojistku obnoví hned (pod panelem). Starý záznam panelu po obnovení stránky se přepíše na pojistku.
 - Novinky.

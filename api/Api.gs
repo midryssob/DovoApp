@@ -663,6 +663,7 @@ var Api = (function () {
       if (!user || !user.role) return { ok: false, auth: true, error: 'Váš e-mail není v listu APLIKACE (nebo není aktivní).' };
       var fn = actions[req.action];
       if (!fn) throw new Error('Neznámá akce.');
+      if (B.frozen && B.frozen() && ZAPISOVE_AKCE.indexOf(req.action) >= 0) return { ok: false, code: 'FROZEN', error: ZMRAZENI_TEXT };
       if (B.usage) { try { B.usage(user, email, req.action); } catch (eu) { } } // statistika využití (Vyuziti.gs)
       var out = fn({ user: user, model: model, today: B.today(model), backend: B, token: req.token, email: email }, args);
       if (req.action === 'me') { out.notice = B.notice || ''; out.user.email = email; out.hasPassword = B.auth.hasPassword(email); }
