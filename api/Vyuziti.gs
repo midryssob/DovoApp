@@ -114,6 +114,7 @@ function vyuzitiReportOdeslat_(od) {
     (nikdy.length ? Object.keys(nikdyPoStanici).sort().map(function (s) { return '<b>' + h(s) + ':</b> ' + h(nikdyPoStanici[s].map(function (n) { return String(n).split(',')[0]; }).sort().join(', ')); }).join('<br>') : 'všichni se přihlásili') + '</div>' +
     behReportHtml_(from, h, td, th) +
     vlastnostiReportHtml_() +
+    (typeof shodaReportHtml_ === 'function' ? shodaReportHtml_(h) : '') +
     '<p style="color:#888;font-size:12px;margin-top:18px">Čas v aplikaci je odhad: počítá se počet 5minutových úseků, ve kterých uživatel s aplikací pracoval. Spuštění = otevření aplikace nebo návrat do ní po delší době. ' +
     (r.chybi.length ? 'Nenalezení příjemci: ' + h(r.chybi.join(', ')) + '. ' : '') + 'Report posílá server DovoApp každé ' + VYUZITI_PERIODA_DNU + ' dny.</p></div>';
   var text = 'Využití DovoApp ' + obdobi + '\nUživatelů: ' + list.length + ', spuštění: ' + celkem.spusteni + ', čas: ' + hod(celkem.sloty) + ', zápisů: ' + celkem.zapisy + '\n\n' +

@@ -1398,6 +1398,16 @@ function spravaRender(st) {
       '</div>' +
       radek('Přihlášená zařízení', st.prihlaseni) +
       (st.vlastnostiKB != null ? radek('Vlastnosti serveru', st.vlastnostiKB + ' kB z ' + st.vlastnostiLimitKB + ' kB') : '') +
+      (st.shoda
+        ? radek(
+            'Shoda tabulky × aplikace',
+            (st.shoda.rozdilu ? '⚠ rozdílů ' + st.shoda.rozdilu : 'bez rozdílů') +
+              ' (' + st.shoda.osob + ' řádků, ' + czd(String(st.shoda.cas).slice(0, 10)) + ')' +
+              (st.shoda.prvni && st.shoda.prvni.length
+                ? ' – ' + st.shoda.prvni.map(function (x) { return x.jmeno + ' ' + x.mesic + '/' + x.co + ': ' + x.tabulka + ' × ' + x.aplikace; }).join('; ')
+                : '')
+          )
+        : '') +
       radek('Žádosti a výměny', st.zadosti) +
       radek('Zkušební zápisy (bez tabulek)', st.zkusebniZapisy) +
       radek('Zbývá e-mailů dnes', st.kvotaEmailu === '' ? '?' : st.kvotaEmailu) +

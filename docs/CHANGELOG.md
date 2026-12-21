@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-21 – kontrola shody tabulky × aplikace (0.6.2)
+- Nový `api/Shoda.gs`: jednou denně (časovač `zahrejMezipamet`, po 5:00) porovná u každé osoby a měsíce ve všech 9 souborech směn sloupce ZÁPIS N (FPD zůstatek), O (VZS zůstatek), P (dovolená zbývá) se stavem z `Logic.ledger` ke konci měsíce. Tabulky a aplikace počítají nezávisle, rozdíl = chyba v jednom z výpočtů (regresní kontrola nad skutečnými daty, jen čtení, nic nezapisuje).
+- Výsledek: vlastnost `SHODA_POSLEDNI` (nejvýš 25 rozdílů), Správa aplikace (řádek „Shoda tabulky × aplikace“), report využití. Ručně: `kontrolaShody` v editoru.
+- Testy `tests/shoda.test.js`. `DOVOAPP_VERZE` = 0.6.2.
+
 ## 2026-12-21 – kurzy: střety a hraniční případy, úklid přihlášení (0.6.1)
 - **Střety kurzu** (`Logic.gs` `kurzKolize`): `kurzPlan` vrací `conflicts` = zápisy osoby ve dnech kurzu a v sobotě po pátečním konci (kód ve službě, doplnění jiné směny/stanice, FPD). Náhled je ukáže červeně, `courseAdd` kurz se střetem odmítne. Správa stanic sama odmítá jen obsazené dny služby; doplnění a FPD mimo službu dřív neviděla a kurz by se zapsal (dvojí hodiny).
 - **Osoba na kurzu** (`Api.gs` `kurzOsoby` / `hlidejKurz`): nenabízí se k doplnění (`candidates`, i přesun), žádost o doplnění na ni nejde vyřídit, nemůže převzít výměnu a nejde jí zapsat kód ani dovolenou na den kurzu (od–do + sobota po pátečním konci). Dřív byla ve dnech kurzu mimo službu „volná“.

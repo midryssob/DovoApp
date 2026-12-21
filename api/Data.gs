@@ -413,6 +413,7 @@ function zahrejMezipametBeh_(e, t0) {
     + cist.length + '/' + keys.length + ' (' + n + ' zápisů), ' + (Date.now() - t0) + ' ms');
   if (e && typeof vyuzitiReportPokudJeCas_ === 'function') vyuzitiReportPokudJeCas_(); // report využití každé 3 dny (Vyuziti.gs)
   if (e && typeof uklidTokenuPokudJeCas_ === 'function') uklidTokenuPokudJeCas_(); // úklid přihlášení jednou denně (Auth.gs)
+  if (e && typeof kontrolaShodyPokudJeCas_ === 'function') kontrolaShodyPokudJeCas_(); // kontrola shody tabulky × aplikace jednou denně (Shoda.gs)
 }
 
 /**
