@@ -12,6 +12,8 @@
   - **Časovač VÝVOJ (C6):** `casovacVypnout()` / `casovacZapnout()` – vlastnost `CASOVAC_VYPNUT`; `zahrejMezipamet` spuštěná časovačem hned skončí. Nepotřebuje nové oprávnění (mazání spouštěčů by vyžadovalo `script.scriptapp`).
 - `Data.gs` (`notice`, `frozen`, `zahrejMezipamet`) a `Api.gs` (`dispatch`) – napojení; bez nastavených vlastností se chování nemění.
 - Testy `tests/prepnuti.test.js`. `DOVOAPP_VERZE` = 0.5.9.
+- Nasazeno: VÝVOJ automaticky, PROVOZ 21. 12. 2026 po schválení. Zkušební běh přenosu hesel 21. 12. prošel (export SALT + 20 hesel z VÝVOJ, `prenosVlastnosti` na PROVOZ). Při něm se na PROVOZ potvrdilo oprávnění `drive.metadata.readonly`, které od 16. 12. chybělo – zahřívání jen změněných souborů (C6) proto na PROVOZ nefungovalo (běh ~30 min/den).
+- Správa stanic (DovoTab, mimo repozitář): vložena `dovoAppSignal_` podle `docs/signal-dovotab.md`, volaná po `smenaOnEdit` a `presunyOnEdit` (obalené funkcemi `smenaOnEdit_` / `presunyOnEdit_`), verze 3 implementace „Signál z DovoApp“. Neaktivní, dokud nejsou vlastnosti `DOVOAPP_URL` / `DOVOAPP_KLIC` (nastaví se 30. 12.).
 
 ## 2026-12-19 – pojistka „stiskněte znovu pro ukončení“ (web)
 - `app-panely.js`: pod aplikací se do historie vloží záznam `{ dovoExit: 1 }` (poprvé až po prvním `pointerdown`, protože Chrome záznamy bez interakce uživatele při Zpět přeskakuje). Zpět bez otevřeného panelu ho odebere a ukáže toast „Pro ukončení stiskněte Zpět znovu“; další Zpět do 2 s aplikaci opustí, jinak se pojistka obnoví. Otevření panelu během těch 2 s pojistku obnoví hned (pod panelem). Starý záznam panelu po obnovení stránky se přepíše na pojistku.
