@@ -336,6 +336,19 @@ function tabKurzy_(key) {
   });
   return out;
 }
+/* Kurzy všech směn (bez zrušených) – kvůli nabídce osob k doplnění a kontrolám zápisu. Mezipaměť 10 min, po zápisu/zrušení z aplikace se smaže. */
+var TAB_KURZY_AKT_TTL = 600;
+function tabKurzyAktivni_() {
+  var c = CacheService.getScriptCache(), raw = c.get('kurzy_akt');
+  if (raw) { try { return JSON.parse(raw); } catch (e) { } }
+  var out = [], files = tabSoubory_();
+  Object.keys(files).forEach(function (key) {
+    tabKurzy_(key).forEach(function (k) { if (!k.cancelled) out.push({ name: k.name, from: k.from, to: k.to, key: key }); });
+  });
+  try { c.put('kurzy_akt', JSON.stringify(out), TAB_KURZY_AKT_TTL); } catch (e) { }
+  return out;
+}
+function tabKurzyAktSmaz_() { try { CacheService.getScriptCache().remove('kurzy_akt'); } catch (e) { } }
 function tabKurzZapis_(p, od, dd, note, by) {
   var key = p.station + '|' + p.shift, sh = tabKurzList_(key), v = sh.getRange(2, 1, TAB_KURZY_RADKU - 1, 10).getValues(), r = -1;
   for (var i = 0; i < v.length; i++) { if (v[i][0] === '' && v[i][1] === '' && v[i][2] === '' && v[i][9] === '') { r = i + 2; break; } }
@@ -345,6 +358,7 @@ function tabKurzZapis_(p, od, dd, note, by) {
   sh.getRange(r, 7, 1, 2).setValues([['Čeká na zpracování', '']]);
   tabAudit_('kurz', p.station, p.shift, { date: od, pid: p.name, code: 'Kurz', note: od + ' – ' + dd + (note ? ' (' + note + ')' : ''), by: by }, sh.getParent().getName(), 'KURZY!A' + r + ':F' + r);
   tabSignalTab_(sh.getParent().getId(), 'KURZY!A' + r);
+  tabKurzyAktSmaz_();
   return { row: r };
 }
 function tabKurzZrus_(key, row, id, by) {
@@ -356,6 +370,7 @@ function tabKurzZrus_(key, row, id, by) {
   sh.getRange(r, 7).setValue('Čeká na zrušení');
   tabAudit_('kurz zrušen', key.split('|')[0], key.split('|')[1], { date: '', pid: String(v[0]).trim(), code: 'Kurz', note: 'řádek ' + r, by: by }, sh.getParent().getName(), 'KURZY!F' + r);
   tabSignalTab_(sh.getParent().getId(), 'KURZY!F' + r);
+  tabKurzyAktSmaz_();
   return true;
 }
 

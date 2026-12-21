@@ -28,7 +28,7 @@ function svet() {
       if (res.reqDecide) { const q = zadosti.find((x) => x.id === res.reqDecide.id); q.status = res.reqDecide.status; q.pid = res.reqDecide.pid; return q; } return null; }
   };
   const call = (kdo, action, args) => ctx.Api.dispatch({ token: kdo + '@x', action, args }, B);
-  return { ctx, data, zadosti, call };
+  return { ctx, data, zadosti, call, B };
 }
 
 test('nabídka k žádosti: sloužící Hlinsko A bez velitele (zůstane minimum), označení přesun', () => {
@@ -155,4 +155,18 @@ test('reqFill: neznámá funkce a souběžná žádost na stejnou směnu se odm�
   assert.ok(/Neznámá požadovaná funkce/.test(s.call('CA-vel', 'reqFill', Object.assign({ need: 'Kuchař' }, ZADOST)).error));
   s.zadosti.push({ id: 'R9', status: 'čeká', date: '2027-01-03', station: 'Hlinsko', shift: 'B', forStation: 'Chrudim', forShift: 'A' });
   assert.ok(/už čeká/.test(s.call('CA-vel', 'reqFill', ZADOST).error));
+});
+
+test('kurz: osoba na kurzu není v nabídce, žádost ani zápis na den kurzu nejdou', () => {
+  const { call, B, data } = svet();
+  B.coursesActive = () => [{ name: 'HA-2', from: '2027-01-01', to: '2027-01-05' }];
+  const n = call('HA-vel', 'candidates', { date: '2027-01-03', station: 'Chrudim', req: 'R1' });
+  assert.ok(n.ok, n.error);
+  assert.ok(!n.data.some((p) => p.name === 'HA-2'));
+  assert.ok(n.data.some((p) => p.name === 'HA-1'));
+  const r = call('HA-vel', 'reqDecide', { id: 'R1', decision: 'approve', pid: 'HA-2' });
+  assert.ok(!r.ok && /na kurzu/.test(r.error), r.error);
+  const w = call('HA-vel', 'write', { pid: 'HA-2', date: '2027-01-03', code: 'Nemoc' });
+  assert.ok(!w.ok && /na kurzu/.test(w.error), w.error);
+  assert.strictEqual(data.records.length, 0);
 });

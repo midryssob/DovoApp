@@ -684,8 +684,20 @@ function kurzNahledHtml(k) {
     '<div class="muted" style="font-size:13px;margin-top:4px">Služby v době kurzu (K): ' +
     (k.services.length ? esc(k.services.map(czd).join(', ')) : 'žádná') +
     (k.saturday ? '<br>Sobota ' + esc(czd(k.saturday)) + ' po kurzu: omluvená nepřítomnost (K, bez hodin).' : '') +
-    (k.cut ? '<br>Kurz je zkrácen na evidovaný rok.' : '') +
-    '</div></div>'
+    (k.cut ? '<br>Kurz je zkrácen na evidovaný rok – část v dalším roce zapište po přechodu roku znovu.' : '') +
+    '</div>' +
+    (k.conflicts && k.conflicts.length
+      ? '<div class="err" style="margin-top:6px">Ve dnech kurzu už je zapsáno: ' +
+        esc(
+          k.conflicts
+            .map(function (x) {
+              return czd(x.date) + ' ' + x.code;
+            })
+            .join(', ')
+        ) +
+        '. Nejdřív to zrušte, pak kurz půjde uložit.</div>'
+      : '') +
+    '</div>'
   );
 }
 function courseSheet(pid, from) {
@@ -826,7 +838,9 @@ var NOVINKY = [
     d: '2026-12-21',
     t: [
       'Nově Kurz: na obrazovce Směna tlačítko „Kurz“, nebo klepnutím na člověka v plánu dne → „Kurz od–do“ (osoba a datum od se předvyplní). Zadáte osobu, od a do a aplikace hned ukáže výpočet: za každý měsíc N × 7,5 h (Po–Pá kurzu bez svátků) − S × 16 h (služby v době kurzu). Svátek ve všední den kurzu dává 7,5 h VZS. Když kurz končí v pátek, sobota po něm je omluvená nepřítomnost bez hodin.',
-      'Tabulky pak do 1–2 minut zapíšou K do dnů služby a výsledek na kartu FPD. Kurz lze stejně zapsat i přímo v tabulce směny na listu KURZY a v seznamu kurzů ho lze zrušit.'
+      'Tabulky pak do 1–2 minut zapíšou K do dnů služby a výsledek na kartu FPD. Kurz lze stejně zapsat i přímo v tabulce směny na listu KURZY a v seznamu kurzů ho lze zrušit.',
+      'Kurz hlídá střety: když má člověk ve dnech kurzu už něco zapsáno (dovolenou, výměnu, doplnění jiné směny, FPD), náhled to ukáže a kurz nejde uložit, dokud se to nezruší. Kdo je na kurzu, se nenabízí k doplnění a nejde mu ve dnech kurzu nic zapsat ani převzít výměnu.',
+      'Změna termínu kurzu: kurz v seznamu zrušte a zapište znovu s novými daty.'
     ]
   },
   {
@@ -1383,6 +1397,7 @@ function spravaRender(st) {
       (st.zapisDoTabulek ? 'zapnut' : 'vypnut') +
       '</div>' +
       radek('Přihlášená zařízení', st.prihlaseni) +
+      (st.vlastnostiKB != null ? radek('Vlastnosti serveru', st.vlastnostiKB + ' kB z ' + st.vlastnostiLimitKB + ' kB') : '') +
       radek('Žádosti a výměny', st.zadosti) +
       radek('Zkušební zápisy (bez tabulek)', st.zkusebniZapisy) +
       radek('Zbývá e-mailů dnes', st.kvotaEmailu === '' ? '?' : st.kvotaEmailu) +

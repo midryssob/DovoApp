@@ -60,3 +60,18 @@ test('signál Správě stanic posílá i list KURZY', () => {
   assert.strictEqual(ctx.tabSignalTab_('IDA', 'FPD!A5'), false);
   assert.strictEqual(volani[0].bunka, 'KURZY!A5');
 });
+
+test('kurz: kolize se zápisy osoby ve dnech kurzu (služba, doplnění, FPD)', () => {
+  const m0 = model(), sl = ['2027-03-22', '2027-03-23', '2027-03-24', '2027-03-25'].filter((d) => m0.shiftOn(d) === 'A')[0];
+  const volny = ['2027-03-22', '2027-03-23', '2027-03-24', '2027-03-25'].filter((d) => m0.shiftOn(d) !== 'A')[0];
+  const m = model([
+    { id: '1', pid: 'P', date: sl, code: 'D 1', hours: 0 },
+    { id: '2', pid: 'P', date: volny, code: 'DOPL', target: 'Seč', hours: 0 },
+    { id: '3', pid: 'P', date: '2027-03-30', code: 'K', hours: 0 },
+    { id: '4', pid: 'P', date: '2027-03-21', code: 'D 2', hours: 0 }
+  ]);
+  const k = m.kurzPlan(m.persons.P, '2027-03-22', '2027-03-26');
+  assert.strictEqual(k.conflicts.map((x) => x.date + ' ' + x.code).sort().join(), [sl + ' D 1', volny + ' doplnění Seč'].sort().join());
+  assert.strictEqual(model().kurzPlan(model().persons.P, '2027-03-22', '2027-03-26').conflicts.length, 0);
+});
+

@@ -56,7 +56,7 @@ var Server = {
           var recs = tabNactiSoubor_(f, files[f]); tabCachePut_(f, recs); n++;
         });
       }
-      zadCacheClear_();
+      zadCacheClear_(); tabKurzyAktSmaz_();
       c.put(k, '1', 60); c.put('obn_cerstve', '1', 20);
       return { files: n, ms: Date.now() - t0 };
     } finally { lock.releaseLock(); }
@@ -72,6 +72,7 @@ var Server = {
     return { smazano: '' };
   },
   courses: function (station, shift) { return tabCteniZapnuto_() ? tabKurzy_(station + '|' + shift) : []; }, // list KURZY v souboru směny (Tab.gs)
+  coursesActive: function () { return tabCteniZapnuto_() ? tabKurzyAktivni_() : []; }, // kurzy všech směn (Tab.gs)
   courseAdd: function (p, od, dd, note, by) { if (!tabZapisZapnut_()) throw new Error('Kurz lze z aplikace zapsat až po přepnutí na živé tabulky. Zatím ho zapište v tabulce směny na listu KURZY.'); return tabKurzZapis_(p, od, dd, note, by); },
   courseCancel: function (key, row, id, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabKurzZrus_(key, row, id, by); },
   saveNote: function (rec, text, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabPoznamka_(rec, text, by); }, // poznámka buňky v ZÁPIS (Tab.gs)
@@ -411,6 +412,7 @@ function zahrejMezipametBeh_(e, t0) {
   Logger.log('Mezipaměť zahřáta (' + (plne ? 'celá' : 'jen změny') + '): SPRÁVCE ' + (spr ? 'načten' : 'beze změny') + ', směn načteno '
     + cist.length + '/' + keys.length + ' (' + n + ' zápisů), ' + (Date.now() - t0) + ' ms');
   if (e && typeof vyuzitiReportPokudJeCas_ === 'function') vyuzitiReportPokudJeCas_(); // report využití každé 3 dny (Vyuziti.gs)
+  if (e && typeof uklidTokenuPokudJeCas_ === 'function') uklidTokenuPokudJeCas_(); // úklid přihlášení jednou denně (Auth.gs)
 }
 
 /**

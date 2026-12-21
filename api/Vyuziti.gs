@@ -113,6 +113,7 @@ function vyuzitiReportOdeslat_(od) {
     '<h3 style="margin:18px 0 6px">Bez přístupu v období (' + nikdy.length + ')</h3><div style="font-size:13px;color:#444">' +
     (nikdy.length ? Object.keys(nikdyPoStanici).sort().map(function (s) { return '<b>' + h(s) + ':</b> ' + h(nikdyPoStanici[s].map(function (n) { return String(n).split(',')[0]; }).sort().join(', ')); }).join('<br>') : 'všichni se přihlásili') + '</div>' +
     behReportHtml_(from, h, td, th) +
+    vlastnostiReportHtml_() +
     '<p style="color:#888;font-size:12px;margin-top:18px">Čas v aplikaci je odhad: počítá se počet 5minutových úseků, ve kterých uživatel s aplikací pracoval. Spuštění = otevření aplikace nebo návrat do ní po delší době. ' +
     (r.chybi.length ? 'Nenalezení příjemci: ' + h(r.chybi.join(', ')) + '. ' : '') + 'Report posílá server DovoApp každé ' + VYUZITI_PERIODA_DNU + ' dny.</p></div>';
   var text = 'Využití DovoApp ' + obdobi + '\nUživatelů: ' + list.length + ', spuštění: ' + celkem.spusteni + ', čas: ' + hod(celkem.sloty) + ', zápisů: ' + celkem.zapisy + '\n\n' +
@@ -137,4 +138,17 @@ function behReportHtml_(from, h, td, th) {
       return '<tr><td ' + td + '>' + h(x.den) + '</td><td' + st + '>' + x.min + ' min</td><td ' + td + '>' + x.n + '</td><td ' + td + '>' + x.vynech + '</td></tr>';
     }).join('') + '</table>' +
     (varovani ? '<div style="color:#b00;font-size:13px;margin-top:4px">Pozor: běh se blíží rozpočtu nebo byl překročen – zahřívání mezipaměti se ten den vynechávalo.</div>' : '');
+}
+
+/** Zaplnění vlastností skriptu (hesla, přihlášení; limit Googlu 500 kB) – varování od 60 %. */
+function vlastnostiReportHtml_() {
+  if (typeof vlastnostiVelikost_ !== 'function') return '';
+  try {
+    var all = PropertiesService.getScriptProperties().getProperties(), b = vlastnostiVelikost_(all), tok = 0;
+    Object.keys(all).forEach(function (k) { if (k.indexOf('tok_') === 0) tok++; });
+    var proc = Math.round(b / VLASTNOSTI_LIMIT_B * 100), var_ = proc >= 60;
+    return '<div style="margin-top:12px;font-size:13px' + (var_ ? ';color:#b00;font-weight:bold' : ';color:#444') + '">Vlastnosti skriptu (hesla a přihlášení): ' +
+      Math.round(b / 1024) + ' kB z ' + Math.round(VLASTNOSTI_LIMIT_B / 1024) + ' kB (' + proc + ' %), přihlášených zařízení ' + tok + '.' +
+      (var_ ? ' Pozor: blíží se limit – zkontrolovat úklid přihlášení (uklidTokenu).' : '') + '</div>';
+  } catch (e) { return ''; }
 }

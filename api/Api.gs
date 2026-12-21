@@ -39,6 +39,19 @@ var Api = (function () {
   /** Přehled stanice smí Správce a člen stanice. */
   function overStanici(u, st) { if (!stationAllowed(u, st)) throw new Error('Přehled jiné stanice není pro vaši roli dostupný.'); }
   /** Osoba podle id, jinak chyba. */
+  /* Kurz osoby v den D (od–do, i sobota po kurzu končícím v pátek). Kurzy se načtou jednou za požadavek. */
+  function kurzOsoby(ctx, p, date) {
+    if (!p || !ctx.backend || !ctx.backend.coursesActive) return null;
+    var all = ctx._kurzy || (ctx._kurzy = ctx.backend.coursesActive() || []);
+    return all.filter(function (k) {
+      var to = L.weekday(k.to) === 4 ? L.addDays(k.to, 1) : k.to;
+      return k.name === p.name && k.from <= date && to >= date;
+    })[0] || null;
+  }
+  function hlidejKurz(ctx, p, date) {
+    var k = kurzOsoby(ctx, p, date);
+    if (k) throw new Error(p.name + ' je v té době na kurzu (' + L.czDate(k.from) + ' – ' + L.czDate(k.to) + '). Zápisy na dny kurzu nejdou; kurz případně nejdřív zrušte.');
+  }
   function osoba(m, pid) { var p = m.persons[pid]; if (!p) throw new Error('Osoba neexistuje.'); return p; }
   /** Osoba, u které smí uživatel zapisovat (dnešní oprávnění). */
   function osobaKUprave(ctx, pid) {
@@ -295,14 +308,14 @@ var Api = (function () {
       if (a.req) { // výběr osoby k žádosti o doplnění: volní členové oslovené směny + přesun sloužících (směna zůstane na minimu)
         var q = zadostDoplneni(ctx, a.req), date = q.date;
         var cil = reqTargets(q), nq = q.need || '';
-        var volni = m.candidates(q.forStation, date).filter(function (p) { return p.station === q.station && cil.indexOf(p.shift) >= 0 && needOk(p, nq); });
-        var presun = cil.indexOf(m.shiftOn(date)) >= 0 ? m.presunKandidati(q.station, date).filter(function (p) { return needOk(p, nq); }) : [];
+        var volni = m.candidates(q.forStation, date).filter(function (p) { return p.station === q.station && cil.indexOf(p.shift) >= 0 && needOk(p, nq) && !kurzOsoby(ctx, p, date); });
+        var presun = cil.indexOf(m.shiftOn(date)) >= 0 ? m.presunKandidati(q.station, date).filter(function (p) { return needOk(p, nq) && !kurzOsoby(ctx, p, date); }) : [];
         return volni.map(function (p) { var o = pub(p); o.presun = false; return o; })
           .concat(presun.map(function (p) { var o = pub(p); o.presun = true; return o; }))
           .sort(podleJmena);
       }
       if (!m.canEdit(u, { station: '', shift: '' }, a.date, st)) throw new Error('K doplnění této směny nemáte oprávnění.');
-      var lst = m.candidates(st, a.date);
+      var lst = m.candidates(st, a.date).filter(function (p) { return !kurzOsoby(ctx, p, a.date); });
       if (u.shift && u.role !== 'Správce') lst = lst.filter(function (p) { return p.station === u.station && p.shift === u.shift; });
       return lst.map(pub).sort(function (x, y) { return (x.station === st ? 0 : 1) - (y.station === st ? 0 : 1) || podleJmena(x, y); });
     },
@@ -343,6 +356,7 @@ var Api = (function () {
       if (!ctx.backend.courses || !ctx.backend.courseAdd) throw new Error('Kurzy nejsou v tomto prostředí dostupné.');
       var stret = ctx.backend.courses(p.station, p.shift).filter(function (x) { return !x.cancelled && x.name === p.name && x.from <= dd && x.to >= od; })[0];
       if (stret) throw new Error(p.name + ' už má v tomto období kurz ' + L.czDate(stret.from) + ' – ' + L.czDate(stret.to) + '.');
+      if (k.conflicts.length) throw new Error('Ve dnech kurzu už má ' + p.name + ' zapsáno: ' + k.conflicts.map(function (x) { return L.czDate(x.date) + ' ' + x.code; }).join(', ') + '. Nejdřív to zrušte (výměnu, doplnění, dovolenou, FPD), pak zapište kurz.');
       var res = ctx.backend.courseAdd(p, od, dd, String(a.note || '').replace(/\s+/g, ' ').trim().slice(0, 120), u.email);
       return { saved: true, row: res.row, plan: k };
     },
@@ -418,6 +432,7 @@ var Api = (function () {
         try {
           ctx.backend.transact(function (data) {
             var m = new L.Model(data), u = m.persons[uid], p = m.persons[a.pid];
+            hlidejKurz(ctx, p, d);
             var dc = m.holidayCode(d, dayCode(m, p, d, code)), problem = leaveProblem(m, u, p, d, dc); // na svátek VVS
             if (dc === 'VVS' && dc !== code) vvs.push(d);
             if (problem) throw new Error(problem);
@@ -461,6 +476,7 @@ var Api = (function () {
       var p = m.persons[a.pid];
       if (!p) throw new Error('Vyberte osobu.');
       if (u.role !== 'Správce' && !reqHits(q, p.station, p.shift)) throw new Error('Vyberte člena směny ' + q.station + ' ' + reqShiftLabel(q) + '.');
+      hlidejKurz(ctx, p, q.date);
       if (u.role !== 'Správce' && !needOk(p, q.need)) throw new Error('Žádost hledá funkci: ' + String(q.need).toLowerCase() + '. ' + p.name + ' ji nemá v evidenci (OSOBY).');
       // Sloužící člen = přesun (kód cílové stanice v domácí buňce, FPD beze změny), volný = doplnění (řádek Doplnění v cílové směně).
       var presun = m.isServiceDay(p, q.date) && p.station === q.station;
@@ -502,6 +518,7 @@ var Api = (function () {
       if (q.from.pid === u.id) throw new Error('Vlastní žádost nelze převzít.');
       var toHere2 = q.to.shift === '*' ? (q.offShifts || []).indexOf(u.shift) >= 0 : u.shift === q.to.shift;
       if (u.station !== q.to.station || !toHere2) throw new Error('Výměnu může převzít příslušník vybrané směny.');
+      hlidejKurz(ctx, u, q.date);
       var need0 = swapNeed(q); if (!needOk(u, need0)) throw new Error('Výměna hledá funkci: ' + need0.toLowerCase() + '. Tu nemáte v evidenci (OSOBY).');
       // Převzetí a zrušení souběžných nabídek téhož dne v jedné transakci (S3).
       ctx.backend.transact(function () {
@@ -619,6 +636,7 @@ var Api = (function () {
       var rec = ctx.backend.transact(function (data) {
         var m = new L.Model(data), u = m.persons[uid], p = m.persons[a.pid];
         code = m.holidayCode(a.date, a.code); // dovolená / výběr FPD na svátek → VVS
+        if (!m.isCourseCode(code)) hlidejKurz(ctx, p, a.date);
         var err = m.validate(u, p, a.date, code, a.hours, a.target);
         if (err) throw new Error(err);
         return { add: { date: a.date, pid: a.pid, code: code, hours: +a.hours || 0, note: String(a.note || '').slice(0, 200), target: a.code === 'DOPL' ? a.target : '', by: u.email } };

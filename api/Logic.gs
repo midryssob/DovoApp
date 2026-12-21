@@ -333,7 +333,25 @@ var Logic = (function () {
     var sobota = '';
     if (weekday(dd) === 4) { var so = addDays(dd, 1); if (so <= this.yearEnd() && this.isServiceDay(p, so)) sobota = so; }
     var months = Object.keys(mes).map(function (k) { var o = mes[k]; o.h = o.N * KURZ_HODINY_DEN - o.S * self.s.shiftHours; return o; }).sort(function (x, y) { return x.m - y.m; });
-    return { from: a, to: e, months: months, vzs: vzs, vzsHours: vzs.length * KURZ_HODINY_DEN, services: sluzby, saturday: sobota, cut: a !== od || e !== dd };
+    var k = { from: a, to: e, months: months, vzs: vzs, vzsHours: vzs.length * KURZ_HODINY_DEN, services: sluzby, saturday: sobota, cut: a !== od || e !== dd };
+    k.conflicts = this.kurzKolize(p, k);
+    return k;
+  };
+  /*
+   * Zápisy osoby ve dnech kurzu (a v sobotě po pátečním konci), které se s kurzem nesnesou: kód ve službě (D, VVS, Výměna…),
+   * doplnění jiné směny/stanice, hodiny FPD. Správa stanic sama odmítne jen obsazené dny služby; doplnění a FPD jinde nevidí.
+   */
+  M.kurzKolize = function (p, k) {
+    var self = this, out = [], dny = [];
+    for (var d = k.from; d <= k.to; d = addDays(d, 1)) dny.push(d);
+    if (k.saturday) dny.push(k.saturday);
+    dny.forEach(function (d) {
+      self.recs(p.id, d).forEach(function (r) {
+        if (self.isCourseCode(r.code)) return;
+        out.push({ date: d, code: r.code === 'DOPL' ? 'doplnění' + (r.target ? ' ' + r.target : '') : r.code, hours: +r.hours || 0 });
+      });
+    });
+    return out;
   };
   M.isCourseCode = function (code) { return code === KURZ_KOD || code === KURZ_FPD || code === KURZ_VZS; };
 

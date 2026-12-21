@@ -1,5 +1,14 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-21 – kurzy: střety a hraniční případy, úklid přihlášení (0.6.1)
+- **Střety kurzu** (`Logic.gs` `kurzKolize`): `kurzPlan` vrací `conflicts` = zápisy osoby ve dnech kurzu a v sobotě po pátečním konci (kód ve službě, doplnění jiné směny/stanice, FPD). Náhled je ukáže červeně, `courseAdd` kurz se střetem odmítne. Správa stanic sama odmítá jen obsazené dny služby; doplnění a FPD mimo službu dřív neviděla a kurz by se zapsal (dvojí hodiny).
+- **Osoba na kurzu** (`Api.gs` `kurzOsoby` / `hlidejKurz`): nenabízí se k doplnění (`candidates`, i přesun), žádost o doplnění na ni nejde vyřídit, nemůže převzít výměnu a nejde jí zapsat kód ani dovolenou na den kurzu (od–do + sobota po pátečním konci). Dřív byla ve dnech kurzu mimo službu „volná“.
+- `Tab.gs` `tabKurzyAktivni_`: kurzy všech 9 směn v mezipaměti 10 min (`kurzy_akt`), maže se po zápisu/zrušení kurzu z aplikace a při „Obnovit z tabulek“. `Data.gs` backend `coursesActive`.
+- **Úklid přihlášení** (`Auth.gs` `uklidTokenu`, denně z `zahrejMezipamet`): maže tokeny osob, které už nejsou v APLIKACE, a nedokončená ověření kódem starší 48 h. Pojistka: při méně než 10 osobách s e-mailem (chyba čtení) se osoby nekontrolují. Tokeny dřív jen přibývaly – vlastnosti skriptu mají limit 500 kB.
+- Zaplnění vlastností skriptu: Správa aplikace (řádek „Vlastnosti serveru“) a report využití (varování od 60 %).
+- Ověřeno: žádosti jsou na listu ŽÁDOSTI v auditní tabulce, zápisy v ostrém režimu jdou rovnou do tabulek DovoTab; ve vlastnostech zůstávají jen hesla, přihlášení a nastavení.
+- Testy `tests/kurz.test.js`, `tests/doplneni.test.js`, `tests/uklid-tokenu.test.js`. Novinky. `DOVOAPP_VERZE` = 0.6.1.
+
 ## 2026-12-21 – Kurz: viditelnější vstup (web)
 - Směna: nové tlačítko **Kurz** v liště zápisů (tlačítka se zalomí po dvou). Panel osoby na dni služby (volný den k zápisu) má „Kurz od–do“ s předvyplněnou osobou a datem od. Odkaz uvnitř „Mimo směnu FPD“ zrušen. Novinky upraveny.
 

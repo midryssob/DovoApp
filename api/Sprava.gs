@@ -33,7 +33,7 @@ function sprava_(op, a, kdo, token) {
       prostredi: spravaProstredi_(), verze: DOVOAPP_VERZE, zapisDoTabulek: tabZapisZapnut_(),
       spravci: spravaSeznamSpravcu_(), emailyNavic: vlastnost_('EMAILY_NAVIC') || '', dnes: vlastnost_('DEMO_DNES') || '',
       zkusebniZapisy: zap, zadosti: zad.length, zadostiTest: zad.filter(function (q) { return String(q.note || '').indexOf('TEST') === 0; }).length,
-      prihlaseni: prihlaseni, signal: !!vlastnost_('SIGNAL_KLIC'), kvotaEmailu: kvota
+      prihlaseni: prihlaseni, vlastnostiKB: Math.round(vlastnostiVelikost_(vse) / 1024), vlastnostiLimitKB: Math.round(VLASTNOSTI_LIMIT_B / 1024), signal: !!vlastnost_('SIGNAL_KLIC'), kvotaEmailu: kvota
     };
   }
   if (op === 'spravce') {
