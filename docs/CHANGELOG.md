@@ -4,6 +4,10 @@
 - `web/config.provoz.js`: kořen webu = server PROVOZ (živé tabulky DovoTab), klíč úložiště `p_` – po přepnutí se každý jednou přihlásí stejným heslem (hesla přenesena funkcí `prenosVlastnostiOstre`).
 - `docs/prostredi.md` bez „dočasně na VÝVOJ“. Novinky: běh na ostrých tabulkách, zápisy ze zkušebního období zadat znovu, nové přihlášení.
 - Připraveno 21. 12. 2026 ve větvi `prepnuti`, do `main` se slučuje v kroku M5 10:30.
+## 2026-12-21 – generálka přepnutí (provoz, bez změny kódu)
+- Hesla přenesena na PROVOZ naostro (`prenosVlastnostiOstre`: 20 hesel, SALT shodný); 30. 12. se přenos zopakuje.
+- `/nahled/` (větev `nahled`) dočasně míří na server PROVOZ (`web/config.js` ve větvi) – generálka čtení živých tabulek. Po přepnutí (M8) se vrátí k náhledům změn.
+- Signál ze Správy stanic do DovoApp (C7) zapnut: `DOVOAPP_URL` / `DOVOAPP_KLIC` = server PROVOZ, zkušební signál OK.
 
 ## 2026-12-21 – nástroje pro přepnutí na živé tabulky (0.5.9, milník M2)
 - Nový `api/Prepnuti.gs` (spouští se ručně v editoru, každá funkce hlídá prostředí):
@@ -12,6 +16,8 @@
   - **Časovač VÝVOJ (C6):** `casovacVypnout()` / `casovacZapnout()` – vlastnost `CASOVAC_VYPNUT`; `zahrejMezipamet` spuštěná časovačem hned skončí. Nepotřebuje nové oprávnění (mazání spouštěčů by vyžadovalo `script.scriptapp`).
 - `Data.gs` (`notice`, `frozen`, `zahrejMezipamet`) a `Api.gs` (`dispatch`) – napojení; bez nastavených vlastností se chování nemění.
 - Testy `tests/prepnuti.test.js`. `DOVOAPP_VERZE` = 0.5.9.
+- Nasazeno: VÝVOJ automaticky, PROVOZ 21. 12. 2026 po schválení. Zkušební běh přenosu hesel 21. 12. prošel (export SALT + 20 hesel z VÝVOJ, `prenosVlastnosti` na PROVOZ). Při něm se na PROVOZ potvrdilo oprávnění `drive.metadata.readonly`, které od 16. 12. chybělo – zahřívání jen změněných souborů (C6) proto na PROVOZ nefungovalo (běh ~30 min/den).
+- Správa stanic (DovoTab, mimo repozitář): vložena `dovoAppSignal_` podle `docs/signal-dovotab.md`, volaná po `smenaOnEdit` a `presunyOnEdit` (obalené funkcemi `smenaOnEdit_` / `presunyOnEdit_`), verze 3 implementace „Signál z DovoApp“. Neaktivní, dokud nejsou vlastnosti `DOVOAPP_URL` / `DOVOAPP_KLIC` (nastaví se 30. 12.).
 
 ## 2026-12-19 – pojistka „stiskněte znovu pro ukončení“ (web)
 - `app-panely.js`: pod aplikací se do historie vloží záznam `{ dovoExit: 1 }` (poprvé až po prvním `pointerdown`, protože Chrome záznamy bez interakce uživatele při Zpět přeskakuje). Zpět bez otevřeného panelu ho odebere a ukáže toast „Pro ukončení stiskněte Zpět znovu“; další Zpět do 2 s aplikaci opustí, jinak se pojistka obnoví. Otevření panelu během těch 2 s pojistku obnoví hned (pod panelem). Starý záznam panelu po obnovení stránky se přepíše na pojistku.
