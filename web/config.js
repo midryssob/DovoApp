@@ -1,9 +1,9 @@
-/* DovoApp – konfigurace webu: VÝVOJ (vývojové kopie tabulek „VÝVOJ …“).
- * Při nasazení se z této složky stane /vyvoj/ (a kořen webu, dokud není připraven provoz).
- * Adresa API není tajemství (bez platného tokenu vrací jen ping a chybu AUTH). */
+/* DovoApp – konfigurace webu.
+ * Ve větvi „nahled“ (21. 12. 2026): GENERÁLKA přepnutí – /nahled/ míří na server PROVOZ (živé tabulky DovoTab).
+ * PROVOZ zatím do tabulek nezapisuje (zkušební zápisy jen v aplikaci). Klíč úložiště 'p_' jako kořen po přepnutí. */
 window.DOVOAPP_CONFIG = {
-  prostredi: 'VÝVOJ',
-  urlApi: 'https://script.google.com/macros/s/AKfycbwWJH1UvaINyFkagiwBNsQ2rtctwX2IcnublH9l_O3KwuwrgleLFQEX2-guVfd84Ga69A/exec',
-  klicUloziste: '',
+  prostredi: 'PROVOZ',
+  urlApi: 'https://script.google.com/macros/s/AKfycbxK7iDaiOnLjCvS6lLOYzxXvfh4MTgFssaJsjLKQFE7P9dLJA1uP4IWZHldEhzGCVQ4/exec',
+  klicUloziste: 'p_',
   casovyLimitMs: 30000
 };
