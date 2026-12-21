@@ -258,7 +258,16 @@ function codeSheet(pid, date, target) {
           '</select><button class="btn sec" id="fpdgo">Vybrat</button></div>';
       }
       if (!c.allowed.length) html += '<div class="note">Na tento den nelze osobě zapsat žádný kód.</div>';
+      else if (!target)
+        html +=
+          '<div class="grp">Kurz</div><button class="btn sec block" id="kurzOd">Kurz od–do (od ' +
+          esc(czd(c.date)) +
+          ')</button>';
       sheetBody(html);
+      if ($('#kurzOd'))
+        $('#kurzOd').onclick = function () {
+          courseSheet(c.person.id, c.date);
+        };
       Array.prototype.forEach.call(document.querySelectorAll('[data-code]'), function (b) {
         b.onclick = function () {
           confirmCode(c, b.getAttribute('data-code'));
@@ -584,7 +593,6 @@ function extraSheet() {
         codes = r[1];
       sheetBody(
         '<h3>Hodiny mimo směnu</h3><div class="sh-sub">IMZ, cvičení a další přítomnost mimo řádnou službu. V den služby osoby zápis není možný.</div>' +
-          '<button class="btn sec block" id="kurzBtn" style="margin-top:8px">Kurz od–do (více dní, i přes služby) →</button>' +
           '<label class="f">Osoba</label><select class="sel" id="xp">' +
           people
             .filter(function (p) {
@@ -620,9 +628,6 @@ function extraSheet() {
           '<div class="row2"><button class="btn sec" id="bk">Zrušit</button><button class="btn" id="ok">Zapsat</button></div><div id="msg"></div>'
       );
       $('#bk').onclick = closeSheet;
-      $('#kurzBtn').onclick = function () {
-        courseSheet($('#xp').value);
-      };
       $('#ok').onclick = function () {
         var b = this;
         b.disabled = true;
@@ -683,7 +688,7 @@ function kurzNahledHtml(k) {
     '</div></div>'
   );
 }
-function courseSheet(pid) {
+function courseSheet(pid, from) {
   loadingSheet('Kurz');
   Promise.all([call('people'), call('courses')])
     .then(function (r) {
@@ -692,7 +697,8 @@ function courseSheet(pid) {
         }),
         kurzy = r[1];
       var y = S.me.year,
-        od = S.date >= y + '-01-01' && S.date <= y + '-12-31' ? S.date : y + '-01-01';
+        d0 = from || S.date,
+        od = d0 >= y + '-01-01' && d0 <= y + '-12-31' ? d0 : y + '-01-01';
       sheetBody(
         '<h3>Kurz</h3><div class="sh-sub">Za každý měsíc kurzu se do FPD zapíše N × 7,5 h (Po–Pá kurzu bez svátků) − S × 16 h (služby v době kurzu). Svátek ve všední den kurzu = 7,5 h VZS. Když kurz končí v pátek, sobota po něm je omluvená nepřítomnost bez hodin.</div>' +
           '<label class="f">Osoba</label><select class="sel" id="kp">' +
@@ -819,7 +825,7 @@ var NOVINKY = [
   {
     d: '2026-12-21',
     t: [
-      'Nově Kurz: v „Mimo směnu FPD“ tlačítko „Kurz od–do“. Zadáte osobu, od a do a aplikace hned ukáže výpočet: za každý měsíc N × 7,5 h (Po–Pá kurzu bez svátků) − S × 16 h (služby v době kurzu). Svátek ve všední den kurzu dává 7,5 h VZS. Když kurz končí v pátek, sobota po něm je omluvená nepřítomnost bez hodin.',
+      'Nově Kurz: na obrazovce Směna tlačítko „Kurz“, nebo klepnutím na člověka v plánu dne → „Kurz od–do“ (osoba a datum od se předvyplní). Zadáte osobu, od a do a aplikace hned ukáže výpočet: za každý měsíc N × 7,5 h (Po–Pá kurzu bez svátků) − S × 16 h (služby v době kurzu). Svátek ve všední den kurzu dává 7,5 h VZS. Když kurz končí v pátek, sobota po něm je omluvená nepřítomnost bez hodin.',
       'Tabulky pak do 1–2 minut zapíšou K do dnů služby a výsledek na kartu FPD. Kurz lze stejně zapsat i přímo v tabulce směny na listu KURZY a v seznamu kurzů ho lze zrušit.'
     ]
   },

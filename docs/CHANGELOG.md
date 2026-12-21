@@ -1,5 +1,8 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-21 – Kurz: viditelnější vstup (web)
+- Směna: nové tlačítko **Kurz** v liště zápisů (tlačítka se zalomí po dvou). Panel osoby na dni služby (volný den k zápisu) má „Kurz od–do“ s předvyplněnou osobou a datem od. Odkaz uvnitř „Mimo směnu FPD“ zrušen. Novinky upraveny.
+
 ## 2026-12-21 – Kurz od–do (0.6.0)
 - Pravidlo (správce 21. 12.): za každý měsíc kurzu FPD = N × 7,5 h (Po–Pá kurzu bez svátků) − S × 16 h (služby osoby v době kurzu); svátek ve všední den kurzu = 7,5 h VZS (propadá datum + 3 měsíce); sobota po kurzu končícím v pátek = omluvená nepřítomnost (K, bez hodin, mimo S). Kurz libovolně dlouhý.
 - DovoTab (mimo repozitář): v každém souboru směny list **KURZY** (Jméno, Od, Do, Poznámka, Zrušit). Správa stanic (`kurzyZpracuj_`, popis v `docs/kurzy-dovotab.md`) zapíše K do dnů služby a na kartu FPD řádky **Kurz FPD** (po měsících, i záporné) a **Kurz VZS** (7,5 h za svátek). Nový kód **K** v KÓDY (Nepřítomnost, FPD 0).
