@@ -583,7 +583,8 @@ function extraSheet() {
       var people = r[0],
         codes = r[1];
       sheetBody(
-        '<h3>Hodiny mimo směnu</h3><div class="sh-sub">Kurz, IMZ, cvičení a další přítomnost mimo řádnou službu. V den služby osoby zápis není možný.</div>' +
+        '<h3>Hodiny mimo směnu</h3><div class="sh-sub">IMZ, cvičení a další přítomnost mimo řádnou službu. V den služby osoby zápis není možný.</div>' +
+          '<button class="btn sec block" id="kurzBtn" style="margin-top:8px">Kurz od–do (více dní, i přes služby) →</button>' +
           '<label class="f">Osoba</label><select class="sel" id="xp">' +
           people
             .filter(function (p) {
@@ -619,6 +620,9 @@ function extraSheet() {
           '<div class="row2"><button class="btn sec" id="bk">Zrušit</button><button class="btn" id="ok">Zapsat</button></div><div id="msg"></div>'
       );
       $('#bk').onclick = closeSheet;
+      $('#kurzBtn').onclick = function () {
+        courseSheet($('#xp').value);
+      };
       $('#ok').onclick = function () {
         var b = this;
         b.disabled = true;
@@ -645,8 +649,180 @@ function extraSheet() {
     });
 }
 
+/*
+ * Kurz od–do: aplikace zapíše řádek do listu KURZY v tabulce směny, K do dnů služby a výsledek na kartu FPD
+ * (za měsíc N × 7,5 − S × 16, svátek ve všední den kurzu = 7,5 h VZS) doplní tabulky do 1–2 minut.
+ */
+var KURZ_MESICE = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
+function kurzNahledHtml(k) {
+  var rows = k.months
+    .map(function (o) {
+      return (
+        '<div>' +
+        esc(KURZ_MESICE[o.m - 1]) +
+        ': ' +
+        o.N +
+        ' × 7,5 − ' +
+        o.S +
+        ' × 16 = <b>' +
+        esc(hrs(o.h)) +
+        '</b></div>'
+      );
+    })
+    .join('');
+  return (
+    '<div class="note mt">' +
+    rows +
+    (k.vzs.length
+      ? '<div>VZS za svátek ve všední den: <b>+' + esc(num(k.vzsHours)) + ' h</b> (' + esc(k.vzs.map(czd).join(', ')) + ')</div>'
+      : '') +
+    '<div class="muted" style="font-size:13px;margin-top:4px">Služby v době kurzu (K): ' +
+    (k.services.length ? esc(k.services.map(czd).join(', ')) : 'žádná') +
+    (k.saturday ? '<br>Sobota ' + esc(czd(k.saturday)) + ' po kurzu: omluvená nepřítomnost (K, bez hodin).' : '') +
+    (k.cut ? '<br>Kurz je zkrácen na evidovaný rok.' : '') +
+    '</div></div>'
+  );
+}
+function courseSheet(pid) {
+  loadingSheet('Kurz');
+  Promise.all([call('people'), call('courses')])
+    .then(function (r) {
+      var people = r[0].filter(function (p) {
+          return !S.me.user.shift || (p.station === S.me.user.station && p.shift === S.me.user.shift);
+        }),
+        kurzy = r[1];
+      var y = S.me.year,
+        od = S.date >= y + '-01-01' && S.date <= y + '-12-31' ? S.date : y + '-01-01';
+      sheetBody(
+        '<h3>Kurz</h3><div class="sh-sub">Za každý měsíc kurzu se do FPD zapíše N × 7,5 h (Po–Pá kurzu bez svátků) − S × 16 h (služby v době kurzu). Svátek ve všední den kurzu = 7,5 h VZS. Když kurz končí v pátek, sobota po něm je omluvená nepřítomnost bez hodin.</div>' +
+          '<label class="f">Osoba</label><select class="sel" id="kp">' +
+          people
+            .map(function (p) {
+              return (
+                '<option value="' +
+                esc(p.id) +
+                '"' +
+                (p.id === pid ? ' selected' : '') +
+                '>' +
+                esc(p.name + ' (' + p.station + ' ' + p.shift + ')') +
+                '</option>'
+              );
+            })
+            .join('') +
+          '</select>' +
+          '<div class="row2" style="margin-top:0"><div><label class="f">Od</label><input class="inp" type="date" id="kod" value="' +
+          esc(od) +
+          '" min="' +
+          y +
+          '-01-01" max="' +
+          y +
+          '-12-31"></div><div><label class="f">Do</label><input class="inp" type="date" id="kdo" value="' +
+          esc(addDays(od, 4)) +
+          '" min="' +
+          y +
+          '-01-01" max="' +
+          y +
+          '-12-31"></div></div>' +
+          '<label class="f">Poznámka (název kurzu)</label><input class="inp" id="kn" maxlength="120">' +
+          '<div id="knahled"></div>' +
+          '<div class="row2"><button class="btn sec" id="kbk">Zavřít</button><button class="btn" id="kok">Zapsat kurz</button></div><div id="kmsg"></div>' +
+          '<h2 class="sec">Kurzy směny ' +
+          esc(kurzy.station + ' ' + kurzy.shift) +
+          '</h2>' +
+          (kurzy.list.length
+            ? '<div class="list">' +
+              kurzy.list
+                .map(function (k) {
+                  return (
+                    '<div class="item"><div class="main"><div class="t">' +
+                    esc(k.name) +
+                    ' · ' +
+                    esc(k.day) +
+                    '</div><div class="s" style="white-space:normal">' +
+                    esc(k.cancelled ? 'Zrušeno' : k.status || 'Čeká na zpracování') +
+                    (k.result && !k.cancelled ? ' · ' + esc(k.result) : '') +
+                    (k.note ? ' · ' + esc(k.note) : '') +
+                    '</div></div>' +
+                    (k.canCancel
+                      ? '<button class="btn sec" style="flex:0 0 auto;font-size:13px;padding:6px 10px" data-kz="' +
+                        k.row +
+                        '" data-kid="' +
+                        esc(k.id) +
+                        '">Zrušit</button>'
+                      : '') +
+                    '</div>'
+                  );
+                })
+                .join('') +
+              '</div>'
+            : '<div class="muted">Žádné kurzy.</div>')
+      );
+      var t = null;
+      function nahled() {
+        clearTimeout(t);
+        t = setTimeout(function () {
+          if (!$('#kod').value || !$('#kdo').value) return;
+          call('coursePreview', { pid: $('#kp').value, from: $('#kod').value, to: $('#kdo').value })
+            .then(function (k) {
+              if ($('#knahled')) $('#knahled').innerHTML = kurzNahledHtml(k);
+            })
+            .catch(function (e) {
+              if ($('#knahled')) $('#knahled').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+            });
+        }, 300);
+      }
+      $('#kp').onchange = nahled;
+      $('#kod').onchange = function () {
+        if ($('#kdo').value < this.value) $('#kdo').value = this.value;
+        nahled();
+      };
+      $('#kdo').onchange = nahled;
+      nahled();
+      $('#kbk').onclick = closeSheet;
+      $('#kok').onclick = function () {
+        var b = this;
+        b.disabled = true;
+        call('courseAdd', { pid: $('#kp').value, from: $('#kod').value, to: $('#kdo').value, note: $('#kn').value })
+          .then(function () {
+            closeSheet();
+            toast('Kurz zapsán. Tabulky doplní K a FPD do 1–2 minut.');
+            go(S.tab);
+          })
+          .catch(function (e) {
+            $('#kmsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+            b.disabled = false;
+          });
+      };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-kz]'), function (b) {
+        b.onclick = function () {
+          if (!window.confirm('Zrušit kurz? Tabulky odeberou K i řádky Kurz FPD / Kurz VZS.')) return;
+          b.disabled = true;
+          call('courseCancel', { station: kurzy.station, shift: kurzy.shift, row: +b.getAttribute('data-kz'), id: b.getAttribute('data-kid') })
+            .then(function () {
+              toast('Kurz zrušen. Tabulky ho odeberou do 1–2 minut.');
+              courseSheet($('#kp') ? $('#kp').value : pid);
+            })
+            .catch(function (e) {
+              toast(e.message);
+              b.disabled = false;
+            });
+        };
+      });
+    })
+    .catch(function (e) {
+      sheetBody('<div class="err">' + esc(e.message) + '</div>');
+    });
+}
+
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
+  {
+    d: '2026-12-21',
+    t: [
+      'Nově Kurz: v „Mimo směnu FPD“ tlačítko „Kurz od–do“. Zadáte osobu, od a do a aplikace hned ukáže výpočet: za každý měsíc N × 7,5 h (Po–Pá kurzu bez svátků) − S × 16 h (služby v době kurzu). Svátek ve všední den kurzu dává 7,5 h VZS. Když kurz končí v pátek, sobota po něm je omluvená nepřítomnost bez hodin.',
+      'Tabulky pak do 1–2 minut zapíšou K do dnů služby a výsledek na kartu FPD. Kurz lze stejně zapsat i přímo v tabulce směny na listu KURZY a v seznamu kurzů ho lze zrušit.'
+    ]
+  },
   {
     d: '2026-12-19',
     t: [

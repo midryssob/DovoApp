@@ -1,0 +1,62 @@
+/* Kurz od–do (21. 12. 2026): N × 7,5 − S × 16 po měsících, svátek ve všední den = 7,5 h VZS, sobota po pátečním konci = K bez hodin. */
+const test = require('node:test'), assert = require('node:assert');
+const { nactiServer } = require('./_gs');
+const { Logic } = nactiServer(['Logic.gs']);
+
+function model(records) {
+  return new Logic.Model({
+    settings: { year: 2027, anchorShift: 'B', anchorDate: '2027-01-01', shiftHours: 16, dayHours: 7.5, leave: 14 },
+    codes: [{ code: 'K', desc: 'Kurz', type: 'Nepřítomnost', fpd: 0, dov: 0, abs: 1 }],
+    holidays: [{ date: '2027-03-26', name: 'Velký pátek' }, { date: '2027-03-29', name: 'Velikonoční pondělí' }],
+    persons: [{ id: 'P', name: 'Novák', station: 'Chrudim', shift: 'A' }], records: records || []
+  });
+}
+
+test('kurz 22. 3. – 9. 4.: po měsících, svátky do VZS, sobota po pátku', () => {
+  const m = model(), p = m.persons.P, k = m.kurzPlan(p, '2027-03-22', '2027-04-09');
+  const sl = k.services;
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(k.months.map((o) => [o.m, o.N, o.S, o.h]))), [[3, 6, sl.filter((d) => d < '2027-04-01').length, 45 - 16 * sl.filter((d) => d < '2027-04-01').length], [4, 7, sl.filter((d) => d >= '2027-04-01').length, 52.5 - 16 * sl.filter((d) => d >= '2027-04-01').length]]);
+  assert.deepStrictEqual([...k.vzs], ['2027-03-26', '2027-03-29']);
+  assert.strictEqual(k.vzsHours, 15);
+  assert.ok(sl.every((d) => m.shiftOn(d) === 'A'));
+  assert.strictEqual(k.saturday, m.shiftOn('2027-04-10') === 'A' ? '2027-04-10' : '');
+});
+
+test('kurz: chybná data a rok', () => {
+  const m = model(), p = m.persons.P;
+  assert.throws(() => m.kurzPlan(p, '2027-03-10', '2027-03-01'), /před/);
+  assert.throws(() => m.kurzPlan(p, '2028-01-05', '2028-01-09'), /mimo evidovaný rok/);
+  assert.strictEqual(m.kurzPlan(p, '2026-12-28', '2027-01-08').cut, true);
+});
+
+test('ledger: Kurz FPD (i záporné) jde do FPD, Kurz VZS do VZS, K je neutrální', () => {
+  const recs = [
+    { id: '1', pid: 'P', date: '2027-03-22', code: 'Kurz FPD', hours: -3 },
+    { id: '2', pid: 'P', date: '2027-03-26', code: 'Kurz VZS', hours: 7.5 },
+    { id: '3', pid: 'P', date: '2027-03-23', code: 'K', hours: 0 }
+  ];
+  const bez = model(), s = model(recs), p0 = bez.persons.P, p = s.persons.P;
+  const a = bez.ledger(p0, '2027-03-31'), b = s.ledger(p, '2027-03-31');
+  assert.strictEqual(b.fpd - a.fpd, -3);
+  assert.strictEqual(b.vzs - a.vzs, 7.5);
+  assert.ok(b.lots.some((l) => l.date === '2027-03-26' && l.expires === '2027-06-26'));
+  assert.strictEqual(s.ledger(p, '2027-06-30').expired - bez.ledger(p0, '2027-06-30').expired, 7.5); // propadá za 3 měsíce
+});
+
+test('K nejde zapsat ručně ani se nenabízí', () => {
+  const m = model(), p = m.persons.P, u = { role: 'Správce' }, d = m.services ? null : '2027-01-03';
+  const den = ['2027-01-02', '2027-01-03', '2027-01-04'].filter((x) => m.shiftOn(x) === 'A')[0];
+  assert.match(m.validate(u, p, den, 'K', 0), /Kurz se zapisuje/);
+  assert.ok(!m.allowedCodes(u, p, den).some((c) => c.code === 'K'));
+  assert.ok(m.isCourseCode('Kurz FPD') && m.isCourseCode('K') && !m.isCourseCode('D 1'));
+});
+
+test('signál Správě stanic posílá i list KURZY', () => {
+  const ctx = nactiServer(['Auth.gs', 'Zadosti.gs', 'Tab.gs', 'Data.gs'], { SPRAVCE_ID_DEFAULT: 'SPR', DOVOAPP_PROSTREDI: 'VÝVOJ', AUDIT_ID: '' });
+  const volani = [];
+  ctx.UrlFetchApp = { fetch: (url, o) => { volani.push(JSON.parse(o.payload)); return {}; } };
+  ctx.__stav.props.TAB_SIGNAL_URL = 'https://x/exec'; ctx.__stav.props.TAB_SIGNAL_KLIC = 'k1';
+  assert.strictEqual(ctx.tabSignalTab_('IDA', 'KURZY!A5'), true);
+  assert.strictEqual(ctx.tabSignalTab_('IDA', 'FPD!A5'), false);
+  assert.strictEqual(volani[0].bunka, 'KURZY!A5');
+});

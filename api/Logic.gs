@@ -7,6 +7,8 @@ var Logic = (function () {
   var ORDER = ['A', 'B', 'C'];
   var WD = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
   var EXTRA_TYPE = 'Mimořádná přítomnost';
+  var KURZ_KOD = 'K', KURZ_FPD = 'Kurz FPD', KURZ_VZS = 'Kurz VZS'; // zápisy kurzu dělá Správa stanic z listu KURZY
+  var KURZ_HODINY_DEN = 7.5;
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function parse(s) { var p = String(s).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
@@ -124,6 +126,13 @@ var Logic = (function () {
         }
       }
       this.recs(p.id, d).forEach(function (r) {
+        // Kurz (list KURZY v tabulce směny): „Kurz FPD“ = N × 7,5 − S × 16 za měsíc (i záporné), „Kurz VZS“ = svátek ve všední den kurzu → VZS
+        if (r.code === KURZ_FPD) { var kh = +r.hours || 0; if (kh) { fpd += kh; hist.push({ date: d, text: 'Kurz (N × 7,5 − S × 16)', fpd: kh }); } return; }
+        if (r.code === KURZ_VZS) {
+          var vh = +r.hours || 0;
+          if (vh > 0) { lots.push({ date: d, hours: vh, left: vh, expires: addMonths(d, 3) }); hist.push({ date: d, text: 'Svátek ve všední den kurzu', vzs: vh }); }
+          return;
+        }
         var code = self.codes[r.code];
         if (!code) return;
         if (self.isExtra(r)) { fpd += +r.hours; hist.push({ date: d, text: code.desc + ' (mimo směnu)', fpd: +r.hours }); return; }
@@ -254,6 +263,7 @@ var Logic = (function () {
       if (this.dopl(p.id, date)) return 'Osoba ten den doplňuje jinou směnu.';
       return '';
     }
+    if (code === KURZ_KOD) return 'Kurz se zapisuje jako celek (od–do): Mimo směnu FPD → Kurz, nebo v tabulce směny list KURZY.';
     if (!svc) return 'Kód lze zapsat jen na den služby osoby (' + czDay(date) + ' slouží směna ' + this.shiftOn(date) + ').';
     var ex = this.shiftCode(p.id, date);
     if (ex) return 'Na tento den už je zapsán kód „' + ex.code + '“. Nejdřív ho stornujte.';
@@ -281,7 +291,7 @@ var Logic = (function () {
   M.allowedCodes = function (u, p, date) {
     var self = this;
     return this.d.codes.filter(function (c) {
-      return c.code !== 'DOPL' && self.holidayCode(date, c.code) === c.code && !self.validate(u, p, date, c.code, 0, null);
+      return c.code !== 'DOPL' && c.code !== KURZ_KOD && self.holidayCode(date, c.code) === c.code && !self.validate(u, p, date, c.code, 0, null);
     });
   };
 
@@ -303,7 +313,32 @@ var Logic = (function () {
     });
   };
 
+  /*
+   * Kurz od–do (stejné pravidlo jako Správa stanic, kurzPlan_): za každý měsíc N = Po–Pá kurzu bez svátků, S = služby osoby v době kurzu,
+   * výsledek N × 7,5 − S × 16 h. Svátek ve všední den kurzu = 7,5 h VZS. Sobota po kurzu končícím v pátek = omluvená nepřítomnost (K, mimo S).
+   * Jen pro náhled v aplikaci – zápis dělá Správa stanic.
+   */
+  M.kurzPlan = function (p, od, dd) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(od || '') || !/^\d{4}-\d{2}-\d{2}$/.test(dd || '')) throw new Error('Vyberte datum od a do.');
+    if (dd < od) throw new Error('Datum do je před datem od.');
+    var a = od < this.yearStart() ? this.yearStart() : od, e = dd > this.yearEnd() ? this.yearEnd() : dd;
+    if (a > e) throw new Error('Kurz je mimo evidovaný rok ' + this.s.year + '.');
+    if (diffDays(a, e) > 184) throw new Error('Kurz delší než půl roku – zkontrolujte data.');
+    var mes = {}, vzs = [], sluzby = [], self = this;
+    for (var d = a; d <= e; d = addDays(d, 1)) {
+      var mi = +d.slice(5, 7); mes[mi] = mes[mi] || { m: mi, N: 0, S: 0 };
+      if (weekday(d) < 5) { if (this.isHol(d)) vzs.push(d); else mes[mi].N++; }
+      if (this.isServiceDay(p, d)) { mes[mi].S++; sluzby.push(d); }
+    }
+    var sobota = '';
+    if (weekday(dd) === 4) { var so = addDays(dd, 1); if (so <= this.yearEnd() && this.isServiceDay(p, so)) sobota = so; }
+    var months = Object.keys(mes).map(function (k) { var o = mes[k]; o.h = o.N * KURZ_HODINY_DEN - o.S * self.s.shiftHours; return o; }).sort(function (x, y) { return x.m - y.m; });
+    return { from: a, to: e, months: months, vzs: vzs, vzsHours: vzs.length * KURZ_HODINY_DEN, services: sluzby, saturday: sobota, cut: a !== od || e !== dd };
+  };
+  M.isCourseCode = function (code) { return code === KURZ_KOD || code === KURZ_FPD || code === KURZ_VZS; };
+
   return {
+    KURZ_KOD: KURZ_KOD, KURZ_FPD: KURZ_FPD, KURZ_VZS: KURZ_VZS,
     Model: Model, addDays: addDays, addMonths: addMonths, czDate: czDate, czDay: czDay,
     weekday: weekday, diffDays: diffDays, pad: pad, round: round, ORDER: ORDER, EXTRA_TYPE: EXTRA_TYPE, countCrew: countCrew
   };

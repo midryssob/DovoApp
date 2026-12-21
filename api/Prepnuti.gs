@@ -20,7 +20,7 @@ var PRENOS_NAZEV = 'DovoApp – přenos hesel VÝVOJ → PROVOZ (smazat po přen
 var PRENOS_SLOUCIT = ['SPRAVCI', 'EMAILY_NAVIC']; // seznamy – sloučí se (nic z PROVOZ se neztratí)
 
 /** Akce API, které zapisují (do tabulek, žádostí nebo poznámek) – při zmrazení se odmítnou. */
-var ZAPISOVE_AKCE = ['write', 'storno', 'writeLeave', 'note', 'reqFill', 'reqDecide', 'swapCreate', 'swapTake', 'swapCancel', 'swapDecide'];
+var ZAPISOVE_AKCE = ['write', 'storno', 'writeLeave', 'note', 'reqFill', 'reqDecide', 'swapCreate', 'swapTake', 'swapCancel', 'swapDecide', 'courseAdd', 'courseCancel'];
 var ZMRAZENI_TEXT = 'Aplikace se přepíná na ostré tabulky. Zápisy jsou do 30. 12. pozastavené – zadejte je prosím znovu po přepnutí.';
 
 function prostrediJe_(p) { return typeof DOVOAPP_PROSTREDI !== 'undefined' && DOVOAPP_PROSTREDI === p; }

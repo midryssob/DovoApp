@@ -313,6 +313,51 @@ var Api = (function () {
         .map(pub).sort(podleJmena);
     },
 
+    /* Kurzy směny (list KURZY v souboru směny). Bez stanice/směny = moje směna. */
+    courses: function (ctx, a) {
+      var m = ctx.model, u = ctx.user, st = String(a.station || u.station || ''), sh = String(a.shift || u.shift || '');
+      overStanici(u, st);
+      if (L.ORDER.indexOf(sh) < 0) throw new Error('Vyberte směnu.');
+      var list = (ctx.backend.courses ? ctx.backend.courses(st, sh) : []).map(function (k) {
+        var p = m.d.persons.filter(function (x) { return x.name === k.name; })[0];
+        k.canCancel = !k.cancelled && !!k.id && !!p && m.canEdit(u, p, ctx.today, null);
+        k.day = L.czDate(k.from) + ' – ' + L.czDate(k.to);
+        return k;
+      }).sort(function (x, y) { return x.from < y.from ? 1 : (x.from > y.from ? -1 : 0); });
+      return { station: st, shift: sh, list: list };
+    },
+
+    /* Náhled výpočtu kurzu (bez zápisu). */
+    coursePreview: function (ctx, a) {
+      var p = osobaKUprave(ctx, a.pid);
+      var k = ctx.model.kurzPlan(p, String(a.from || ''), String(a.to || ''));
+      k.person = pub(p);
+      return k;
+    },
+
+    /* Kurz od–do: řádek do listu KURZY domovské směny osoby. Zápis K a FPD/VZS provede Správa stanic do ~1–2 min. */
+    courseAdd: function (ctx, a) {
+      var m = ctx.model, u = ctx.user, p = osobaKUprave(ctx, a.pid), od = String(a.from || ''), dd = String(a.to || '');
+      if (L.ORDER.indexOf(p.shift) < 0) throw new Error('Osoba nemá směnu A/B/C.');
+      var k = m.kurzPlan(p, od, dd);
+      if (!ctx.backend.courses || !ctx.backend.courseAdd) throw new Error('Kurzy nejsou v tomto prostředí dostupné.');
+      var stret = ctx.backend.courses(p.station, p.shift).filter(function (x) { return !x.cancelled && x.name === p.name && x.from <= dd && x.to >= od; })[0];
+      if (stret) throw new Error(p.name + ' už má v tomto období kurz ' + L.czDate(stret.from) + ' – ' + L.czDate(stret.to) + '.');
+      var res = ctx.backend.courseAdd(p, od, dd, String(a.note || '').replace(/\s+/g, ' ').trim().slice(0, 120), u.email);
+      return { saved: true, row: res.row, plan: k };
+    },
+
+    courseCancel: function (ctx, a) {
+      var m = ctx.model, u = ctx.user, st = String(a.station || ''), sh = String(a.shift || '');
+      var k = (ctx.backend.courses ? ctx.backend.courses(st, sh) : []).filter(function (x) { return x.row === +a.row && x.id === String(a.id || ''); })[0];
+      if (!k) throw new Error('Kurz neexistuje nebo se mezitím změnil, obnovte data.');
+      if (k.cancelled) throw new Error('Kurz už je zrušený.');
+      var p = m.d.persons.filter(function (x) { return x.name === k.name; })[0];
+      if (!p || !m.canEdit(u, p, ctx.today, null)) throw new Error('K této osobě nemáte oprávnění.');
+      ctx.backend.courseCancel(st + '|' + sh, k.row, k.id, u.email);
+      return { saved: true };
+    },
+
     extraCodes: function (ctx) {
       return ctx.model.d.codes.filter(function (c) { return c.type === L.EXTRA_TYPE; }).map(function (c) { return { code: c.code, desc: c.desc }; });
     },
@@ -595,6 +640,7 @@ var Api = (function () {
         var r = data.records.filter(function (x) { return x.id === a.id && x.status !== 'storno'; })[0];
         if (!r) throw new Error('Záznam neexistuje nebo už je stornován.');
         if (!m.canEdit(u, m.persons[r.pid], r.date, r.code === 'DOPL' ? r.target : null)) throw new Error('K tomuto záznamu nemáte oprávnění.');
+        if (m.isCourseCode(r.code)) throw new Error('Zápis patří ke kurzu. Kurz zrušte v Mimo směnu FPD → Kurz (nebo v tabulce směny na listu KURZY).');
         var ops = [{ storno: r.id, by: u.email }];
         info = null;
         if (r.code === 'Výměna' || r.code === 'DOPL') {

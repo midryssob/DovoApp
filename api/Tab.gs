@@ -302,11 +302,61 @@ function tabStorno_(rec, by) {
 function tabSignalTab_(soubor, bunka) {
   try {
     var url = vlastnost_('TAB_SIGNAL_URL'), klic = vlastnost_('TAB_SIGNAL_KLIC');
-    if (!url || !klic || !/^ZÁPIS!/.test(String(bunka))) return false;
+    if (!url || !klic || !/^(ZÁPIS|KURZY)!/.test(String(bunka))) return false;
     UrlFetchApp.fetch(url, { method: 'post', contentType: 'text/plain;charset=utf-8', muteHttpExceptions: true,
       payload: JSON.stringify({ klic: klic, soubor: soubor, bunka: bunka }) });
     return true;
   } catch (e) { console.warn('Signál Správě stanic: ' + e.message); return false; }
+}
+
+/*
+ * KURZY – list v každém souboru směny (sloupce A Jméno, B Od, C Do, D Poznámka, E Zapsal, F Zrušit, G Stav, H Výsledek, I Zpracováno, J ID).
+ * Aplikace jen přidá řádek (nebo zaškrtne Zrušit) a pošle signál Správě stanic; K do ZÁPIS a řádky Kurz FPD / Kurz VZS
+ * na kartu FPD zapíše Správa stanic (kurzyZpracuj_, do ~1–2 min). Pravidlo výpočtu: Logic.kurzPlan.
+ */
+var TAB_KURZY_RADKU = 200;
+function tabKurzList_(key) {
+  var files = tabSoubory_(); if (!files[key]) throw new Error('Pro směnu ' + key.replace('|', ' ') + ' není připojen soubor.');
+  var sh = SpreadsheetApp.openById(files[key]).getSheetByName('KURZY');
+  if (!sh) throw new Error('V tabulce směny ' + key.replace('|', ' ') + ' zatím není list KURZY.');
+  return sh;
+}
+function tabKurzy_(key) {
+  var files = tabSoubory_(); if (!files[key]) return [];
+  var vals;
+  try {
+    var res = Sheets.Spreadsheets.Values.get(files[key], "'KURZY'!A2:J" + TAB_KURZY_RADKU, { valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER' });
+    vals = res.values || [];
+  } catch (e) { return []; } // list KURZY ještě není
+  var out = [];
+  vals.forEach(function (r, i) {
+    var nm = String(r[0] || '').trim(); if (!nm || typeof r[1] !== 'number' || typeof r[2] !== 'number') return;
+    out.push({ row: i + 2, name: nm, from: serialDate_(r[1]), to: serialDate_(r[2]), note: String(r[3] || ''), by: String(r[4] || ''), cancelled: r[5] === true,
+      status: String(r[6] || ''), result: String(r[7] || ''), id: String(r[9] || '') });
+  });
+  return out;
+}
+function tabKurzZapis_(p, od, dd, note, by) {
+  var key = p.station + '|' + p.shift, sh = tabKurzList_(key), v = sh.getRange(2, 1, TAB_KURZY_RADKU - 1, 10).getValues(), r = -1;
+  for (var i = 0; i < v.length; i++) { if (v[i][0] === '' && v[i][1] === '' && v[i][2] === '' && v[i][9] === '') { r = i + 2; break; } }
+  if (r < 0) throw new Error('List KURZY je plný. Ozvi se správci.');
+  var d1 = od.split('-'), d2 = dd.split('-');
+  sh.getRange(r, 1, 1, 6).setValues([[p.name, new Date(+d1[0], +d1[1] - 1, +d1[2]), new Date(+d2[0], +d2[1] - 1, +d2[2]), String(note || ''), by || '', false]]);
+  sh.getRange(r, 7, 1, 2).setValues([['Čeká na zpracování', '']]);
+  tabAudit_('kurz', p.station, p.shift, { date: od, pid: p.name, code: 'Kurz', note: od + ' – ' + dd + (note ? ' (' + note + ')' : ''), by: by }, sh.getParent().getName(), 'KURZY!A' + r + ':F' + r);
+  tabSignalTab_(sh.getParent().getId(), 'KURZY!A' + r);
+  return { row: r };
+}
+function tabKurzZrus_(key, row, id, by) {
+  var sh = tabKurzList_(key), r = +row;
+  if (!(r >= 2 && r <= TAB_KURZY_RADKU)) throw new Error('Kurz neexistuje.');
+  var v = sh.getRange(r, 1, 1, 10).getValues()[0];
+  if (String(v[9] || '') !== String(id || '') || !String(v[0]).trim()) throw new Error('Řádek kurzu se mezitím změnil, obnovte data.');
+  sh.getRange(r, 6).setValue(true);
+  sh.getRange(r, 7).setValue('Čeká na zrušení');
+  tabAudit_('kurz zrušen', key.split('|')[0], key.split('|')[1], { date: '', pid: String(v[0]).trim(), code: 'Kurz', note: 'řádek ' + r, by: by }, sh.getParent().getName(), 'KURZY!F' + r);
+  tabSignalTab_(sh.getParent().getId(), 'KURZY!F' + r);
+  return true;
 }
 
 /** Řádek do auditní tabulky (selhání auditu zápis nezastaví, ale zapíše se do protokolu). */
