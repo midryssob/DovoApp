@@ -2,7 +2,8 @@
 
 ## 2026-12-21 – oprava VZS za službu 31. 12. (0.6.3)
 - Našla ji první kontrola shody (VÝVOJ, 1008 řádků osob, 28 rozdílů): celá směna C všech stanic měla v prosinci v aplikaci o 1 h VZS méně než tabulky. Směna C slouží 31. 12. 2027 a služba den před svátkem dává 1 h (část po půlnoci 1. 1. 2028); aplikace znala jen svátky evidovaného roku. `Logic.gs` `isHol`: 1. 1. je svátek vždy. FPD a dovolená se shodovaly u všech.
-- Test v `tests/kurz.test.js`. `DOVOAPP_VERZE` = 0.6.3.
+- Test v `tests/kurz.test.js`. `DOVOAPP_VERZE` = 0.6.3. Nasazeno: VÝVOJ i PROVOZ 21. 12. 2026 (PROVOZ po schválení, @13).
+- Náhled kurzu přes přelom roku: část v dalším roce zapíšou tabulky samy po přechodu roku (DovoTab `nrVycisti_` od 21. 12. přenáší nedokončené kurzy).
 
 ## 2026-12-21 – kontrola shody tabulky × aplikace (0.6.2)
 - Nový `api/Shoda.gs`: jednou denně (časovač `zahrejMezipamet`, po 5:00) porovná u každé osoby a měsíce ve všech 9 souborech směn sloupce ZÁPIS N (FPD zůstatek), O (VZS zůstatek), P (dovolená zbývá) se stavem z `Logic.ledger` ke konci měsíce. Tabulky a aplikace počítají nezávisle, rozdíl = chyba v jednom z výpočtů (regresní kontrola nad skutečnými daty, jen čtení, nic nezapisuje).

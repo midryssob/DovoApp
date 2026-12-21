@@ -684,7 +684,7 @@ function kurzNahledHtml(k) {
     '<div class="muted" style="font-size:13px;margin-top:4px">Služby v době kurzu (K): ' +
     (k.services.length ? esc(k.services.map(czd).join(', ')) : 'žádná') +
     (k.saturday ? '<br>Sobota ' + esc(czd(k.saturday)) + ' po kurzu: omluvená nepřítomnost (K, bez hodin).' : '') +
-    (k.cut ? '<br>Kurz je zkrácen na evidovaný rok – část v dalším roce zapište po přechodu roku znovu.' : '') +
+    (k.cut ? '<br>Kurz je zkrácen na evidovaný rok – část v dalším roce tabulky zapíšou samy po přechodu roku.' : '') +
     '</div>' +
     (k.conflicts && k.conflicts.length
       ? '<div class="err" style="margin-top:6px">Ve dnech kurzu už je zapsáno: ' +
