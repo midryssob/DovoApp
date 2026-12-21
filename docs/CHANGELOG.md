@@ -4,6 +4,7 @@
 - `web/config.provoz.js`: kořen webu = server PROVOZ (živé tabulky DovoTab), klíč úložiště `p_` – po přepnutí se každý jednou přihlásí stejným heslem (hesla přenesena funkcí `prenosVlastnostiOstre`).
 - `docs/prostredi.md` bez „dočasně na VÝVOJ“. Novinky: běh na ostrých tabulkách, zápisy ze zkušebního období zadat znovu, nové přihlášení.
 - Připraveno 21. 12. 2026 ve větvi `prepnuti`, do `main` se slučuje v kroku M5 10:30.
+
 ## 2026-12-21 – generálka přepnutí (provoz, bez změny kódu)
 - Hesla přenesena na PROVOZ naostro (`prenosVlastnostiOstre`: 20 hesel, SALT shodný); 30. 12. se přenos zopakuje.
 - `/nahled/` (větev `nahled`) dočasně míří na server PROVOZ (`web/config.js` ve větvi) – generálka čtení živých tabulek. Po přepnutí (M8) se vrátí k náhledům změn.
