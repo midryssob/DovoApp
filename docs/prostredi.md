@@ -1,6 +1,6 @@
 # Prostředí DovoApp
 
-> **Dočasně od 30. 11. 2026:** hlavní adresa `https://midryssob.github.io/DovoApp/` používá server **VÝVOJ** (tabulky „VÝVOJ …“, čtení i zápis), stejně jako `/vyvoj/`. Návrat na provoz = vrátit hodnoty v `web/config.provoz.js` (jsou v komentáři v souboru).
+> **Od 30. 12. 2026:** hlavní adresa `https://midryssob.github.io/DovoApp/` používá server **PROVOZ** – živé tabulky DovoTab, čtení i zápis (`ZAPIS_DO_TABULEK = true`). `/vyvoj/` zůstává do smazání prostředí VÝVOJ (milník M8) jen jako cesta zpět; zápisy na VÝVOJ jsou zmrazené.
 
 | | VÝVOJ | PROVOZ |
 |---|---|---|
@@ -9,7 +9,7 @@
 | Adresa API | `https://script.google.com/macros/s/AKfycbwWJH1UvaINyFkagiwBNsQ2rtctwX2IcnublH9l_O3KwuwrgleLFQEX2-guVfd84Ga69A/exec` | `https://script.google.com/macros/s/AKfycbxK7iDaiOnLjCvS6lLOYzxXvfh4MTgFssaJsjLKQFE7P9dLJA1uP4IWZHldEhzGCVQ4/exec` |
 | Tabulky DovoTab | kopie „VÝVOJ …“ | živé tabulky |
 | `DOVOAPP_PROSTREDI` | `VÝVOJ` | `PROVOZ` |
-| Zápis do tabulek | vždy | až po schválení (`ZAPIS_DO_TABULEK = true`); do té doby živá data jen čte a zápisy z aplikace jsou zkušební |
+| Zápis do tabulek | vždy (od 29. 12. 2026 20:00 zmrazeno – `ZAPIS_ZMRAZEN`) | ano (`ZAPIS_DO_TABULEK = true` od 30. 12. 2026) |
 | Přihlášení (localStorage) | klíče bez předpony | předpona `p_` – vývoj a provoz se na stejné doméně nepletou |
 
 Adresa API není tajemství (bez platného tokenu vrací jen `ping` a chybu `AUTH`).
@@ -36,4 +36,4 @@ Tyto části nastavení jsou v tabulkách, ne v kódu – při změně je potře
 | SPRÁVCE CENTRÁLNÍ → OSOBY, sloupec U „Oprávnění“ | kdo smí v DovoApp zapisovat | `Editor` = zápis na své stanici a směně (velitel stanice: celá stanice), `Čtenář` = jen čtení; Správce zapisuje vždy |
 | SPRÁVCE CENTRÁLNÍ → APLIKACE | kdo se může přihlásit (e-mail, Aktivní) | |
 
-Vývojová kopie „VÝVOJ SPRÁVCE CENTRÁLNÍ“ sloupec „Oprávnění“ zatím nemá – server pak použije původní pravidlo podle role.
+Přechod hesel z VÝVOJ na PROVOZ: `api/Prepnuti.gs` (přenos `SALT` + `pwd_*`).

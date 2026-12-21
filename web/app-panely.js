@@ -648,6 +648,15 @@ function extraSheet() {
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
   {
+    d: '2026-12-30',
+    t: [
+      'Aplikace běží na ostrých tabulkách DovoTab: co zapíšete, je rovnou v evidenci směn.',
+      'Zápisy, žádosti a výměny ze zkušebního období se nepřenesly – zadejte je prosím znovu.',
+      'Přihlášení je potřeba jednou zopakovat – stejný e-mail a stejné heslo jako dosud.',
+      'Chyby a nejasnosti hlaste přes Zpětnou vazbu v menu účtu.'
+    ]
+  },
+  {
     d: '2026-12-19',
     t: [
       'Android: tlačítko nebo gesto Zpět zavře otevřený panel (poznámku, žádost, Novinky, účet…) a aplikaci neopustí.',

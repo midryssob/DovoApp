@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-30 – hlavní adresa na PROVOZ (web, větev `prepnuti`)
+- `web/config.provoz.js`: kořen webu = server PROVOZ (živé tabulky DovoTab), klíč úložiště `p_` – po přepnutí se každý jednou přihlásí stejným heslem (hesla přenesena funkcí `prenosVlastnostiOstre`).
+- `docs/prostredi.md` bez „dočasně na VÝVOJ“. Novinky: běh na ostrých tabulkách, zápisy ze zkušebního období zadat znovu, nové přihlášení.
+- Připraveno 21. 12. 2026 ve větvi `prepnuti`, do `main` se slučuje v kroku M5 10:30.
+
 ## 2026-12-21 – nástroje pro přepnutí na živé tabulky (0.5.9, milník M2)
 - Nový `api/Prepnuti.gs` (spouští se ručně v editoru, každá funkce hlídá prostředí):
   - **Přenos hesel (R2):** `prenosHeselExport()` na VÝVOJ zapíše `SALT`, `pwd_*`, `SPRAVCI` a `EMAILY_NAVIC` do dočasné tabulky na Disku účtu stanice („DovoApp – přenos hesel VÝVOJ → PROVOZ“). Na PROVOZ `prenosVlastnosti()` = zkušební běh (jen počty a rozdíly), `prenosVlastnostiOstre()` = zápis `setProperties(…, false)`, smazání tokenů `tok_*` PROVOZU a otisků se starým SALT, kontrola počtu hesel. `SPRAVCI` a `EMAILY_NAVIC` se slučují. Obě funkce na PROVOZ dočasnou tabulku na konci vyprázdní. Tokeny se nepřenáší (web PROVOZ má klíč úložiště `p_`).
