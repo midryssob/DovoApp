@@ -75,3 +75,10 @@ test('kurz: kolize se zápisy osoby ve dnech kurzu (služba, doplnění, FPD)', 
   assert.strictEqual(model().kurzPlan(model().persons.P, '2027-03-22', '2027-03-26').conflicts.length, 0);
 });
 
+
+test('VZS: služba 31. 12. dá 1 h za 1. 1. příštího roku (shoda s tabulkami)', () => {
+  const m = model();
+  assert.strictEqual(m.vzsCredit('2027-12-31'), 1);
+  assert.strictEqual(m.isHol('2028-01-01'), true);
+  assert.strictEqual(m.vzsCredit('2027-12-30'), 0);
+});

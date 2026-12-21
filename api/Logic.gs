@@ -51,7 +51,8 @@ var Logic = (function () {
     var i = ORDER.indexOf(this.s.anchorShift), diff = diffDays(this.s.anchorDate, date);
     return ORDER[((i + diff) % 3 + 3) % 3];
   };
-  M.isHol = function (date) { return !!this.hol[date]; };
+  // 1. 1. je svátek každý rok – i 1. 1. příštího roku (služba 31. 12. = 1 h VZS za část po půlnoci; seznam svátků má jen evidovaný rok).
+  M.isHol = function (date) { return !!this.hol[date] || String(date).slice(5) === '01-01'; };
   // Změna času: sobotní služba před přechodem – jaro −1 h, podzim +1 h
   M.hourAdj = function (date) {
     var y = +date.slice(0, 4);
