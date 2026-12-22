@@ -325,14 +325,14 @@ function tabKurzy_(key) {
   var files = tabSoubory_(); if (!files[key]) return [];
   var vals;
   try {
-    var res = Sheets.Spreadsheets.Values.get(files[key], "'KURZY'!A2:J" + TAB_KURZY_RADKU, { valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER' });
+    var res = Sheets.Spreadsheets.Values.get(files[key], "'KURZY'!A2:M" + TAB_KURZY_RADKU, { valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER' });
     vals = res.values || [];
   } catch (e) { return []; } // list KURZY ještě není
   var out = [];
   vals.forEach(function (r, i) {
     var nm = String(r[0] || '').trim(); if (!nm || typeof r[1] !== 'number' || typeof r[2] !== 'number') return;
     out.push({ row: i + 2, name: nm, from: serialDate_(r[1]), to: serialDate_(r[2]), note: String(r[3] || ''), by: String(r[4] || ''), cancelled: r[5] === true,
-      status: String(r[6] || ''), result: String(r[7] || ''), id: String(r[9] || '') });
+      status: String(r[6] || ''), result: String(r[7] || ''), id: String(r[9] || ''), kind: String(r[12] || '').trim() === 'Ozdravný pobyt' ? 'Ozdravný pobyt' : 'Kurz' });
   });
   return out;
 }
@@ -343,20 +343,21 @@ function tabKurzyAktivni_() {
   if (raw) { try { return JSON.parse(raw); } catch (e) { } }
   var out = [], files = tabSoubory_();
   Object.keys(files).forEach(function (key) {
-    tabKurzy_(key).forEach(function (k) { if (!k.cancelled) out.push({ name: k.name, from: k.from, to: k.to, key: key }); });
+    tabKurzy_(key).forEach(function (k) { if (!k.cancelled) out.push({ name: k.name, from: k.from, to: k.to, key: key, kind: k.kind }); });
   });
   try { c.put('kurzy_akt', JSON.stringify(out), TAB_KURZY_AKT_TTL); } catch (e) { }
   return out;
 }
 function tabKurzyAktSmaz_() { try { CacheService.getScriptCache().remove('kurzy_akt'); } catch (e) { } }
-function tabKurzZapis_(p, od, dd, note, by) {
+function tabKurzZapis_(p, od, dd, note, by, druh) {
   var key = p.station + '|' + p.shift, sh = tabKurzList_(key), v = sh.getRange(2, 1, TAB_KURZY_RADKU - 1, 10).getValues(), r = -1;
   for (var i = 0; i < v.length; i++) { if (v[i][0] === '' && v[i][1] === '' && v[i][2] === '' && v[i][9] === '') { r = i + 2; break; } }
   if (r < 0) throw new Error('List KURZY je plný. Ozvi se správci.');
   var d1 = od.split('-'), d2 = dd.split('-');
   sh.getRange(r, 1, 1, 6).setValues([[p.name, new Date(+d1[0], +d1[1] - 1, +d1[2]), new Date(+d2[0], +d2[1] - 1, +d2[2]), String(note || ''), by || '', false]]);
   sh.getRange(r, 7, 1, 2).setValues([['Čeká na zpracování', '']]);
-  tabAudit_('kurz', p.station, p.shift, { date: od, pid: p.name, code: 'Kurz', note: od + ' – ' + dd + (note ? ' (' + note + ')' : ''), by: by }, sh.getParent().getName(), 'KURZY!A' + r + ':F' + r);
+  if (sh.getMaxColumns() >= 13) sh.getRange(r, 13).setValue(druh === 'Ozdravný pobyt' ? druh : '');
+  tabAudit_('kurz', p.station, p.shift, { date: od, pid: p.name, code: druh === 'Ozdravný pobyt' ? 'OP' : 'Kurz', note: od + ' – ' + dd + (note ? ' (' + note + ')' : ''), by: by }, sh.getParent().getName(), 'KURZY!A' + r + ':F' + r);
   tabSignalTab_(sh.getParent().getId(), 'KURZY!A' + r);
   tabKurzyAktSmaz_();
   return { row: r };

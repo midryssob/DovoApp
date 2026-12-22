@@ -73,7 +73,7 @@ var Server = {
   },
   courses: function (station, shift) { return tabCteniZapnuto_() ? tabKurzy_(station + '|' + shift) : []; }, // list KURZY v souboru směny (Tab.gs)
   coursesActive: function () { return tabCteniZapnuto_() ? tabKurzyAktivni_() : []; }, // kurzy všech směn (Tab.gs)
-  courseAdd: function (p, od, dd, note, by) { if (!tabZapisZapnut_()) throw new Error('Kurz lze z aplikace zapsat až po přepnutí na živé tabulky. Zatím ho zapište v tabulce směny na listu KURZY.'); return tabKurzZapis_(p, od, dd, note, by); },
+  courseAdd: function (p, od, dd, note, by, druh) { if (!tabZapisZapnut_()) throw new Error('Kurz lze z aplikace zapsat až po přepnutí na živé tabulky. Zatím ho zapište v tabulce směny na listu KURZY.'); return tabKurzZapis_(p, od, dd, note, by, druh); },
   courseCancel: function (key, row, id, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabKurzZrus_(key, row, id, by); },
   saveNote: function (rec, text, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabPoznamka_(rec, text, by); }, // poznámka buňky v ZÁPIS (Tab.gs)
   frozen: function () { return typeof zmrazeniAktivni_ === 'function' && zmrazeniAktivni_(); },

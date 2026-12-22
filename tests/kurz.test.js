@@ -82,3 +82,19 @@ test('VZS: služba 31. 12. dá 1 h za 1. 1. příštího roku (shoda s tabulkami
   assert.strictEqual(m.isHol('2028-01-01'), true);
   assert.strictEqual(m.vzsCredit('2027-12-30'), 0);
 });
+
+test('ozdravný pobyt: OP FPD do FPD, OP VZS do VZS, OP nejde ručně', () => {
+  const m = new Logic.Model({
+    settings: { year: 2027, anchorShift: 'B', anchorDate: '2027-01-01', shiftHours: 16, dayHours: 7.5, leave: 14 },
+    codes: [{ code: 'OP', desc: 'Ozdravný pobyt', type: 'Nepřítomnost', fpd: 0, dov: 0, abs: 1 }],
+    holidays: [{ date: '2027-03-26', name: 'Velký pátek' }],
+    persons: [{ id: 'P', name: 'Novák', station: 'Chrudim', shift: 'A' }],
+    records: [{ id: '1', pid: 'P', date: '2027-03-22', code: 'OP FPD', hours: -8.5 }, { id: '2', pid: 'P', date: '2027-03-26', code: 'OP VZS', hours: 7.5 }]
+  });
+  const p = m.persons.P, l = m.ledger(p, '2027-03-31');
+  assert.ok(l.lots.some((x) => x.date === '2027-03-26' && x.left === 7.5));
+  assert.ok(m.isCourseCode('OP') && m.isCourseCode('OP FPD') && m.isCourseCode('OP VZS'));
+  const den = ['2027-01-02', '2027-01-03', '2027-01-04'].filter((x) => m.shiftOn(x) === 'A')[0];
+  assert.match(m.validate({ role: 'Správce' }, p, den, 'OP', 0), /Ozdravný pobyt se zapisuje/);
+  assert.ok(!m.allowedCodes({ role: 'Správce' }, p, den).some((c) => c.code === 'OP'));
+});

@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-22 – Ozdravný pobyt jako kurz (0.6.4)
+- Pravidlo (správce 22. 12.): ozdravný pobyt se počítá stejně jako kurz (N × 7,5 − S × 16 po měsících, svátek ve všední den 7,5 h VZS, sobota po pátečním konci bez hodin).
+- DovoTab: list KURZY má sloupec **M Druh** (prázdné / Kurz, nebo Ozdravný pobyt). Pro OP zapíše Správa stanic do dnů služby **OP** a na kartu FPD **OP FPD** / **OP VZS**. IMP FPD F2 bere OP FPD/OP VZS stejně jako Kurz FPD/Kurz VZS (text „VZS z kurzu / OP – …“). Ověřeno na VÝVOJ Chrudim A.
+- `Logic.gs`: OP FPD → FPD, OP VZS → VZS; OP nejde zapsat ručně ani se nenabízí; `isCourseCode` zahrnuje OP. `Api.gs`: `courseAdd` s `kind` (Kurz / Ozdravný pobyt), seznam kurzů s druhem; ruční OP mimo kurz jde dál stornovat. `Tab.gs`: KURZY čte A–M, zapisuje Druh.
+- Web: formulář „Kurz / ozdravný pobyt“ s výběrem druhu, tlačítko na Směně „Kurz / OP“. Novinky. Test v `tests/kurz.test.js`. `DOVOAPP_VERZE` = 0.6.4.
+
 ## 2026-12-21 – oprava VZS za službu 31. 12. (0.6.3)
 - Našla ji první kontrola shody (VÝVOJ, 1008 řádků osob, 28 rozdílů): celá směna C všech stanic měla v prosinci v aplikaci o 1 h VZS méně než tabulky. Směna C slouží 31. 12. 2027 a služba den před svátkem dává 1 h (část po půlnoci 1. 1. 2028); aplikace znala jen svátky evidovaného roku. `Logic.gs` `isHol`: 1. 1. je svátek vždy. FPD a dovolená se shodovaly u všech.
 - Test v `tests/kurz.test.js`. `DOVOAPP_VERZE` = 0.6.3. Nasazeno: VÝVOJ i PROVOZ 21. 12. 2026 (PROVOZ po schválení, @13).

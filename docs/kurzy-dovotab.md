@@ -7,6 +7,7 @@ Pravidlo (správce, 21. 12. 2026), pro každý měsíc, do kterého kurz zasahuj
 - **Svátek ve všední den kurzu = +7,5 h VZS** (k datu svátku, propadá datum + 3 měsíce, čerpání od nejstarších). Svátek o víkendu nic.
 - **Sobota po kurzu končícím v pátek**: pokud na ni připadá služba, je to omluvená nepřítomnost bez hodin (v ZÁPIS K, nepočítá se do S). Neděle už je běžná.
 - Délka kurzu libovolná (týdenní, třítýdenní…).
+- **Ozdravný pobyt** se počítá stejně (od 22. 12. 2026): v listu KURZY sloupec M Druh = „Ozdravný pobyt“; v ZÁPIS se zapíše OP, na kartě FPD „OP FPD“ / „OP VZS“.
 
 ## Kde se kurz zapisuje
 

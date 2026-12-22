@@ -8,6 +8,8 @@ var Logic = (function () {
   var WD = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
   var EXTRA_TYPE = 'Mimořádná přítomnost';
   var KURZ_KOD = 'K', KURZ_FPD = 'Kurz FPD', KURZ_VZS = 'Kurz VZS'; // zápisy kurzu dělá Správa stanic z listu KURZY
+  var OP_KOD = 'OP', OP_FPD = 'OP FPD', OP_VZS = 'OP VZS'; // ozdravný pobyt: stejný výpočet jako kurz (22. 12. 2026), list KURZY sl. M Druh
+  var KURZ_FPD_K = { 'Kurz FPD': 'Kurz', 'OP FPD': 'Ozdravný pobyt' }, KURZ_VZS_K = { 'Kurz VZS': 'kurzu', 'OP VZS': 'ozdravného pobytu' };
   var KURZ_HODINY_DEN = 7.5;
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -128,10 +130,10 @@ var Logic = (function () {
       }
       this.recs(p.id, d).forEach(function (r) {
         // Kurz (list KURZY v tabulce směny): „Kurz FPD“ = N × 7,5 − S × 16 za měsíc (i záporné), „Kurz VZS“ = svátek ve všední den kurzu → VZS
-        if (r.code === KURZ_FPD) { var kh = +r.hours || 0; if (kh) { fpd += kh; hist.push({ date: d, text: 'Kurz (N × 7,5 − S × 16)', fpd: kh }); } return; }
-        if (r.code === KURZ_VZS) {
+        if (KURZ_FPD_K[r.code]) { var kh = +r.hours || 0; if (kh) { fpd += kh; hist.push({ date: d, text: KURZ_FPD_K[r.code] + ' (N × 7,5 − S × 16)', fpd: kh }); } return; }
+        if (KURZ_VZS_K[r.code]) {
           var vh = +r.hours || 0;
-          if (vh > 0) { lots.push({ date: d, hours: vh, left: vh, expires: addMonths(d, 3) }); hist.push({ date: d, text: 'Svátek ve všední den kurzu', vzs: vh }); }
+          if (vh > 0) { lots.push({ date: d, hours: vh, left: vh, expires: addMonths(d, 3) }); hist.push({ date: d, text: 'Svátek ve všední den ' + KURZ_VZS_K[r.code], vzs: vh }); }
           return;
         }
         var code = self.codes[r.code];
@@ -264,7 +266,8 @@ var Logic = (function () {
       if (this.dopl(p.id, date)) return 'Osoba ten den doplňuje jinou směnu.';
       return '';
     }
-    if (code === KURZ_KOD) return 'Kurz se zapisuje jako celek (od–do): Mimo směnu FPD → Kurz, nebo v tabulce směny list KURZY.';
+    if (code === KURZ_KOD) return 'Kurz se zapisuje jako celek (od–do): Směna → Kurz / OP, nebo v tabulce směny list KURZY.';
+    if (code === OP_KOD) return 'Ozdravný pobyt se zapisuje jako celek (od–do): Směna → Kurz / OP (druh Ozdravný pobyt), nebo v tabulce směny list KURZY.';
     if (!svc) return 'Kód lze zapsat jen na den služby osoby (' + czDay(date) + ' slouží směna ' + this.shiftOn(date) + ').';
     var ex = this.shiftCode(p.id, date);
     if (ex) return 'Na tento den už je zapsán kód „' + ex.code + '“. Nejdřív ho stornujte.';
@@ -292,7 +295,7 @@ var Logic = (function () {
   M.allowedCodes = function (u, p, date) {
     var self = this;
     return this.d.codes.filter(function (c) {
-      return c.code !== 'DOPL' && c.code !== KURZ_KOD && self.holidayCode(date, c.code) === c.code && !self.validate(u, p, date, c.code, 0, null);
+      return c.code !== 'DOPL' && c.code !== KURZ_KOD && c.code !== OP_KOD && self.holidayCode(date, c.code) === c.code && !self.validate(u, p, date, c.code, 0, null);
     });
   };
 
@@ -354,10 +357,10 @@ var Logic = (function () {
     });
     return out;
   };
-  M.isCourseCode = function (code) { return code === KURZ_KOD || code === KURZ_FPD || code === KURZ_VZS; };
+  M.isCourseCode = function (code) { return code === KURZ_KOD || code === OP_KOD || !!KURZ_FPD_K[code] || !!KURZ_VZS_K[code]; };
 
   return {
-    KURZ_KOD: KURZ_KOD, KURZ_FPD: KURZ_FPD, KURZ_VZS: KURZ_VZS,
+    KURZ_KOD: KURZ_KOD, KURZ_FPD: KURZ_FPD, KURZ_VZS: KURZ_VZS, OP_KOD: OP_KOD, OP_FPD: OP_FPD, OP_VZS: OP_VZS,
     Model: Model, addDays: addDays, addMonths: addMonths, czDate: czDate, czDay: czDay,
     weekday: weekday, diffDays: diffDays, pad: pad, round: round, ORDER: ORDER, EXTRA_TYPE: EXTRA_TYPE, countCrew: countCrew
   };
