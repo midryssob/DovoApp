@@ -98,7 +98,17 @@ function viewDay() {
           })
           .join('') +
         '</div>';
+      var mesice = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'],
+        rok = d.date.slice(0, 4);
       html +=
+        '<select class="sel" id="mes" aria-label="Měsíc" style="margin-bottom:8px">' +
+        mesice
+          .map(function (n, i) {
+            var ym = rok + '-' + (i < 9 ? '0' : '') + (i + 1);
+            return '<option value="' + ym + '"' + (ym === d.date.slice(0, 7) ? ' selected' : '') + '>' + n + ' ' + rok + '</option>';
+          })
+          .join('') +
+        '</select>' +
         '<div class="dates" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">' +
         (d.dates || [])
           .map(function (x) {
@@ -224,6 +234,17 @@ function viewDay() {
         $('#st').onchange = function () {
           S.station = this.value;
           go('smena');
+        };
+      if ($('#mes'))
+        $('#mes').onchange = function () {
+          var ym = this.value;
+          call('day', { date: ym + '-01', station: S.station, shift: S.shift })
+            .then(function (r) {
+              S.date = r.nextFrom && r.nextFrom.slice(0, 7) === ym ? r.nextFrom : ym + '-01';
+              S.keepDate = true;
+              go('smena');
+            })
+            .catch(fail);
         };
       Array.prototype.forEach.call(document.querySelectorAll('[data-goto]'), function (b) {
         b.onclick = function () {

@@ -839,6 +839,10 @@ function courseSheet(pid, from) {
 var NOVINKY = [
   {
     d: '2026-12-22',
+    t: ['Na obrazovce Směna je nově výběr měsíce – přeskočí rovnou na první službu vybrané směny v daném měsíci.']
+  },
+  {
+    d: '2026-12-22',
     t: [
       'Kurzy a ozdravné pobyty se ukazují i v „Moje dovolená a nepřítomnost“ (jeden řádek od–do s výsledkem, dny v kalendáři).',
       'Ozdravný pobyt se nově zapisuje stejně jako kurz: Směna → „Kurz / OP“, druh Ozdravný pobyt. Výpočet je stejný (N × 7,5 − S × 16 za měsíc, svátek ve všední den = 7,5 h VZS, sobota po pátečním konci bez hodin), do dnů služby se zapíše OP. Po jednotlivých dnech už OP zapsat nejde.'

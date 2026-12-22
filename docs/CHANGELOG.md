@@ -1,5 +1,8 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-22 – Směna: výběr měsíce (web)
+- `app-smena.js`: nad datumy služeb výběr měsíce (leden–prosinec evidovaného roku); přepne na první službu vybrané směny v měsíci (akce `day`, `nextFrom`). Novinky.
+
 ## 2026-12-22 – Kurzy a OP v „Moje dovolená a nepřítomnost“, oprava OP → K (0.6.5)
 - `Api.gs` `leave`: vrací `courses` (kurzy a ozdravné pobyty osoby z listu KURZY, bez zrušených) a u záznamů K/OP ve dnech kurzu `course: true`. Web (`app-moje.js`): kurz/OP jako jeden řádek od–do s druhem a výsledkem, jeho K/OP dny jen v kalendáři, bez tlačítka Stornovat.
 - **Oprava (DovoTab, Správa stanic):** ozdravný pobyt zapsaný z aplikace se zapsal jako K – signál z DovoApp zpracovávala implementace „Signál z DovoApp“ ve verzi 4 (bez sloupce Druh). Vydána verze 5; 2 ozdravné pobyty ve VÝVOJ přepočteny (K → OP, Kurz FPD → OP FPD). Pravidlo: po každé změně kurzů v Provoz.gs vydat novou verzi implementace.
