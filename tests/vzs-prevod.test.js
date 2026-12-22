@@ -48,8 +48,8 @@ test('v den propadnutí jde čerpat: služba 26. 12. → VVS 26. 3. (Velký pát
 test('čtení listu VZS PŘEVOD', () => {
   const ctx = nactiServer(['Data.gs'], { SPRAVCE_ID_DEFAULT: 'x', TZ: 'Europe/Prague' });
   ctx.serialDate_ = (v) => new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);
-  const o = plain(ctx.vzsPrevod_([['Jméno', 46323, 46380, '', '', '', '', '', '', '', '', '', 'Šarže VZS…'], ['Novák ', 15, 0], ['Karlík', '', 7.5], ['Novák', 1, 1], []]));
-  assert.deepStrictEqual(o, { 'Novák': [{ date: '2026-10-28', hours: 15 }], 'Karlík': [{ date: '2026-12-24', hours: 7.5 }] });
+  const o = plain(ctx.vzsPrevod_([['Jméno', 46323, 46380, '', '', '', '', '', '', '', '', '', 'Šarže VZS…'], ['Vzorový ', 15, 0], ['Testovací', '', 7.5], ['Vzorový', 1, 1], []]));
+  assert.deepStrictEqual(o, { 'Vzorový': [{ date: '2026-10-28', hours: 15 }], 'Testovací': [{ date: '2026-12-24', hours: 7.5 }] });
   assert.deepStrictEqual(plain(ctx.vzsPrevod_([['Jméno']])), {});
   assert.deepStrictEqual(plain(ctx.vzsPrevod_(undefined)), {});
 });
