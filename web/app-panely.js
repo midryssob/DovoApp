@@ -700,7 +700,7 @@ function kurzNahledHtml(k) {
     '</div>'
   );
 }
-function courseSheet(pid, from) {
+function courseSheet(pid, from, kind) {
   loadingSheet('Kurz / ozdravný pobyt');
   Promise.all([call('people'), call('courses')])
     .then(function (r) {
@@ -713,7 +713,9 @@ function courseSheet(pid, from) {
         od = d0 >= y + '-01-01' && d0 <= y + '-12-31' ? d0 : y + '-01-01';
       sheetBody(
         '<h3>Kurz / ozdravný pobyt</h3><div class="sh-sub">Za každý měsíc se do FPD zapíše N × 7,5 h (Po–Pá bez svátků) − S × 16 h (služby v té době). Svátek ve všední den = 7,5 h VZS. Když to končí v pátek, sobota po něm je omluvená nepřítomnost bez hodin. Do dnů služby se zapíše K (kurz) nebo OP (ozdravný pobyt).</div>' +
-          '<label class="f">Druh</label><select class="sel" id="kdr"><option value="Kurz">Kurz</option><option value="Ozdravný pobyt">Ozdravný pobyt</option></select>' +
+          '<label class="f">Druh</label><select class="sel" id="kdr"><option value="Kurz">Kurz</option><option value="Ozdravný pobyt"' +
+          (kind === 'Ozdravný pobyt' ? ' selected' : '') +
+          '>Ozdravný pobyt</option></select>' +
           '<label class="f">Osoba</label><select class="sel" id="kp">' +
           people
             .map(function (p) {
@@ -821,7 +823,7 @@ function courseSheet(pid, from) {
           call('courseCancel', { station: kurzy.station, shift: kurzy.shift, row: +b.getAttribute('data-kz'), id: b.getAttribute('data-kid') })
             .then(function () {
               toast('Zrušeno. Tabulky zápisy odeberou do 1–2 minut.');
-              courseSheet($('#kp') ? $('#kp').value : pid);
+              courseSheet($('#kp') ? $('#kp').value : pid, from, $('#kdr') ? $('#kdr').value : kind);
             })
             .catch(function (e) {
               toast(e.message);
@@ -839,7 +841,10 @@ function courseSheet(pid, from) {
 var NOVINKY = [
   {
     d: '2026-12-22',
-    t: ['Na obrazovce Směna je nově výběr měsíce – přeskočí rovnou na první službu vybrané směny v daném měsíci.']
+    t: [
+      'Kurz a ozdravný pobyt se plánují v „Plán. nepřítomnost“ (volba Kurz / Ozdravný pobyt, termín od–do). Samostatné tlačítko Kurz / OP na Směně zrušeno.',
+      'Na obrazovce Směna je nově výběr měsíce – přeskočí rovnou na první službu vybrané směny v daném měsíci.'
+    ]
   },
   {
     d: '2026-12-22',
@@ -1188,8 +1193,8 @@ function planSheet(station, shift, ym0) {
           [
             ['D 1', 'Dovolená'],
             ['Nemoc', 'Nemoc'],
-            ['Kurz', 'Kurz'],
-            ['OP', 'Ozdravný pobyt']
+            ['@Kurz', 'Kurz (od–do)'],
+            ['@Ozdravný pobyt', 'Ozdravný pobyt (od–do)']
           ]
             .map(function (t) {
               return '<option value="' + t[0] + '">' + esc(t[1]) + '</option>';
@@ -1204,6 +1209,12 @@ function planSheet(station, shift, ym0) {
         load();
       };
       $('#ltype').onchange = function () {
+        if (this.value.charAt(0) === '@') {
+          // kurz a ozdravný pobyt se plánují jako celek od–do (list KURZY), ne po dnech
+          var od = st.ym && st.ym + '-01' > S.date ? st.ym + '-01' : S.date;
+          courseSheet(st.pid, od, this.value.slice(1));
+          return;
+        }
         st.code = this.value;
         st.sel = {};
         load();

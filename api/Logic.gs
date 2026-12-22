@@ -266,8 +266,8 @@ var Logic = (function () {
       if (this.dopl(p.id, date)) return 'Osoba ten den doplňuje jinou směnu.';
       return '';
     }
-    if (code === KURZ_KOD) return 'Kurz se zapisuje jako celek (od–do): Směna → Kurz / OP, nebo v tabulce směny list KURZY.';
-    if (code === OP_KOD) return 'Ozdravný pobyt se zapisuje jako celek (od–do): Směna → Kurz / OP (druh Ozdravný pobyt), nebo v tabulce směny list KURZY.';
+    if (code === KURZ_KOD) return 'Kurz se zapisuje jako celek (od–do): Směna → Plán. nepřítomnost → Kurz, nebo v tabulce směny list KURZY.';
+    if (code === OP_KOD) return 'Ozdravný pobyt se zapisuje jako celek (od–do): Směna → Plán. nepřítomnost → Ozdravný pobyt, nebo v tabulce směny list KURZY.';
     if (!svc) return 'Kód lze zapsat jen na den služby osoby (' + czDay(date) + ' slouží směna ' + this.shiftOn(date) + ').';
     var ex = this.shiftCode(p.id, date);
     if (ex) return 'Na tento den už je zapsán kód „' + ex.code + '“. Nejdřív ho stornujte.';

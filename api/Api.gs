@@ -671,7 +671,7 @@ var Api = (function () {
         var r = data.records.filter(function (x) { return x.id === a.id && x.status !== 'storno'; })[0];
         if (!r) throw new Error('Záznam neexistuje nebo už je stornován.');
         if (!m.canEdit(u, m.persons[r.pid], r.date, r.code === 'DOPL' ? r.target : null)) throw new Error('K tomuto záznamu nemáte oprávnění.');
-        if (m.isCourseCode(r.code) && !(r.code === L.OP_KOD && !kurzOsoby(ctx, m.persons[r.pid], r.date))) throw new Error('Zápis patří ke kurzu nebo ozdravnému pobytu. Zrušte ho celý ve Směna → Kurz / OP (nebo v tabulce směny na listu KURZY).');
+        if (m.isCourseCode(r.code) && !(r.code === L.OP_KOD && !kurzOsoby(ctx, m.persons[r.pid], r.date))) throw new Error('Zápis patří ke kurzu nebo ozdravnému pobytu. Zrušte ho celý ve Směna → Plán. nepřítomnost → Kurz / Ozdravný pobyt (nebo v tabulce směny na listu KURZY).');
         var ops = [{ storno: r.id, by: u.email }];
         info = null;
         if (r.code === 'Výměna' || r.code === 'DOPL') {

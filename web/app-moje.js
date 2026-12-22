@@ -843,7 +843,7 @@ function showLeave() {
                 '</button>'
               : '') +
             (r.canStorno && !x.course ? '<button class="btn sec" data-sto="' + esc(x.id) + '">Stornovat záznam</button>' : '') +
-            (x.course ? '<div class="muted" style="font-size:13px">Patří ke kurzu / ozdravnému pobytu – ruší se celý ve Směna → Kurz / OP.</div>' : '') +
+            (x.course ? '<div class="muted" style="font-size:13px">Patří ke kurzu / ozdravnému pobytu – ruší se celý ve Směna → Plán. nepřítomnost → Kurz / Ozdravný pobyt.</div>' : '') +
             '<button class="btn sec" data-mon="' +
             esc(ds) +
             '">Ukázat v měsíci</button></div></div>';

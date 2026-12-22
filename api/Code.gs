@@ -8,7 +8,7 @@
  *
  * Nasazení: Implementovat → Nové nasazení → Webová aplikace, Spustit jako: Já, Přístup: Kdokoli.
  */
-var DOVOAPP_VERZE = '0.6.5';
+var DOVOAPP_VERZE = '0.6.6';
 var DOVOAPP_ADRESA = 'https://midryssob.github.io/DovoApp/';
 var API_MAX_TELO = 100000; // max. velikost těla požadavku (znaky)
 

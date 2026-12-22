@@ -1,5 +1,9 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-22 – Kurz a OP v Plánované nepřítomnosti (0.6.6)
+- Web: v „Plán. nepřítomnost“ volby **Kurz (od–do)** a **Ozdravný pobyt (od–do)** otevřou formulář kurzu s předvyplněnou osobou, datem a druhem (dřív tam byly denní kódy Kurz/OP). Samostatné tlačítko „Kurz / OP“ na Směně zrušeno, „Plán. nepřítomnost“ je přes celou šířku. Panel osoby (Kurz nebo OP od–do) zůstává.
+- Texty chyb v `Logic.gs` / `Api.gs` odkazují na Plán. nepřítomnost. Novinky. `DOVOAPP_VERZE` = 0.6.6.
+
 ## 2026-12-22 – Směna: výběr měsíce (web)
 - `app-smena.js`: nad datumy služeb výběr měsíce (leden–prosinec evidovaného roku); přepne na první službu vybrané směny v měsíci (akce `day`, `nextFrom`). Novinky.
 

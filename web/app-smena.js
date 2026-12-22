@@ -133,8 +133,7 @@ function viewDay() {
           ' Požádat o doplnění</button>' +
           '<button class="btn sec" id="extra" style="flex:1 1 45%;font-size:13px;padding:8px 6px">' +
           I.clock +
-          ' Mimo směnu FPD</button><button class="btn sec" id="btnPlanDay" style="flex:1 1 45%;font-size:13px;padding:8px 6px">Plán. nepřítomnost</button>' +
-          '<button class="btn sec" id="btnKurz" style="flex:1 1 45%;font-size:13px;padding:8px 6px">Kurz / OP</button></div>';
+          ' Mimo směnu FPD</button><button class="btn sec" id="btnPlanDay" style="flex:1 1 100%;font-size:13px;padding:8px 6px">Plán. nepřítomnost (dovolená, kurz, ozdravný pobyt…)</button></div>';
       html +=
         '<div class="bar" style="gap:6px"><button class="btn sec" id="btnSwaps" style="flex:1;font-size:13px;padding:8px 6px">Schválené výměny a doplnění</button>' +
         '<button class="btn sec" id="btnObnovit" style="flex:0 0 auto;font-size:13px;padding:8px 10px" title="Načíst znovu z tabulek DovoTab">↻ Obnovit z tabulek</button></div>';
@@ -305,10 +304,6 @@ function viewDay() {
             });
         };
       });
-      if ($('#btnKurz'))
-        $('#btnKurz').onclick = function () {
-          courseSheet('', d.date);
-        };
       if ($('#extra'))
         $('#extra').onclick = function () {
           extraSheet();
