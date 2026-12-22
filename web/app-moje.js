@@ -745,8 +745,27 @@ function leaveCal(plan, y) {
 function showLeave() {
   call('leave')
     .then(function (r) {
-      var rows = r.plan.length
-        ? r.plan
+      var kurzy = (r.courses || [])
+        .map(function (k) {
+          return (
+            '<div class="item"><div class="main"><div class="t">' +
+            esc(k.day) +
+            '</div><div class="s" style="white-space:normal">' +
+            esc(k.kind) +
+            (k.note ? ' · ' + esc(k.note) : '') +
+            (k.result ? ' · ' + esc(k.result) : k.status ? ' · ' + esc(k.status) : '') +
+            '</div></div><div class="end"><span class="code" style="background:#6a1b9a;color:#fff">' +
+            esc(k.code) +
+            '</span></div></div>'
+          );
+        })
+        .join('');
+      var den = r.plan.filter(function (x) {
+        return !x.course;
+      });
+      var rows = den.length || kurzy
+        ? kurzy +
+          den
             .map(function (x) {
               return (
                 '<div class="item" data-ldrow="' +
@@ -767,7 +786,7 @@ function showLeave() {
               );
             })
             .join('')
-        : '<div class="empty">Zatím nemáte naplánovanou dovolenou.</div>';
+        : '<div class="empty">Zatím nemáte naplánovanou dovolenou ani jinou nepřítomnost.</div>';
       $('#leaveOut').innerHTML =
         '<h2 class="sec">Moje dovolená a nepřítomnost</h2>' +
         '<div class="tiles"><div class="tile ' +
@@ -823,7 +842,8 @@ function showLeave() {
                 (x.note ? 'Upravit poznámku' : 'Přidat poznámku') +
                 '</button>'
               : '') +
-            (r.canStorno ? '<button class="btn sec" data-sto="' + esc(x.id) + '">Stornovat záznam</button>' : '') +
+            (r.canStorno && !x.course ? '<button class="btn sec" data-sto="' + esc(x.id) + '">Stornovat záznam</button>' : '') +
+            (x.course ? '<div class="muted" style="font-size:13px">Patří ke kurzu / ozdravnému pobytu – ruší se celý ve Směna → Kurz / OP.</div>' : '') +
             '<button class="btn sec" data-mon="' +
             esc(ds) +
             '">Ukázat v měsíci</button></div></div>';

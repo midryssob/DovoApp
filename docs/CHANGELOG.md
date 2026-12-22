@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-22 – Kurzy a OP v „Moje dovolená a nepřítomnost“, oprava OP → K (0.6.5)
+- `Api.gs` `leave`: vrací `courses` (kurzy a ozdravné pobyty osoby z listu KURZY, bez zrušených) a u záznamů K/OP ve dnech kurzu `course: true`. Web (`app-moje.js`): kurz/OP jako jeden řádek od–do s druhem a výsledkem, jeho K/OP dny jen v kalendáři, bez tlačítka Stornovat.
+- **Oprava (DovoTab, Správa stanic):** ozdravný pobyt zapsaný z aplikace se zapsal jako K – signál z DovoApp zpracovávala implementace „Signál z DovoApp“ ve verzi 4 (bez sloupce Druh). Vydána verze 5; 2 ozdravné pobyty ve VÝVOJ přepočteny (K → OP, Kurz FPD → OP FPD). Pravidlo: po každé změně kurzů v Provoz.gs vydat novou verzi implementace.
+- `DOVOAPP_VERZE` = 0.6.5.
+
 ## 2026-12-22 – Ozdravný pobyt jako kurz (0.6.4)
 - Pravidlo (správce 22. 12.): ozdravný pobyt se počítá stejně jako kurz (N × 7,5 − S × 16 po měsících, svátek ve všední den 7,5 h VZS, sobota po pátečním konci bez hodin).
 - DovoTab: list KURZY má sloupec **M Druh** (prázdné / Kurz, nebo Ozdravný pobyt). Pro OP zapíše Správa stanic do dnů služby **OP** a na kartu FPD **OP FPD** / **OP VZS**. IMP FPD F2 bere OP FPD/OP VZS stejně jako Kurz FPD/Kurz VZS (text „VZS z kurzu / OP – …“). Ověřeno na VÝVOJ Chrudim A.

@@ -384,10 +384,21 @@ var Api = (function () {
       var plan = m.d.records.filter(function (r) {
         var c = m.codes[r.code];
         return r.pid === u.id && r.status !== 'storno' && !!c && !!c.abs && ['Doplnění', 'Přeřazení', 'Přeřazení směny'].indexOf(c.type) < 0 && r.date >= t.slice(0, 4) + '-01-01';
-      }).sort(podleData).map(function (r) {
-        return { id: r.id, date: r.date, day: L.czDay(r.date), code: r.code, desc: m.codes[r.code].desc, dov: !!m.codes[r.code].dov, canNote: isLeave(m, r), note: isLeave(m, r) ? (r.lnote || '') : '' };
+      }).sort(podleData);
+      /* Kurzy a ozdravné pobyty osoby (list KURZY domovské směny) – v seznamu jako jeden řádek od–do, jejich K/OP ve dnech služby jen v kalendáři. */
+      var kurzy = (ctx.backend.courses && L.ORDER.indexOf(u.shift) >= 0 ? ctx.backend.courses(u.station, u.shift) : []).filter(function (k) {
+        return k.name === u.name && !k.cancelled && k.to >= t.slice(0, 4) + '-01-01';
+      }).sort(function (x, y) { return x.from < y.from ? -1 : (x.from > y.from ? 1 : 0); }).map(function (k) {
+        return { from: k.from, to: k.to, day: L.czDate(k.from) + ' – ' + L.czDate(k.to), kind: k.kind || 'Kurz', code: k.kind === 'Ozdravný pobyt' ? L.OP_KOD : L.KURZ_KOD, note: k.note, status: k.status, result: k.result };
       });
-      return { today: t, dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed, plan: plan, canStorno: !!u.canWrite };
+      function vKurzu(r) {
+        if (r.code !== L.KURZ_KOD && r.code !== L.OP_KOD) return false;
+        return kurzy.some(function (k) { var to = L.weekday(k.to) === 4 ? L.addDays(k.to, 1) : k.to; return k.from <= r.date && to >= r.date; });
+      }
+      plan = plan.map(function (r) {
+        return { id: r.id, date: r.date, day: L.czDay(r.date), code: r.code, desc: m.codes[r.code].desc, dov: !!m.codes[r.code].dov, canNote: isLeave(m, r), note: isLeave(m, r) ? (r.lnote || '') : '', course: vKurzu(r) };
+      });
+      return { today: t, dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed, plan: plan, courses: kurzy, canStorno: !!u.canWrite };
     },
 
     /* Poznámka k naplánované dovolené (uloží, změní, prázdný text smaže). */
