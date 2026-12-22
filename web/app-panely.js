@@ -842,6 +842,13 @@ var NOVINKY = [
   {
     d: '2026-12-22',
     t: [
+      'Volno za svátek (VZS) převedené z minulého roku se počítá do zůstatku a čerpá se jako nejstarší, každá položka se svým datem propadnutí.',
+      'V den propadnutí jde VZS ještě vybrat, propadá až po něm (stejně jako v tabulkách).'
+    ]
+  },
+  {
+    d: '2026-12-22',
+    t: [
       'Kurz a ozdravný pobyt se plánují v „Plán. nepřítomnost“ (volba Kurz / Ozdravný pobyt, termín od–do). Samostatné tlačítko Kurz / OP na Směně zrušeno.',
       'Na obrazovce Směna je nově výběr měsíce – přeskočí rovnou na první službu vybrané směny v daném měsíci.'
     ]

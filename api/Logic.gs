@@ -102,6 +102,8 @@ var Logic = (function () {
 
   /*
    * Bilance osoby k datu upTo: FPD, dovolená, VZS po položkách (FIFO, propadnutí datum + 3 měsíce).
+   * V den propadnutí jde VZS ještě čerpat, propadá až s jeho koncem (stejně jako tabulky, list VZS).
+   * Převod VZS z minulého roku (p.vzsPrev, list VZS PŘEVOD) = nejstarší položky s původním datem služby.
    * Rok se projde jen jednou na osobu (_pruchod) a uloží se stav po každém dni; bilance k libovolnému datu
    * je pak jen výběr uloženého stavu (dříve samostatný průchod od 1. 1. pro každé datum).
    */
@@ -116,9 +118,15 @@ var Logic = (function () {
         if (k) kor.push({ date: y + '-' + pad(q * 3 + 1) + '-01', k: k, q: q });
       }
     }
+    (p.vzsPrev || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }).forEach(function (x) {
+      var h = +x.hours || 0, ex = addMonths(x.date, 3);
+      if (h <= 0 || x.date >= start || ex < start) return;
+      lots.push({ date: x.date, hours: h, left: h, expires: ex });
+      hist.push({ date: start, text: 'Převod VZS z minulého roku, služba ' + czDate(x.date), vzs: h });
+    });
     for (var d = start; d <= end; d = addDays(d, 1)) {
       lots = lots.filter(function (l) {
-        if (l.expires <= d) { expired += l.left; hist.push({ date: l.expires, text: 'Propadlo VZS ze služby ' + czDate(l.date), vzs: -l.left }); return false; }
+        if (l.expires < d) { expired += l.left; hist.push({ date: l.expires, text: 'Propadlo VZS ze služby ' + czDate(l.date), vzs: -l.left }); return false; }
         return true;
       });
       if (this.serves(p, d)) {

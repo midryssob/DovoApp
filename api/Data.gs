@@ -245,8 +245,26 @@ function col_(o, prefix) { // hodnota sloupce podle začátku názvu (názvy slo
   return '';
 }
 
+/**
+ * List VZS PŘEVOD (převod VZS z minulého roku): sl. A jméno, B1:K1 data služeb, v řádcích zbývající hodiny.
+ * Vrací { jméno: [{ date, hours }] }. Stejný rozsah jako tabulky: sloupce B–K, u opakovaného jména platí první řádek.
+ */
+function vzsPrevod_(vals) {
+  var out = {}, head = (vals || [])[0] || [];
+  (vals || []).slice(1).forEach(function (r) {
+    var name = String(cell_((r || [])[0]));
+    if (!name || out[name]) return;
+    out[name] = [];
+    for (var c = 1; c <= 10; c++) {
+      var h = +r[c] || 0;
+      if (typeof head[c] === 'number' && h > 0) out[name].push({ date: serialDate_(head[c]), hours: h });
+    }
+  });
+  return out;
+}
+
 function readSpravce_() {
-  var V = sheetValues_(['OSOBY', 'APLIKACE', 'KÓDY', 'SVÁTKY', 'NASTAVENÍ']);
+  var V = sheetValues_(['OSOBY', 'APLIKACE', 'KÓDY', 'SVÁTKY', 'NASTAVENÍ', 'VZS PŘEVOD']);
   var props = PropertiesService.getScriptProperties();
   var tick = function (v) { return v === true || v === '✔' || String(v).toLowerCase() === 'ano'; };
 
@@ -255,6 +273,8 @@ function readSpravce_() {
   table_(V['OSOBY'], 1).forEach(function (r) { osoby[r['Jméno']] = r; });
   // Oprávnění k zápisu: sloupec „Oprávnění“ v OSOBY (Editor / Čtenář). Bez sloupce platí původní pravidlo podle role.
   var oprCol = ((V['OSOBY'] || [])[0] || []).some(function (h) { return String(cell_(h)) === 'Oprávnění'; });
+
+  var vzsPrev = vzsPrevod_(V['VZS PŘEVOD']);
 
   // role
   var spravci = String(props.getProperty('SPRAVCI') || '').toLowerCase().split(/[,;\s]+/).filter(String);
@@ -271,6 +291,7 @@ function readSpravce_() {
       vel: tick(o['Velitel']), zv: tick(o['Zástupce velitele']), str: tick(o['Strojník']), zs: tick(o['Zástupce strojníka']), lez: tick(o['Lezec']) || tick(o['Instruktor lezení']), inl: tick(o['Instruktor lezení']),
       fpd0: +col_(o, 'Počáteční FPD') || 0,
       dov0: (+col_(o, 'Dovolená už čerpána') || 0) - (+col_(o, 'Převod dovolené') || 0),
+      vzsPrev: vzsPrev[name] || [],
       role: 'Příslušník'
     };
     var r = ROLE_PODLE_PRIJMENI[prijmeni_(name)];

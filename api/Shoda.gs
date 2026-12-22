@@ -26,9 +26,11 @@ function shodaSoubor_(key, z, model) {
       if (!p) continue;
       osob++;
       var l = model.ledger(p, konec);
+      // Tabulky odečtou VZS propadající poslední den měsíce už ve zůstatku toho měsíce; v aplikaci jde ten den ještě čerpat.
+      var dnes = l.lots.reduce(function (x, y) { return x + (y.expires <= konec ? y.left : 0); }, 0);
       SHODA_SLOUPCE.forEach(function (s) {
         var t = cislo(g(r, s.c)); if (t === null) return;
-        var a = +l[s.k] || 0;
+        var a = (+l[s.k] || 0) - (s.k === 'vzs' ? dnes : 0);
         if (Math.abs(t - a) > SHODA_TOLERANCE) rozdily.push({ smena: key.replace('|', ' '), mesic: m + 1, jmeno: nm, co: s.co, tabulka: t, aplikace: Math.round(a * 100) / 100 });
       });
     }

@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-22 – Převod VZS z minulého roku, čerpání v den propadnutí (0.6.7)
+- **Oprava:** aplikace nečetla list **VZS PŘEVOD** (SPRÁVCE CENTRÁLNÍ), takže VZS převedené z minulého roku neukazovala a při čerpání strhla hodiny z FPD. `Data.gs` `vzsPrevod_` list čte (`vzsPrev` u osoby), `Logic.gs` `_pruchod` z něj založí nejstarší položky s původním datem služby (propadnutí + 3 měsíce).
+- **Oprava (rozhodnutí správce 22. 12.):** v den propadnutí jde VZS ještě čerpat, stejně jako v tabulkách; dřív propadlo už na začátku toho dne.
+- `Shoda.gs`: tabulky odečítají VZS propadající poslední den měsíce už v zůstatku toho měsíce, kontrola s tím počítá.
+- Novinky. Testy `tests/vzs-prevod.test.js`. `DOVOAPP_VERZE` = 0.6.7.
+
 ## 2026-12-22 – Směna: popis tlačítka (web)
 - Tlačítko na Směně se jmenuje „Plánovaná nepřítomnost (D, K, OP)“.
 
