@@ -4,15 +4,17 @@
   --accent: #c8102e; --accent-ink: #ffffff; --accent-soft: #fde8eb;
   --ok: #1d7f47; --ok-soft: #e3f4ea; --warn: #9a6400; --warn-soft: #fff3d6; --crit: #c42121; --crit-soft: #fde4e4;
   --info: #2457a6; --info-soft: #e5edfa;
+  --sm-a: #bbf7d0; --sm-b: #ffffff; --sm-c: #fecaca; /* dny směn A, B, C */
   --radius: 14px; --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
   --nav-h: 64px;
   color-scheme: light;
 }
 html[data-theme="dark"] {
-  --bg: #0e1115; --card: #171b21; --ink: #e9ecf0; --mute: #9aa4b2; --line: #2a3039; --soft: #1f242c;
+  --bg: #0e1115; --card: #171b21; --ink: #e9ecf0; --mute: #b3bcc8; --line: #3b4350; --soft: #222832;
   --accent: #ff4a5c; --accent-ink: #160407; --accent-soft: #3a1219;
   --ok: #4cc67f; --ok-soft: #12291c; --warn: #f0b13e; --warn-soft: #2e2410; --crit: #ff6b6b; --crit-soft: #351616;
-  --info: #7aa7ff; --info-soft: #172338;
+  --info: #9dbeff; --info-soft: #1a2b47;
+  --sm-a: #1d4a2f; --sm-b: #2b323d; --sm-c: #5c2329;
   --shadow: none;
   color-scheme: dark;
 }
@@ -105,7 +107,7 @@ button.item.on { box-shadow: inset 4px 0 0 var(--accent); background: var(--soft
 .btn.block { width: 100%; }
 .btn:disabled { opacity: .55; }
 .btn svg { width: 20px; height: 20px; }
-select.sel, input.inp, textarea.inp { height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 0 12px; width: 100%; }
+select.sel, input.inp, input.sel, textarea.inp { height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 0 12px; width: 100%; }
 textarea.inp { height: 72px; padding: 10px 12px; resize: vertical; }
 .seg { display: flex; background: var(--soft); border-radius: 12px; padding: 3px; gap: 3px; }
 .seg button { flex: 1; border: 0; background: none; height: 38px; border-radius: 9px; font-weight: 700; color: var(--mute); min-width: 44px; }

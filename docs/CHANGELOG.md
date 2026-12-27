@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-27 – zrušení hodin mimo směnu, čitelnost tmavého režimu (0.6.8)
+- **Oprava:** hodiny mimo směnu (IMZ, cvičení…) nešly v aplikaci zrušit. `Api.gs` nová akce `extras` = hodiny mimo směnu členů směny, které smí uživatel zrušit (bez řádků kurzů). Web: formulář „Mimo směnu FPD“ má dole seznam s tlačítkem Zrušit (potvrzení druhým klepnutím), ruší akcí `storno`.
+- `Tab.gs` storno řádku karty FPD kontroluje kromě jména i kód a hodiny, aby se nesmazal jiný řádek téže osoby.
+- Web, tmavý režim: světlejší vedlejší text a okraje, barvy dnů směn jako proměnné (`--sm-a/b/c`), vybraný řádek v „Moje dovolená a nepřítomnost“ (dřív bílý text na světle modré), pole formuláře výměny a doplnění ve stejném stylu jako ostatní. Oranžová v kalendáři tmavší kvůli kontrastu.
+- Test `tests/hodiny-mimo-smenu.test.js`. `DOVOAPP_VERZE` = 0.6.8.
+
 ## 2026-12-27 – hlavní adresa na PROVOZ (web, větev `prepnuti`)
 - `web/config.provoz.js`: kořen webu = server PROVOZ (živé tabulky DovoTab), klíč úložiště `p_` – po přepnutí se každý jednou přihlásí stejným heslem (hesla přenesena funkcí `prenosVlastnostiOstre`).
 - `docs/prostredi.md` bez „dočasně na VÝVOJ“. Novinky: běh na ostrých tabulkách, zápisy ze zkušebního období zadat znovu, nové přihlášení.

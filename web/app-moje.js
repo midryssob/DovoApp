@@ -169,13 +169,13 @@ function swapFormHtml() {
     '<div class="leave-box"><h2 class="sec">Vyměnit směnu</h2><div class="list"><div class="item" style="flex-direction:column;align-items:stretch;gap:8px">' +
     '<div style="font-weight:600">Vyměnit směnu dne:</div>' +
     '<div id="swStrip" style="display:flex;gap:6px;overflow-x:auto;padding:4px 0"></div>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><input type="date" id="swDate" style="flex:1;min-width:150px"><select id="swSt" style="flex:1;min-width:110px">' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" type="date" id="swDate" style="flex:1;min-width:150px"><select class="sel" id="swSt" style="flex:1;min-width:110px">' +
     st +
     '</select></div>' +
     '<div class="muted">Žádost se pošle na všechny ostatní směny.</div>' +
-    '<label>Potřebuji<select id="swRole"><option>Kdokoliv</option><option>Velitel</option><option>Strojník</option><option>Lezec</option><option>Strojník + lezec</option><option>Velitel + lezec</option></select></label>' +
+    '<label class="f" style="margin:0">Potřebuji<select class="sel" id="swRole" style="margin-top:6px;color:var(--ink);font-weight:400"><option>Kdokoliv</option><option>Velitel</option><option>Strojník</option><option>Lezec</option><option>Strojník + lezec</option><option>Velitel + lezec</option></select></label>' +
     '<div class="muted" style="font-size:12px">Při výběru funkce uvidí a převezme žádost jen ten, kdo ji má v evidenci (u kombinace obě).</div>' +
-    '<label>Poznámka<input type="text" id="swNote" maxlength="200"></label>' +
+    '<label class="f" style="margin:0">Poznámka<input class="inp" type="text" id="swNote" maxlength="200" style="margin-top:6px;color:var(--ink);font-weight:400"></label>' +
     share +
     '<button class="btn block" id="swGo">Odeslat žádost</button></div></div></div>'
   );
@@ -200,23 +200,23 @@ function swapCal(ym) {
       var grid = 'display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0';
       var head = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne']
         .map(function (w) {
-          return '<div style="text-align:center;font-size:12px;color:#666">' + w + '</div>';
+          return '<div style="text-align:center;font-size:12px;color:var(--mute)">' + w + '</div>';
         })
         .join('');
       var cells = '';
       for (var i = 0; i < lead; i++) cells += '<div></div>';
       days.forEach(function (d) {
-        var bg = d.shift === 'A' ? '#bbf7d0' : d.shift === 'C' ? '#fecaca' : '#ffffff';
+        var bg = shBg(d.shift);
         var mineDay = d.shift === mine;
         cells +=
           '<button type="button" data-swd="' +
           d.date +
-          '" style="padding:8px 0;border-radius:8px;color:#111;background:' +
+          '" style="padding:8px 0;border-radius:8px;color:var(--ink);background:' +
           bg +
           ';border:' +
-          (mineDay ? '2px solid #111' : '1px solid #ccc') +
+          (mineDay ? '2px solid var(--ink)' : '1px solid var(--line)') +
           ';opacity:' +
-          (mineDay ? 1 : 0.5) +
+          (mineDay ? 1 : 0.7) +
           ';font-weight:' +
           (mineDay ? 700 : 400) +
           '">' +
@@ -289,18 +289,18 @@ function swapStrip() {
           String(dt.getDate()).padStart(2, '0');
         var sh = map[ds] || '',
           mineDay = !!sh && sh === mine;
-        var bg = sh === 'A' ? '#bbf7d0' : sh === 'C' ? '#fecaca' : '#ffffff';
+        var bg = shBg(sh);
         html +=
           '<button type="button" data-swd2="' +
           ds +
           '" data-own="' +
           (mineDay ? 1 : 0) +
-          '" style="flex:0 0 auto;min-width:52px;padding:6px 4px;border-radius:8px;color:#111;background:' +
+          '" style="flex:0 0 auto;min-width:52px;padding:6px 4px;border-radius:8px;color:var(--ink);background:' +
           bg +
           ';border:' +
-          (mineDay ? '2px solid #111' : '1px solid #ccc') +
+          (mineDay ? '2px solid var(--ink)' : '1px solid var(--line)') +
           ';opacity:' +
-          (mineDay ? 1 : 0.5) +
+          (mineDay ? 1 : 0.7) +
           ';font-weight:' +
           (mineDay ? 700 : 400) +
           ';font-size:12px;line-height:1.3">' +
@@ -721,7 +721,7 @@ function leaveCal(plan, y) {
             '" title="' +
             esc(c.code) +
             '" style="background:' +
-            (c.dov ? '#1976d2' : '#ef6c00') +
+            (c.dov ? '#1976d2' : '#c2410c') +
             ';color:#fff;border-radius:50%"'
           : '') +
         '>' +
@@ -729,7 +729,7 @@ function leaveCal(plan, y) {
         '</span>';
     }
     months +=
-      '<div style="border:1px solid #ddd;border-radius:10px;padding:8px"><div style="font-weight:700;margin-bottom:6px">' +
+      '<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><div style="font-weight:700;margin-bottom:6px">' +
       esc(ymLabel(ym)) +
       '</div>' +
       '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px">' +
@@ -779,7 +779,7 @@ function showLeave() {
                 '</div>' +
                 (x.note ? '<div class="s">📝 ' + esc(x.note) + '</div>' : '') +
                 '</div><div class="end"><span class="code" style="background:' +
-                (x.dov ? '#1976d2' : '#ef6c00') +
+                (x.dov ? '#1976d2' : '#c2410c') +
                 ';color:#fff">' +
                 esc(x.code) +
                 '</span></div></div>'
@@ -852,7 +852,7 @@ function showLeave() {
         n.style.display = 'block';
         n.scrollIntoView({ behavior: 'smooth', block: 'center' });
         Array.prototype.forEach.call(document.querySelectorAll('[data-ldrow]'), function (el) {
-          el.style.background = el.getAttribute('data-ldrow') === ds ? '#e3f2fd' : '';
+          el.style.background = el.getAttribute('data-ldrow') === ds ? 'var(--info-soft)' : '';
         });
         Array.prototype.forEach.call(n.querySelectorAll('[data-lnote]'), function (b) {
           b.onclick = function () {

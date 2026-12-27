@@ -378,6 +378,21 @@ var Api = (function () {
       return ctx.model.d.codes.filter(function (c) { return c.type === L.EXTRA_TYPE; }).map(function (c) { return { code: c.code, desc: c.desc }; });
     },
 
+    /* Hodiny mimo směnu (karta FPD) členů směny, které smí uživatel zrušit – seznam s tlačítkem Zrušit ve formuláři Mimo směnu FPD.
+     * Řádky kurzů a ozdravných pobytů sem nepatří, ruší se celý kurz. Zrušení = akce storno. */
+    extras: function (ctx, a) {
+      var m = ctx.model, u = ctx.user, st = String(a.station || u.station || ''), sh = String(a.shift || u.shift || '');
+      overStanici(u, st);
+      if (L.ORDER.indexOf(sh) < 0) throw new Error('Vyberte směnu.');
+      var list = m.d.records.filter(function (r) {
+        var p = m.persons[r.pid];
+        return !!p && p.station === st && p.shift === sh && r.status !== 'storno' && m.isExtra(r) && !m.isCourseCode(r.code) && m.canEdit(u, p, r.date, null);
+      }).sort(podleData).reverse().map(function (r) {
+        return { id: r.id, name: m.persons[r.pid].name, date: r.date, day: L.czDay(r.date), desc: m.codes[r.code].desc, hours: +r.hours, note: r.note || '' };
+      });
+      return { station: st, shift: sh, list: list };
+    },
+
     leave: function (ctx) {
       var m = ctx.model, u = ctx.user, t = ctx.today;
       var end = m.ledger(u, m.yearEnd());

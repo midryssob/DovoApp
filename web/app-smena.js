@@ -20,15 +20,19 @@ function stationSelect(id, val) {
 function shColor(sh) {
   return sh === 'A' ? '#2e7d32' : sh === 'C' ? '#c62828' : 'transparent';
 }
+/* Barva dne podle směny – světlý i tmavý režim (styles.css). */
+function shBg(sh) {
+  return sh === 'A' ? 'var(--sm-a)' : sh === 'C' ? 'var(--sm-c)' : 'var(--sm-b)';
+}
 function shStyle(sh, sel, near) {
-  var bg = sel ? '#1976d2' : near ? (sh === 'A' ? '#e8f5e9' : sh === 'C' ? '#fdecea' : '#f5f5f5') : '#fff';
+  var bg = sel ? '#1976d2' : near ? shBg(sh) : 'var(--card)';
   return (
     'background:' +
     bg +
     ';color:' +
-    (sel ? '#fff' : '#111') +
+    (sel ? '#fff' : 'var(--ink)') +
     ';border:1px solid ' +
-    (sel ? '#1976d2' : '#ccc') +
+    (sel ? '#1976d2' : 'var(--line)') +
     ';' +
     (sel || near ? 'font-weight:700;' : '')
   );
@@ -38,7 +42,7 @@ function shSegStyle(s) {
     ? 'background:#2e7d32;color:#fff;border-color:#2e7d32;'
     : s === 'C'
       ? 'background:#c62828;color:#fff;border-color:#c62828;'
-      : 'background:#fff;color:#111;border-color:#111;font-weight:700;';
+      : 'background:var(--sm-b);color:var(--ink);border-color:var(--ink);font-weight:700;';
 }
 function viewDay() {
   call('day', { date: S.date, station: S.station, shift: S.shift })
@@ -306,7 +310,7 @@ function viewDay() {
       });
       if ($('#extra'))
         $('#extra').onclick = function () {
-          extraSheet();
+          extraSheet(d.station, d.shift);
         };
       Array.prototype.forEach.call(document.querySelectorAll('[data-pid]'), function (b) {
         b.onclick = function () {

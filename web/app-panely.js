@@ -585,12 +585,19 @@ function fillSheet(d, reqId, srcSt, srcSh, need) {
     });
 }
 
-function extraSheet() {
+function extraSheet(station, shift) {
   loadingSheet('Hodiny mimo směnu');
-  Promise.all([call('people'), call('extraCodes')])
+  Promise.all([
+    call('people'),
+    call('extraCodes'),
+    call('extras', { station: station, shift: shift }).catch(function () {
+      return null; // bez seznamu jde dál zapisovat
+    })
+  ])
     .then(function (r) {
       var people = r[0],
-        codes = r[1];
+        codes = r[1],
+        zapsane = r[2];
       sheetBody(
         '<h3>Hodiny mimo směnu</h3><div class="sh-sub">IMZ, cvičení a další přítomnost mimo řádnou službu. V den služby osoby zápis není možný.</div>' +
           '<label class="f">Osoba</label><select class="sel" id="xp">' +
@@ -625,8 +632,53 @@ function extraSheet() {
           '</select></div>' +
           '<div><label class="f">Hodiny</label><input class="inp" type="number" id="xh" min="0.5" max="24" step="0.5" value="8" inputmode="decimal"></div></div>' +
           '<label class="f">Poznámka</label><input class="inp" id="xn" maxlength="200">' +
-          '<div class="row2"><button class="btn sec" id="bk">Zrušit</button><button class="btn" id="ok">Zapsat</button></div><div id="msg"></div>'
+          '<div class="row2"><button class="btn sec" id="bk">Zavřít</button><button class="btn" id="ok">Zapsat</button></div><div id="msg"></div>' +
+          (zapsane
+            ? '<h2 class="sec">Zapsané hodiny · ' +
+              esc(zapsane.station + ' ' + zapsane.shift) +
+              '</h2>' +
+              (zapsane.list.length
+                ? '<div class="list">' +
+                  zapsane.list
+                    .map(function (x) {
+                      return (
+                        '<div class="item"><div class="main"><div class="t">' +
+                        esc(x.name) +
+                        '</div><div class="s" style="white-space:normal">' +
+                        esc(x.day + ' · ' + x.desc + ' · ' + hrs(x.hours) + (x.note ? ' · ' + x.note : '')) +
+                        '</div></div><button class="btn sec" style="flex:0 0 auto;font-size:13px;padding:6px 10px" data-xz="' +
+                        esc(x.id) +
+                        '">Zrušit</button></div>'
+                      );
+                    })
+                    .join('') +
+                  '</div>'
+                : '<div class="muted">Nic zapsaného.</div>')
+            : '')
       );
+      /* Zrušení po druhém klepnutí; po úspěchu se panel načte znovu. */
+      Array.prototype.forEach.call(document.querySelectorAll('[data-xz]'), function (b) {
+        b.onclick = function () {
+          if (!b.getAttribute('data-ok')) {
+            b.setAttribute('data-ok', '1');
+            b.textContent = 'Opravdu zrušit?';
+            return;
+          }
+          b.disabled = true;
+          call('storno', { id: b.getAttribute('data-xz') })
+            .then(function () {
+              toast('Zápis zrušen');
+              go(S.tab);
+              extraSheet(station, shift);
+            })
+            .catch(function (e) {
+              toast(e.message);
+              b.disabled = false;
+              b.removeAttribute('data-ok');
+              b.textContent = 'Zrušit';
+            });
+        };
+      });
       $('#bk').onclick = closeSheet;
       $('#ok').onclick = function () {
         var b = this;
@@ -839,6 +891,13 @@ function courseSheet(pid, from, kind) {
 
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
+  {
+    d: '2026-12-27',
+    t: [
+      'Hodiny mimo směnu (IMZ, cvičení…) jde nově i zrušit: Směna → „Mimo směnu FPD“, dole seznam zapsaných hodin s tlačítkem Zrušit.',
+      'Tmavý režim: lépe čitelné texty, okraje, dny směn a vybraný den v „Moje dovolená a nepřítomnost“.'
+    ]
+  },
   {
     d: '2026-12-27',
     t: [

@@ -280,7 +280,9 @@ function tabStorno_(rec, by) {
   var ss = SpreadsheetApp.openById(files[key]), st = key.split('|')[0], sh = key.split('|')[1];
   if (part[2] === 'F') {
     var f = ss.getSheetByName('FPD'), r = +part[3], row = f.getRange(r, 1, 1, 5).getValues()[0];
-    if (String(row[1]).trim() !== rec.pid) throw new Error('Řádek FPD se mezitím změnil, obnovte data.');
+    var stejny = String(row[1]).trim() === rec.pid && (String(row[2] || '').trim() || 'Ostatní - jiné') === rec.code &&
+      (+String(row[3] == null ? '' : row[3]).replace(',', '.') || 0) === (+rec.hours || 0);
+    if (!stejny) throw new Error('Řádek FPD se mezitím změnil, obnovte data.');
     f.getRange(r, 1, 1, 5).clearContent();
     tabAudit_('storno', st, sh, { date: rec.date, pid: rec.pid, code: rec.code, hours: rec.hours, note: rec.note, by: by }, ss.getName(), 'FPD!A' + r + ':E' + r);
     return;
