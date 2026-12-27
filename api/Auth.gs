@@ -177,3 +177,69 @@ function authNewCode_() {
 }
 
 /* Odhlášení všech zařízení a smazání hesla uživatele: v aplikaci, účet → Správa aplikace (Sprava.gs). */
+
+/*
+ * Úklid přihlášení ve vlastnostech skriptu (limit Googlu 500 kB na projekt).
+ * Tokeny zařízení jsou trvalé a bez úklidu by přibývaly (nové telefony, smazaná data prohlížeče, odešlí lidé).
+ * Maže: tokeny osob, které už nejsou v APLIKACE (přihlásit se by stejně nemohly), a nedokončená ověření kódem
+ * (token s právem nastavit heslo) starší než AUTH_OVERENI_PLATNOST_H. Běží jednou denně z časovače zahrejMezipamet.
+ */
+var AUTH_OVERENI_PLATNOST_H = 48;
+var VLASTNOSTI_LIMIT_B = 500 * 1024;
+
+/** Přibližná velikost vlastností skriptu v bajtech (klíče + hodnoty, UTF-8). */
+function vlastnostiVelikost_(all) {
+  var b = 0;
+  Object.keys(all || {}).forEach(function (k) { b += unescape(encodeURIComponent(k)).length + unescape(encodeURIComponent(String(all[k]))).length; });
+  return b;
+}
+
+/** Které tokeny smazat. emaily = { email: true } osob s přístupem, nebo null (seznam osob není spolehlivý → osoby se nekontrolují). */
+function uklidTokenuPlan_(all, emaily, ted) {
+  var smaz = [], zbyva = 0, limitOvereni = AUTH_OVERENI_PLATNOST_H * 3600000;
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf('tok_') !== 0) return;
+    var o = null; try { o = JSON.parse(all[k]); } catch (e) { }
+    if (!o || !o.e) { smaz.push(k); return; }
+    if (o.p && ted - (+o.c || 0) > limitOvereni) { smaz.push(k); return; }
+    if (emaily && !emaily[String(o.e).toLowerCase()]) { smaz.push(k); return; }
+    zbyva++;
+  });
+  return { smaz: smaz, zbyva: zbyva };
+}
+
+/** Spustit ručně v editoru (nebo z časovače): smaže neplatná přihlášení a zapíše velikost vlastností do protokolu. */
+function uklidTokenu() {
+  var emaily = {}, n = 0;
+  try {
+    Server.load().persons.forEach(function (p) {
+      if (!p.role) return;
+      (p.emails || [p.email]).forEach(function (e) { e = String(e || '').trim().toLowerCase(); if (e) { emaily[e] = true; n++; } });
+    });
+  } catch (e) { console.warn('Úklid přihlášení: seznam osob nenačten (' + e.message + ') – mažou se jen nedokončená ověření.'); }
+  if (n < 10) emaily = null; // pojistka: při chybě čtení APLIKACE nikoho neodhlásit
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var props = PropertiesService.getScriptProperties(), all = props.getProperties();
+    var plan = uklidTokenuPlan_(all, emaily, Date.now());
+    plan.smaz.forEach(function (k) { props.deleteProperty(k); delete all[k]; });
+    vlastnostiMemo_ = null;
+    var b = vlastnostiVelikost_(all);
+    Logger.log('Úklid přihlášení: smazáno ' + plan.smaz.length + ', zůstává ' + plan.zbyva + ' zařízení. Vlastnosti skriptu ' +
+      Math.round(b / 1024) + ' kB z ' + Math.round(VLASTNOSTI_LIMIT_B / 1024) + ' kB' + (emaily ? '' : ' (osoby nekontrolovány)') + '.');
+    return { smazano: plan.smaz.length, zbyva: plan.zbyva, bajtu: b };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Volá časovač: úklid nejvýš jednou denně (po 5:00). */
+function uklidTokenuPokudJeCas_() {
+  try {
+    var props = PropertiesService.getScriptProperties(), den = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+    if (props.getProperty('UKLID_TOKENU_DEN') === den) return;
+    props.setProperty('UKLID_TOKENU_DEN', den);
+    uklidTokenu();
+  } catch (e) { console.warn('Úklid přihlášení selhal: ' + e.message); }
+}

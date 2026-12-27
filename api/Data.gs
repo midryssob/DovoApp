@@ -56,7 +56,7 @@ var Server = {
           var recs = tabNactiSoubor_(f, files[f]); tabCachePut_(f, recs); n++;
         });
       }
-      zadCacheClear_();
+      zadCacheClear_(); tabKurzyAktSmaz_();
       c.put(k, '1', 60); c.put('obn_cerstve', '1', 20);
       return { files: n, ms: Date.now() - t0 };
     } finally { lock.releaseLock(); }
@@ -71,6 +71,10 @@ var Server = {
     if (key) { tabSmazCache_(key); return { smazano: key }; }
     return { smazano: '' };
   },
+  courses: function (station, shift) { return tabCteniZapnuto_() ? tabKurzy_(station + '|' + shift) : []; }, // list KURZY v souboru směny (Tab.gs)
+  coursesActive: function () { return tabCteniZapnuto_() ? tabKurzyAktivni_() : []; }, // kurzy všech směn (Tab.gs)
+  courseAdd: function (p, od, dd, note, by, druh) { if (!tabZapisZapnut_()) throw new Error('Kurz lze z aplikace zapsat až po přepnutí na živé tabulky. Zatím ho zapište v tabulce směny na listu KURZY.'); return tabKurzZapis_(p, od, dd, note, by, druh); },
+  courseCancel: function (key, row, id, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabKurzZrus_(key, row, id, by); },
   saveNote: function (rec, text, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabPoznamka_(rec, text, by); }, // poznámka buňky v ZÁPIS (Tab.gs)
   frozen: function () { return typeof zmrazeniAktivni_ === 'function' && zmrazeniAktivni_(); },
   requests: function () { return zadostiVse_(); }, // list ŽÁDOSTI v auditní tabulce (Zadosti.gs)
@@ -241,8 +245,26 @@ function col_(o, prefix) { // hodnota sloupce podle začátku názvu (názvy slo
   return '';
 }
 
+/**
+ * List VZS PŘEVOD (převod VZS z minulého roku): sl. A jméno, B1:K1 data služeb, v řádcích zbývající hodiny.
+ * Vrací { jméno: [{ date, hours }] }. Stejný rozsah jako tabulky: sloupce B–K, u opakovaného jména platí první řádek.
+ */
+function vzsPrevod_(vals) {
+  var out = {}, head = (vals || [])[0] || [];
+  (vals || []).slice(1).forEach(function (r) {
+    var name = String(cell_((r || [])[0]));
+    if (!name || out[name]) return;
+    out[name] = [];
+    for (var c = 1; c <= 10; c++) {
+      var h = +r[c] || 0;
+      if (typeof head[c] === 'number' && h > 0) out[name].push({ date: serialDate_(head[c]), hours: h });
+    }
+  });
+  return out;
+}
+
 function readSpravce_() {
-  var V = sheetValues_(['OSOBY', 'APLIKACE', 'KÓDY', 'SVÁTKY', 'NASTAVENÍ']);
+  var V = sheetValues_(['OSOBY', 'APLIKACE', 'KÓDY', 'SVÁTKY', 'NASTAVENÍ', 'VZS PŘEVOD']);
   var props = PropertiesService.getScriptProperties();
   var tick = function (v) { return v === true || v === '✔' || String(v).toLowerCase() === 'ano'; };
 
@@ -251,6 +273,8 @@ function readSpravce_() {
   table_(V['OSOBY'], 1).forEach(function (r) { osoby[r['Jméno']] = r; });
   // Oprávnění k zápisu: sloupec „Oprávnění“ v OSOBY (Editor / Čtenář). Bez sloupce platí původní pravidlo podle role.
   var oprCol = ((V['OSOBY'] || [])[0] || []).some(function (h) { return String(cell_(h)) === 'Oprávnění'; });
+
+  var vzsPrev = vzsPrevod_(V['VZS PŘEVOD']);
 
   // role
   var spravci = String(props.getProperty('SPRAVCI') || '').toLowerCase().split(/[,;\s]+/).filter(String);
@@ -267,6 +291,7 @@ function readSpravce_() {
       vel: tick(o['Velitel']), zv: tick(o['Zástupce velitele']), str: tick(o['Strojník']), zs: tick(o['Zástupce strojníka']), lez: tick(o['Lezec']) || tick(o['Instruktor lezení']), inl: tick(o['Instruktor lezení']),
       fpd0: +col_(o, 'Počáteční FPD') || 0,
       dov0: (+col_(o, 'Dovolená už čerpána') || 0) - (+col_(o, 'Převod dovolené') || 0),
+      vzsPrev: vzsPrev[name] || [],
       role: 'Příslušník'
     };
     var r = ROLE_PODLE_PRIJMENI[prijmeni_(name)];
@@ -408,6 +433,8 @@ function zahrejMezipametBeh_(e, t0) {
   Logger.log('Mezipaměť zahřáta (' + (plne ? 'celá' : 'jen změny') + '): SPRÁVCE ' + (spr ? 'načten' : 'beze změny') + ', směn načteno '
     + cist.length + '/' + keys.length + ' (' + n + ' zápisů), ' + (Date.now() - t0) + ' ms');
   if (e && typeof vyuzitiReportPokudJeCas_ === 'function') vyuzitiReportPokudJeCas_(); // report využití každé 3 dny (Vyuziti.gs)
+  if (e && typeof uklidTokenuPokudJeCas_ === 'function') uklidTokenuPokudJeCas_(); // úklid přihlášení jednou denně (Auth.gs)
+  if (e && typeof kontrolaShodyPokudJeCas_ === 'function') kontrolaShodyPokudJeCas_(); // kontrola shody tabulky × aplikace jednou denně (Shoda.gs)
 }
 
 /**

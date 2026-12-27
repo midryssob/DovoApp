@@ -98,7 +98,17 @@ function viewDay() {
           })
           .join('') +
         '</div>';
+      var mesice = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'],
+        rok = d.date.slice(0, 4);
       html +=
+        '<select class="sel" id="mes" aria-label="Měsíc" style="margin-bottom:8px">' +
+        mesice
+          .map(function (n, i) {
+            var ym = rok + '-' + (i < 9 ? '0' : '') + (i + 1);
+            return '<option value="' + ym + '"' + (ym === d.date.slice(0, 7) ? ' selected' : '') + '>' + n + ' ' + rok + '</option>';
+          })
+          .join('') +
+        '</select>' +
         '<div class="dates" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">' +
         (d.dates || [])
           .map(function (x) {
@@ -117,13 +127,13 @@ function viewDay() {
         '</div>';
       if (S.me.perms.write)
         html +=
-          '<div class="bar" style="gap:6px">' +
-          '<button class="btn sec" id="fill" style="flex:1;font-size:13px;padding:8px 6px">' +
+          '<div class="bar" style="gap:6px;flex-wrap:wrap">' +
+          '<button class="btn sec" id="fill" style="flex:1 1 45%;font-size:13px;padding:8px 6px">' +
           I.plus +
           ' Požádat o doplnění</button>' +
-          '<button class="btn sec" id="extra" style="flex:1;font-size:13px;padding:8px 6px">' +
+          '<button class="btn sec" id="extra" style="flex:1 1 45%;font-size:13px;padding:8px 6px">' +
           I.clock +
-          ' Mimo směnu FPD</button><button class="btn sec" id="btnPlanDay" style="flex:1;font-size:13px;padding:8px 6px">Plán. nepřítomnost</button></div>';
+          ' Mimo směnu FPD</button><button class="btn sec" id="btnPlanDay" style="flex:1 1 100%;font-size:13px;padding:8px 6px">Plánovaná nepřítomnost (D, K, OP)</button></div>';
       html +=
         '<div class="bar" style="gap:6px"><button class="btn sec" id="btnSwaps" style="flex:1;font-size:13px;padding:8px 6px">Schválené výměny a doplnění</button>' +
         '<button class="btn sec" id="btnObnovit" style="flex:0 0 auto;font-size:13px;padding:8px 10px" title="Načíst znovu z tabulek DovoTab">↻ Obnovit z tabulek</button></div>';
@@ -223,6 +233,17 @@ function viewDay() {
         $('#st').onchange = function () {
           S.station = this.value;
           go('smena');
+        };
+      if ($('#mes'))
+        $('#mes').onchange = function () {
+          var ym = this.value;
+          call('day', { date: ym + '-01', station: S.station, shift: S.shift })
+            .then(function (r) {
+              S.date = r.nextFrom && r.nextFrom.slice(0, 7) === ym ? r.nextFrom : ym + '-01';
+              S.keepDate = true;
+              go('smena');
+            })
+            .catch(fail);
         };
       Array.prototype.forEach.call(document.querySelectorAll('[data-goto]'), function (b) {
         b.onclick = function () {

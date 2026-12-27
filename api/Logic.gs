@@ -7,6 +7,10 @@ var Logic = (function () {
   var ORDER = ['A', 'B', 'C'];
   var WD = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
   var EXTRA_TYPE = 'Mimořádná přítomnost';
+  var KURZ_KOD = 'K', KURZ_FPD = 'Kurz FPD', KURZ_VZS = 'Kurz VZS'; // zápisy kurzu dělá Správa stanic z listu KURZY
+  var OP_KOD = 'OP', OP_FPD = 'OP FPD', OP_VZS = 'OP VZS'; // ozdravný pobyt: stejný výpočet jako kurz (22. 12. 2026), list KURZY sl. M Druh
+  var KURZ_FPD_K = { 'Kurz FPD': 'Kurz', 'OP FPD': 'Ozdravný pobyt' }, KURZ_VZS_K = { 'Kurz VZS': 'kurzu', 'OP VZS': 'ozdravného pobytu' };
+  var KURZ_HODINY_DEN = 7.5;
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function parse(s) { var p = String(s).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
@@ -49,7 +53,8 @@ var Logic = (function () {
     var i = ORDER.indexOf(this.s.anchorShift), diff = diffDays(this.s.anchorDate, date);
     return ORDER[((i + diff) % 3 + 3) % 3];
   };
-  M.isHol = function (date) { return !!this.hol[date]; };
+  // 1. 1. je svátek každý rok – i 1. 1. příštího roku (služba 31. 12. = 1 h VZS za část po půlnoci; seznam svátků má jen evidovaný rok).
+  M.isHol = function (date) { return !!this.hol[date] || String(date).slice(5) === '01-01'; };
   // Změna času: sobotní služba před přechodem – jaro −1 h, podzim +1 h
   M.hourAdj = function (date) {
     var y = +date.slice(0, 4);
@@ -97,6 +102,8 @@ var Logic = (function () {
 
   /*
    * Bilance osoby k datu upTo: FPD, dovolená, VZS po položkách (FIFO, propadnutí datum + 3 měsíce).
+   * V den propadnutí jde VZS ještě čerpat, propadá až s jeho koncem (stejně jako tabulky, list VZS).
+   * Převod VZS z minulého roku (p.vzsPrev, list VZS PŘEVOD) = nejstarší položky s původním datem služby.
    * Rok se projde jen jednou na osobu (_pruchod) a uloží se stav po každém dni; bilance k libovolnému datu
    * je pak jen výběr uloženého stavu (dříve samostatný průchod od 1. 1. pro každé datum).
    */
@@ -111,9 +118,15 @@ var Logic = (function () {
         if (k) kor.push({ date: y + '-' + pad(q * 3 + 1) + '-01', k: k, q: q });
       }
     }
+    (p.vzsPrev || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }).forEach(function (x) {
+      var h = +x.hours || 0, ex = addMonths(x.date, 3);
+      if (h <= 0 || x.date >= start || ex < start) return;
+      lots.push({ date: x.date, hours: h, left: h, expires: ex });
+      hist.push({ date: start, text: 'Převod VZS z minulého roku, služba ' + czDate(x.date), vzs: h });
+    });
     for (var d = start; d <= end; d = addDays(d, 1)) {
       lots = lots.filter(function (l) {
-        if (l.expires <= d) { expired += l.left; hist.push({ date: l.expires, text: 'Propadlo VZS ze služby ' + czDate(l.date), vzs: -l.left }); return false; }
+        if (l.expires < d) { expired += l.left; hist.push({ date: l.expires, text: 'Propadlo VZS ze služby ' + czDate(l.date), vzs: -l.left }); return false; }
         return true;
       });
       if (this.serves(p, d)) {
@@ -124,6 +137,13 @@ var Logic = (function () {
         }
       }
       this.recs(p.id, d).forEach(function (r) {
+        // Kurz (list KURZY v tabulce směny): „Kurz FPD“ = N × 7,5 − S × 16 za měsíc (i záporné), „Kurz VZS“ = svátek ve všední den kurzu → VZS
+        if (KURZ_FPD_K[r.code]) { var kh = +r.hours || 0; if (kh) { fpd += kh; hist.push({ date: d, text: KURZ_FPD_K[r.code] + ' (N × 7,5 − S × 16)', fpd: kh }); } return; }
+        if (KURZ_VZS_K[r.code]) {
+          var vh = +r.hours || 0;
+          if (vh > 0) { lots.push({ date: d, hours: vh, left: vh, expires: addMonths(d, 3) }); hist.push({ date: d, text: 'Svátek ve všední den ' + KURZ_VZS_K[r.code], vzs: vh }); }
+          return;
+        }
         var code = self.codes[r.code];
         if (!code) return;
         if (self.isExtra(r)) { fpd += +r.hours; hist.push({ date: d, text: code.desc + ' (mimo směnu)', fpd: +r.hours }); return; }
@@ -254,6 +274,8 @@ var Logic = (function () {
       if (this.dopl(p.id, date)) return 'Osoba ten den doplňuje jinou směnu.';
       return '';
     }
+    if (code === KURZ_KOD) return 'Kurz se zapisuje jako celek (od–do): Směna → Plán. nepřítomnost → Kurz, nebo v tabulce směny list KURZY.';
+    if (code === OP_KOD) return 'Ozdravný pobyt se zapisuje jako celek (od–do): Směna → Plán. nepřítomnost → Ozdravný pobyt, nebo v tabulce směny list KURZY.';
     if (!svc) return 'Kód lze zapsat jen na den služby osoby (' + czDay(date) + ' slouží směna ' + this.shiftOn(date) + ').';
     var ex = this.shiftCode(p.id, date);
     if (ex) return 'Na tento den už je zapsán kód „' + ex.code + '“. Nejdřív ho stornujte.';
@@ -281,7 +303,7 @@ var Logic = (function () {
   M.allowedCodes = function (u, p, date) {
     var self = this;
     return this.d.codes.filter(function (c) {
-      return c.code !== 'DOPL' && self.holidayCode(date, c.code) === c.code && !self.validate(u, p, date, c.code, 0, null);
+      return c.code !== 'DOPL' && c.code !== KURZ_KOD && c.code !== OP_KOD && self.holidayCode(date, c.code) === c.code && !self.validate(u, p, date, c.code, 0, null);
     });
   };
 
@@ -303,7 +325,50 @@ var Logic = (function () {
     });
   };
 
+  /*
+   * Kurz od–do (stejné pravidlo jako Správa stanic, kurzPlan_): za každý měsíc N = Po–Pá kurzu bez svátků, S = služby osoby v době kurzu,
+   * výsledek N × 7,5 − S × 16 h. Svátek ve všední den kurzu = 7,5 h VZS. Sobota po kurzu končícím v pátek = omluvená nepřítomnost (K, mimo S).
+   * Jen pro náhled v aplikaci – zápis dělá Správa stanic.
+   */
+  M.kurzPlan = function (p, od, dd) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(od || '') || !/^\d{4}-\d{2}-\d{2}$/.test(dd || '')) throw new Error('Vyberte datum od a do.');
+    if (dd < od) throw new Error('Datum do je před datem od.');
+    var a = od < this.yearStart() ? this.yearStart() : od, e = dd > this.yearEnd() ? this.yearEnd() : dd;
+    if (a > e) throw new Error('Kurz je mimo evidovaný rok ' + this.s.year + '.');
+    if (diffDays(a, e) > 184) throw new Error('Kurz delší než půl roku – zkontrolujte data.');
+    var mes = {}, vzs = [], sluzby = [], self = this;
+    for (var d = a; d <= e; d = addDays(d, 1)) {
+      var mi = +d.slice(5, 7); mes[mi] = mes[mi] || { m: mi, N: 0, S: 0 };
+      if (weekday(d) < 5) { if (this.isHol(d)) vzs.push(d); else mes[mi].N++; }
+      if (this.isServiceDay(p, d)) { mes[mi].S++; sluzby.push(d); }
+    }
+    var sobota = '';
+    if (weekday(dd) === 4) { var so = addDays(dd, 1); if (so <= this.yearEnd() && this.isServiceDay(p, so)) sobota = so; }
+    var months = Object.keys(mes).map(function (k) { var o = mes[k]; o.h = o.N * KURZ_HODINY_DEN - o.S * self.s.shiftHours; return o; }).sort(function (x, y) { return x.m - y.m; });
+    var k = { from: a, to: e, months: months, vzs: vzs, vzsHours: vzs.length * KURZ_HODINY_DEN, services: sluzby, saturday: sobota, cut: a !== od || e !== dd };
+    k.conflicts = this.kurzKolize(p, k);
+    return k;
+  };
+  /*
+   * Zápisy osoby ve dnech kurzu (a v sobotě po pátečním konci), které se s kurzem nesnesou: kód ve službě (D, VVS, Výměna…),
+   * doplnění jiné směny/stanice, hodiny FPD. Správa stanic sama odmítne jen obsazené dny služby; doplnění a FPD jinde nevidí.
+   */
+  M.kurzKolize = function (p, k) {
+    var self = this, out = [], dny = [];
+    for (var d = k.from; d <= k.to; d = addDays(d, 1)) dny.push(d);
+    if (k.saturday) dny.push(k.saturday);
+    dny.forEach(function (d) {
+      self.recs(p.id, d).forEach(function (r) {
+        if (self.isCourseCode(r.code)) return;
+        out.push({ date: d, code: r.code === 'DOPL' ? 'doplnění' + (r.target ? ' ' + r.target : '') : r.code, hours: +r.hours || 0 });
+      });
+    });
+    return out;
+  };
+  M.isCourseCode = function (code) { return code === KURZ_KOD || code === OP_KOD || !!KURZ_FPD_K[code] || !!KURZ_VZS_K[code]; };
+
   return {
+    KURZ_KOD: KURZ_KOD, KURZ_FPD: KURZ_FPD, KURZ_VZS: KURZ_VZS, OP_KOD: OP_KOD, OP_FPD: OP_FPD, OP_VZS: OP_VZS,
     Model: Model, addDays: addDays, addMonths: addMonths, czDate: czDate, czDay: czDay,
     weekday: weekday, diffDays: diffDays, pad: pad, round: round, ORDER: ORDER, EXTRA_TYPE: EXTRA_TYPE, countCrew: countCrew
   };

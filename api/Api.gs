@@ -39,6 +39,19 @@ var Api = (function () {
   /** Přehled stanice smí Správce a člen stanice. */
   function overStanici(u, st) { if (!stationAllowed(u, st)) throw new Error('Přehled jiné stanice není pro vaši roli dostupný.'); }
   /** Osoba podle id, jinak chyba. */
+  /* Kurz osoby v den D (od–do, i sobota po kurzu končícím v pátek). Kurzy se načtou jednou za požadavek. */
+  function kurzOsoby(ctx, p, date) {
+    if (!p || !ctx.backend || !ctx.backend.coursesActive) return null;
+    var all = ctx._kurzy || (ctx._kurzy = ctx.backend.coursesActive() || []);
+    return all.filter(function (k) {
+      var to = L.weekday(k.to) === 4 ? L.addDays(k.to, 1) : k.to;
+      return k.name === p.name && k.from <= date && to >= date;
+    })[0] || null;
+  }
+  function hlidejKurz(ctx, p, date) {
+    var k = kurzOsoby(ctx, p, date);
+    if (k) throw new Error(p.name + ' je v té době na ' + (k.kind === 'Ozdravný pobyt' ? 'ozdravném pobytu' : 'kurzu') + ' (' + L.czDate(k.from) + ' – ' + L.czDate(k.to) + '). Zápisy na dny kurzu nejdou; kurz případně nejdřív zrušte.');
+  }
   function osoba(m, pid) { var p = m.persons[pid]; if (!p) throw new Error('Osoba neexistuje.'); return p; }
   /** Osoba, u které smí uživatel zapisovat (dnešní oprávnění). */
   function osobaKUprave(ctx, pid) {
@@ -295,14 +308,14 @@ var Api = (function () {
       if (a.req) { // výběr osoby k žádosti o doplnění: volní členové oslovené směny + přesun sloužících (směna zůstane na minimu)
         var q = zadostDoplneni(ctx, a.req), date = q.date;
         var cil = reqTargets(q), nq = q.need || '';
-        var volni = m.candidates(q.forStation, date).filter(function (p) { return p.station === q.station && cil.indexOf(p.shift) >= 0 && needOk(p, nq); });
-        var presun = cil.indexOf(m.shiftOn(date)) >= 0 ? m.presunKandidati(q.station, date).filter(function (p) { return needOk(p, nq); }) : [];
+        var volni = m.candidates(q.forStation, date).filter(function (p) { return p.station === q.station && cil.indexOf(p.shift) >= 0 && needOk(p, nq) && !kurzOsoby(ctx, p, date); });
+        var presun = cil.indexOf(m.shiftOn(date)) >= 0 ? m.presunKandidati(q.station, date).filter(function (p) { return needOk(p, nq) && !kurzOsoby(ctx, p, date); }) : [];
         return volni.map(function (p) { var o = pub(p); o.presun = false; return o; })
           .concat(presun.map(function (p) { var o = pub(p); o.presun = true; return o; }))
           .sort(podleJmena);
       }
       if (!m.canEdit(u, { station: '', shift: '' }, a.date, st)) throw new Error('K doplnění této směny nemáte oprávnění.');
-      var lst = m.candidates(st, a.date);
+      var lst = m.candidates(st, a.date).filter(function (p) { return !kurzOsoby(ctx, p, a.date); });
       if (u.shift && u.role !== 'Správce') lst = lst.filter(function (p) { return p.station === u.station && p.shift === u.shift; });
       return lst.map(pub).sort(function (x, y) { return (x.station === st ? 0 : 1) - (y.station === st ? 0 : 1) || podleJmena(x, y); });
     },
@@ -311,6 +324,54 @@ var Api = (function () {
       var m = ctx.model, u = ctx.user;
       return m.d.persons.filter(function (p) { return L.ORDER.indexOf(p.shift) >= 0 && m.canEdit(u, p, ctx.today, null); })
         .map(pub).sort(podleJmena);
+    },
+
+    /* Kurzy směny (list KURZY v souboru směny). Bez stanice/směny = moje směna. */
+    courses: function (ctx, a) {
+      var m = ctx.model, u = ctx.user, st = String(a.station || u.station || ''), sh = String(a.shift || u.shift || '');
+      overStanici(u, st);
+      if (L.ORDER.indexOf(sh) < 0) throw new Error('Vyberte směnu.');
+      var list = (ctx.backend.courses ? ctx.backend.courses(st, sh) : []).map(function (k) {
+        var p = m.d.persons.filter(function (x) { return x.name === k.name; })[0];
+        k.kind = k.kind || 'Kurz';
+        k.canCancel = !k.cancelled && !!k.id && !!p && m.canEdit(u, p, ctx.today, null);
+        k.day = L.czDate(k.from) + ' – ' + L.czDate(k.to);
+        return k;
+      }).sort(function (x, y) { return x.from < y.from ? 1 : (x.from > y.from ? -1 : 0); });
+      return { station: st, shift: sh, list: list };
+    },
+
+    /* Náhled výpočtu kurzu (bez zápisu). */
+    coursePreview: function (ctx, a) {
+      var p = osobaKUprave(ctx, a.pid);
+      var k = ctx.model.kurzPlan(p, String(a.from || ''), String(a.to || ''));
+      k.person = pub(p);
+      return k;
+    },
+
+    /* Kurz od–do: řádek do listu KURZY domovské směny osoby. Zápis K a FPD/VZS provede Správa stanic do ~1–2 min. */
+    courseAdd: function (ctx, a) {
+      var m = ctx.model, u = ctx.user, p = osobaKUprave(ctx, a.pid), od = String(a.from || ''), dd = String(a.to || '');
+      var druh = a.kind === 'Ozdravný pobyt' ? 'Ozdravný pobyt' : 'Kurz';
+      if (L.ORDER.indexOf(p.shift) < 0) throw new Error('Osoba nemá směnu A/B/C.');
+      var k = m.kurzPlan(p, od, dd);
+      if (!ctx.backend.courses || !ctx.backend.courseAdd) throw new Error('Kurzy nejsou v tomto prostředí dostupné.');
+      var stret = ctx.backend.courses(p.station, p.shift).filter(function (x) { return !x.cancelled && x.name === p.name && x.from <= dd && x.to >= od; })[0];
+      if (stret) throw new Error(p.name + ' už má v tomto období ' + (stret.kind === 'Ozdravný pobyt' ? 'ozdravný pobyt ' : 'kurz ') + L.czDate(stret.from) + ' – ' + L.czDate(stret.to) + '.');
+      if (k.conflicts.length) throw new Error('Ve dnech kurzu už má ' + p.name + ' zapsáno: ' + k.conflicts.map(function (x) { return L.czDate(x.date) + ' ' + x.code; }).join(', ') + '. Nejdřív to zrušte (výměnu, doplnění, dovolenou, FPD), pak zapište ' + (druh === 'Kurz' ? 'kurz' : 'ozdravný pobyt') + '.');
+      var res = ctx.backend.courseAdd(p, od, dd, String(a.note || '').replace(/\s+/g, ' ').trim().slice(0, 120), u.email, druh);
+      return { saved: true, row: res.row, plan: k, kind: druh };
+    },
+
+    courseCancel: function (ctx, a) {
+      var m = ctx.model, u = ctx.user, st = String(a.station || ''), sh = String(a.shift || '');
+      var k = (ctx.backend.courses ? ctx.backend.courses(st, sh) : []).filter(function (x) { return x.row === +a.row && x.id === String(a.id || ''); })[0];
+      if (!k) throw new Error('Kurz neexistuje nebo se mezitím změnil, obnovte data.');
+      if (k.cancelled) throw new Error('Kurz už je zrušený.');
+      var p = m.d.persons.filter(function (x) { return x.name === k.name; })[0];
+      if (!p || !m.canEdit(u, p, ctx.today, null)) throw new Error('K této osobě nemáte oprávnění.');
+      ctx.backend.courseCancel(st + '|' + sh, k.row, k.id, u.email);
+      return { saved: true };
     },
 
     extraCodes: function (ctx) {
@@ -323,10 +384,21 @@ var Api = (function () {
       var plan = m.d.records.filter(function (r) {
         var c = m.codes[r.code];
         return r.pid === u.id && r.status !== 'storno' && !!c && !!c.abs && ['Doplnění', 'Přeřazení', 'Přeřazení směny'].indexOf(c.type) < 0 && r.date >= t.slice(0, 4) + '-01-01';
-      }).sort(podleData).map(function (r) {
-        return { id: r.id, date: r.date, day: L.czDay(r.date), code: r.code, desc: m.codes[r.code].desc, dov: !!m.codes[r.code].dov, canNote: isLeave(m, r), note: isLeave(m, r) ? (r.lnote || '') : '' };
+      }).sort(podleData);
+      /* Kurzy a ozdravné pobyty osoby (list KURZY domovské směny) – v seznamu jako jeden řádek od–do, jejich K/OP ve dnech služby jen v kalendáři. */
+      var kurzy = (ctx.backend.courses && L.ORDER.indexOf(u.shift) >= 0 ? ctx.backend.courses(u.station, u.shift) : []).filter(function (k) {
+        return k.name === u.name && !k.cancelled && k.to >= t.slice(0, 4) + '-01-01';
+      }).sort(function (x, y) { return x.from < y.from ? -1 : (x.from > y.from ? 1 : 0); }).map(function (k) {
+        return { from: k.from, to: k.to, day: L.czDate(k.from) + ' – ' + L.czDate(k.to), kind: k.kind || 'Kurz', code: k.kind === 'Ozdravný pobyt' ? L.OP_KOD : L.KURZ_KOD, note: k.note, status: k.status, result: k.result };
       });
-      return { today: t, dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed, plan: plan, canStorno: !!u.canWrite };
+      function vKurzu(r) {
+        if (r.code !== L.KURZ_KOD && r.code !== L.OP_KOD) return false;
+        return kurzy.some(function (k) { var to = L.weekday(k.to) === 4 ? L.addDays(k.to, 1) : k.to; return k.from <= r.date && to >= r.date; });
+      }
+      plan = plan.map(function (r) {
+        return { id: r.id, date: r.date, day: L.czDay(r.date), code: r.code, desc: m.codes[r.code].desc, dov: !!m.codes[r.code].dov, canNote: isLeave(m, r), note: isLeave(m, r) ? (r.lnote || '') : '', course: vKurzu(r) };
+      });
+      return { today: t, dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed, plan: plan, courses: kurzy, canStorno: !!u.canWrite };
     },
 
     /* Poznámka k naplánované dovolené (uloží, změní, prázdný text smaže). */
@@ -373,6 +445,7 @@ var Api = (function () {
         try {
           ctx.backend.transact(function (data) {
             var m = new L.Model(data), u = m.persons[uid], p = m.persons[a.pid];
+            hlidejKurz(ctx, p, d);
             var dc = m.holidayCode(d, dayCode(m, p, d, code)), problem = leaveProblem(m, u, p, d, dc); // na svátek VVS
             if (dc === 'VVS' && dc !== code) vvs.push(d);
             if (problem) throw new Error(problem);
@@ -416,6 +489,7 @@ var Api = (function () {
       var p = m.persons[a.pid];
       if (!p) throw new Error('Vyberte osobu.');
       if (u.role !== 'Správce' && !reqHits(q, p.station, p.shift)) throw new Error('Vyberte člena směny ' + q.station + ' ' + reqShiftLabel(q) + '.');
+      hlidejKurz(ctx, p, q.date);
       if (u.role !== 'Správce' && !needOk(p, q.need)) throw new Error('Žádost hledá funkci: ' + String(q.need).toLowerCase() + '. ' + p.name + ' ji nemá v evidenci (OSOBY).');
       // Sloužící člen = přesun (kód cílové stanice v domácí buňce, FPD beze změny), volný = doplnění (řádek Doplnění v cílové směně).
       var presun = m.isServiceDay(p, q.date) && p.station === q.station;
@@ -457,6 +531,7 @@ var Api = (function () {
       if (q.from.pid === u.id) throw new Error('Vlastní žádost nelze převzít.');
       var toHere2 = q.to.shift === '*' ? (q.offShifts || []).indexOf(u.shift) >= 0 : u.shift === q.to.shift;
       if (u.station !== q.to.station || !toHere2) throw new Error('Výměnu může převzít příslušník vybrané směny.');
+      hlidejKurz(ctx, u, q.date);
       var need0 = swapNeed(q); if (!needOk(u, need0)) throw new Error('Výměna hledá funkci: ' + need0.toLowerCase() + '. Tu nemáte v evidenci (OSOBY).');
       // Převzetí a zrušení souběžných nabídek téhož dne v jedné transakci (S3).
       ctx.backend.transact(function () {
@@ -574,6 +649,7 @@ var Api = (function () {
       var rec = ctx.backend.transact(function (data) {
         var m = new L.Model(data), u = m.persons[uid], p = m.persons[a.pid];
         code = m.holidayCode(a.date, a.code); // dovolená / výběr FPD na svátek → VVS
+        if (!m.isCourseCode(code)) hlidejKurz(ctx, p, a.date);
         var err = m.validate(u, p, a.date, code, a.hours, a.target);
         if (err) throw new Error(err);
         return { add: { date: a.date, pid: a.pid, code: code, hours: +a.hours || 0, note: String(a.note || '').slice(0, 200), target: a.code === 'DOPL' ? a.target : '', by: u.email } };
@@ -595,6 +671,7 @@ var Api = (function () {
         var r = data.records.filter(function (x) { return x.id === a.id && x.status !== 'storno'; })[0];
         if (!r) throw new Error('Záznam neexistuje nebo už je stornován.');
         if (!m.canEdit(u, m.persons[r.pid], r.date, r.code === 'DOPL' ? r.target : null)) throw new Error('K tomuto záznamu nemáte oprávnění.');
+        if (m.isCourseCode(r.code) && !(r.code === L.OP_KOD && !kurzOsoby(ctx, m.persons[r.pid], r.date))) throw new Error('Zápis patří ke kurzu nebo ozdravnému pobytu. Zrušte ho celý ve Směna → Plán. nepřítomnost → Kurz / Ozdravný pobyt (nebo v tabulce směny na listu KURZY).');
         var ops = [{ storno: r.id, by: u.email }];
         info = null;
         if (r.code === 'Výměna' || r.code === 'DOPL') {

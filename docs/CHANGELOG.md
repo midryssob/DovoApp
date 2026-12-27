@@ -1,9 +1,70 @@
 # CHANGELOG – DovoApp
 
-## 2026-12-30 – hlavní adresa na PROVOZ (web, větev `prepnuti`)
+## 2026-12-27 – hlavní adresa na PROVOZ (web, větev `prepnuti`)
 - `web/config.provoz.js`: kořen webu = server PROVOZ (živé tabulky DovoTab), klíč úložiště `p_` – po přepnutí se každý jednou přihlásí stejným heslem (hesla přenesena funkcí `prenosVlastnostiOstre`).
 - `docs/prostredi.md` bez „dočasně na VÝVOJ“. Novinky: běh na ostrých tabulkách, zápisy ze zkušebního období zadat znovu, nové přihlášení.
-- Připraveno 21. 12. 2026 ve větvi `prepnuti`, do `main` se slučuje v kroku M5 10:30.
+- Připraveno 21. 12. 2026 ve větvi `prepnuti`, sloučení do `main` = přepnutí 27. 12.
+
+## 2026-12-27 – text zmrazení zápisů bez data (příprava přepnutí)
+- Přepnutí na živé tabulky přesunuto z 30. 12. na 27. 12. `Prepnuti.gs`: hláška při zmrazených zápisech neuvádí datum („do dokončení přepnutí“). Jen text, `DOVOAPP_VERZE` zůstává 0.6.7.
+
+## 2026-12-22 – Převod VZS z minulého roku, čerpání v den propadnutí (0.6.7)
+- **Oprava:** aplikace nečetla list **VZS PŘEVOD** (SPRÁVCE CENTRÁLNÍ), takže VZS převedené z minulého roku neukazovala a při čerpání strhla hodiny z FPD. `Data.gs` `vzsPrevod_` list čte (`vzsPrev` u osoby), `Logic.gs` `_pruchod` z něj založí nejstarší položky s původním datem služby (propadnutí + 3 měsíce).
+- **Oprava (rozhodnutí správce 22. 12.):** v den propadnutí jde VZS ještě čerpat, stejně jako v tabulkách; dřív propadlo už na začátku toho dne.
+- `Shoda.gs`: tabulky odečítají VZS propadající poslední den měsíce už v zůstatku toho měsíce, kontrola s tím počítá.
+- Novinky. Testy `tests/vzs-prevod.test.js`. `DOVOAPP_VERZE` = 0.6.7.
+
+## 2026-12-22 – Směna: popis tlačítka (web)
+- Tlačítko na Směně se jmenuje „Plánovaná nepřítomnost (D, K, OP)“.
+
+## 2026-12-22 – Kurz a OP v Plánované nepřítomnosti (0.6.6)
+- Web: v „Plán. nepřítomnost“ volby **Kurz (od–do)** a **Ozdravný pobyt (od–do)** otevřou formulář kurzu s předvyplněnou osobou, datem a druhem (dřív tam byly denní kódy Kurz/OP). Samostatné tlačítko „Kurz / OP“ na Směně zrušeno, „Plán. nepřítomnost“ je přes celou šířku. Panel osoby (Kurz nebo OP od–do) zůstává.
+- Texty chyb v `Logic.gs` / `Api.gs` odkazují na Plán. nepřítomnost. Novinky. `DOVOAPP_VERZE` = 0.6.6.
+
+## 2026-12-22 – Směna: výběr měsíce (web)
+- `app-smena.js`: nad datumy služeb výběr měsíce (leden–prosinec evidovaného roku); přepne na první službu vybrané směny v měsíci (akce `day`, `nextFrom`). Novinky.
+
+## 2026-12-22 – Kurzy a OP v „Moje dovolená a nepřítomnost“, oprava OP → K (0.6.5)
+- `Api.gs` `leave`: vrací `courses` (kurzy a ozdravné pobyty osoby z listu KURZY, bez zrušených) a u záznamů K/OP ve dnech kurzu `course: true`. Web (`app-moje.js`): kurz/OP jako jeden řádek od–do s druhem a výsledkem, jeho K/OP dny jen v kalendáři, bez tlačítka Stornovat.
+- **Oprava (DovoTab, Správa stanic):** ozdravný pobyt zapsaný z aplikace se zapsal jako K – signál z DovoApp zpracovávala implementace „Signál z DovoApp“ ve verzi 4 (bez sloupce Druh). Vydána verze 5; 2 ozdravné pobyty ve VÝVOJ přepočteny (K → OP, Kurz FPD → OP FPD). Pravidlo: po každé změně kurzů v Provoz.gs vydat novou verzi implementace.
+- `DOVOAPP_VERZE` = 0.6.5.
+
+## 2026-12-22 – Ozdravný pobyt jako kurz (0.6.4)
+- Pravidlo (správce 22. 12.): ozdravný pobyt se počítá stejně jako kurz (N × 7,5 − S × 16 po měsících, svátek ve všední den 7,5 h VZS, sobota po pátečním konci bez hodin).
+- DovoTab: list KURZY má sloupec **M Druh** (prázdné / Kurz, nebo Ozdravný pobyt). Pro OP zapíše Správa stanic do dnů služby **OP** a na kartu FPD **OP FPD** / **OP VZS**. IMP FPD F2 bere OP FPD/OP VZS stejně jako Kurz FPD/Kurz VZS (text „VZS z kurzu / OP – …“). Ověřeno na VÝVOJ Chrudim A.
+- `Logic.gs`: OP FPD → FPD, OP VZS → VZS; OP nejde zapsat ručně ani se nenabízí; `isCourseCode` zahrnuje OP. `Api.gs`: `courseAdd` s `kind` (Kurz / Ozdravný pobyt), seznam kurzů s druhem; ruční OP mimo kurz jde dál stornovat. `Tab.gs`: KURZY čte A–M, zapisuje Druh.
+- Web: formulář „Kurz / ozdravný pobyt“ s výběrem druhu, tlačítko na Směně „Kurz / OP“. Novinky. Test v `tests/kurz.test.js`. `DOVOAPP_VERZE` = 0.6.4.
+
+## 2026-12-21 – oprava VZS za službu 31. 12. (0.6.3)
+- Našla ji první kontrola shody (VÝVOJ, 1008 řádků osob, 28 rozdílů): celá směna C všech stanic měla v prosinci v aplikaci o 1 h VZS méně než tabulky. Směna C slouží 31. 12. 2027 a služba den před svátkem dává 1 h (část po půlnoci 1. 1. 2028); aplikace znala jen svátky evidovaného roku. `Logic.gs` `isHol`: 1. 1. je svátek vždy. FPD a dovolená se shodovaly u všech.
+- Test v `tests/kurz.test.js`. `DOVOAPP_VERZE` = 0.6.3. Nasazeno: VÝVOJ i PROVOZ 21. 12. 2026 (PROVOZ po schválení, @13).
+- Náhled kurzu přes přelom roku: část v dalším roce zapíšou tabulky samy po přechodu roku (DovoTab `nrVycisti_` od 21. 12. přenáší nedokončené kurzy).
+
+## 2026-12-21 – kontrola shody tabulky × aplikace (0.6.2)
+- Nový `api/Shoda.gs`: jednou denně (časovač `zahrejMezipamet`, po 5:00) porovná u každé osoby a měsíce ve všech 9 souborech směn sloupce ZÁPIS N (FPD zůstatek), O (VZS zůstatek), P (dovolená zbývá) se stavem z `Logic.ledger` ke konci měsíce. Tabulky a aplikace počítají nezávisle, rozdíl = chyba v jednom z výpočtů (regresní kontrola nad skutečnými daty, jen čtení, nic nezapisuje).
+- Výsledek: vlastnost `SHODA_POSLEDNI` (nejvýš 25 rozdílů), Správa aplikace (řádek „Shoda tabulky × aplikace“), report využití. Ručně: `kontrolaShody` v editoru.
+- Testy `tests/shoda.test.js`. `DOVOAPP_VERZE` = 0.6.2.
+
+## 2026-12-21 – kurzy: střety a hraniční případy, úklid přihlášení (0.6.1)
+- **Střety kurzu** (`Logic.gs` `kurzKolize`): `kurzPlan` vrací `conflicts` = zápisy osoby ve dnech kurzu a v sobotě po pátečním konci (kód ve službě, doplnění jiné směny/stanice, FPD). Náhled je ukáže červeně, `courseAdd` kurz se střetem odmítne. Správa stanic sama odmítá jen obsazené dny služby; doplnění a FPD mimo službu dřív neviděla a kurz by se zapsal (dvojí hodiny).
+- **Osoba na kurzu** (`Api.gs` `kurzOsoby` / `hlidejKurz`): nenabízí se k doplnění (`candidates`, i přesun), žádost o doplnění na ni nejde vyřídit, nemůže převzít výměnu a nejde jí zapsat kód ani dovolenou na den kurzu (od–do + sobota po pátečním konci). Dřív byla ve dnech kurzu mimo službu „volná“.
+- `Tab.gs` `tabKurzyAktivni_`: kurzy všech 9 směn v mezipaměti 10 min (`kurzy_akt`), maže se po zápisu/zrušení kurzu z aplikace a při „Obnovit z tabulek“. `Data.gs` backend `coursesActive`.
+- **Úklid přihlášení** (`Auth.gs` `uklidTokenu`, denně z `zahrejMezipamet`): maže tokeny osob, které už nejsou v APLIKACE, a nedokončená ověření kódem starší 48 h. Pojistka: při méně než 10 osobách s e-mailem (chyba čtení) se osoby nekontrolují. Tokeny dřív jen přibývaly – vlastnosti skriptu mají limit 500 kB.
+- Zaplnění vlastností skriptu: Správa aplikace (řádek „Vlastnosti serveru“) a report využití (varování od 60 %).
+- Ověřeno: žádosti jsou na listu ŽÁDOSTI v auditní tabulce, zápisy v ostrém režimu jdou rovnou do tabulek DovoTab; ve vlastnostech zůstávají jen hesla, přihlášení a nastavení.
+- Testy `tests/kurz.test.js`, `tests/doplneni.test.js`, `tests/uklid-tokenu.test.js`. Novinky. `DOVOAPP_VERZE` = 0.6.1.
+
+## 2026-12-21 – Kurz: viditelnější vstup (web)
+- Směna: nové tlačítko **Kurz** v liště zápisů (tlačítka se zalomí po dvou). Panel osoby na dni služby (volný den k zápisu) má „Kurz od–do“ s předvyplněnou osobou a datem od. Odkaz uvnitř „Mimo směnu FPD“ zrušen. Novinky upraveny.
+
+## 2026-12-21 – Kurz od–do (0.6.0)
+- Pravidlo (správce 21. 12.): za každý měsíc kurzu FPD = N × 7,5 h (Po–Pá kurzu bez svátků) − S × 16 h (služby osoby v době kurzu); svátek ve všední den kurzu = 7,5 h VZS (propadá datum + 3 měsíce); sobota po kurzu končícím v pátek = omluvená nepřítomnost (K, bez hodin, mimo S). Kurz libovolně dlouhý.
+- DovoTab (mimo repozitář): v každém souboru směny list **KURZY** (Jméno, Od, Do, Poznámka, Zrušit). Správa stanic (`kurzyZpracuj_`, popis v `docs/kurzy-dovotab.md`) zapíše K do dnů služby a na kartu FPD řádky **Kurz FPD** (po měsících, i záporné) a **Kurz VZS** (7,5 h za svátek). Nový kód **K** v KÓDY (Nepřítomnost, FPD 0).
+- `Logic.gs`: `Kurz FPD` jde do FPD (i záporně), `Kurz VZS` = nová šarže VZS k datu svátku; `kurzPlan` = náhled výpočtu; K nejde zapsat ručně ani se nenabízí; `isCourseCode`.
+- `Api.gs`: akce `courses` (kurzy směny z listu KURZY), `coursePreview`, `courseAdd` (řádek do KURZY domovské směny + signál Správě stanic; kontrola překryvu kurzů osoby), `courseCancel` (zaškrtne Zrušit). Storno jednotlivých zápisů kurzu (K, Kurz FPD, Kurz VZS) se odmítne – ruší se celý kurz.
+- `Tab.gs`: `tabKurzy_`, `tabKurzZapis_`, `tabKurzZrus_`; signál Správě stanic i pro buňky `KURZY!…`. `Data.gs`: backend `courses`, `courseAdd`, `courseCancel` (zápis jen se zapnutým zápisem do tabulek). `Prepnuti.gs`: nové akce v `ZAPISOVE_AKCE`.
+- Web: Mimo směnu FPD → „Kurz od–do“ – formulář s okamžitým náhledem výpočtu a seznam kurzů směny se stavem zpracování a tlačítkem Zrušit. Novinky.
+- Testy `tests/kurz.test.js`. `DOVOAPP_VERZE` = 0.6.0.
 
 ## 2026-12-21 – generálka přepnutí (provoz, bez změny kódu)
 - Hesla přenesena na PROVOZ naostro (`prenosVlastnostiOstre`: 20 hesel, SALT shodný); 30. 12. se přenos zopakuje.

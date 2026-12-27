@@ -1,5 +1,5 @@
 /* DovoApp – konfigurace kořene webu (hlavní adresa) = PROVOZ.
- * Server „DovoApp API – PROVOZ“, živé tabulky DovoTab (čtení i zápis od 30. 12. 2026).
+ * Server „DovoApp API – PROVOZ“, živé tabulky DovoTab (čtení i zápis od 27. 12. 2026).
  * Klíč úložiště 'p_' odděluje přihlášení od /vyvoj/ na stejné doméně – po přepnutí se každý jednou přihlásí heslem.
  *
  * Návrat zpět na VÝVOJ (jen v nouzi, viz dokument Přechod na ostrou verzi – Návrat zpět): revert commitu přepnutí.

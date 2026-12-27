@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert');
 const { nactiServer } = require('./_gs');
 const { Logic } = nactiServer(['Logic.gs']);
 
-/* Původní algoritmus (do 6. 12. 2026) jako referenční výpočet. */
+/* Původní algoritmus (do 6. 12. 2026) jako referenční výpočet; od 22. 12. 2026 propadá VZS až po dni propadnutí. */
 function ledgerReference(m, p, upTo) {
   const L = Logic, y = m.s.year, start = m.yearStart(), end = m.yearEnd();
   let fpd = +p.fpd0 || 0, lots = [], expired = 0, dovUsed = 0; const hist = [];
@@ -13,7 +13,7 @@ function ledgerReference(m, p, upTo) {
     if (qs <= stop) { const k = m.korekce(p.shift, q); if (k) { fpd += k; hist.push({ date: qs, text: 'Korekce ' + (q + 1) + '. čtvrtletí', fpd: k }); } }
   }
   for (let d = start; d <= stop; d = L.addDays(d, 1)) {
-    lots = lots.filter((l) => { if (l.expires <= d) { expired += l.left; hist.push({ date: l.expires, text: 'Propadlo VZS ze služby ' + L.czDate(l.date), vzs: -l.left }); return false; } return true; });
+    lots = lots.filter((l) => { if (l.expires < d) { expired += l.left; hist.push({ date: l.expires, text: 'Propadlo VZS ze služby ' + L.czDate(l.date), vzs: -l.left }); return false; } return true; });
     if (m.serves(p, d)) { const c = m.vzsCredit(d); if (c) { lots.push({ date: d, hours: c, left: c, expires: L.addMonths(d, 3) }); hist.push({ date: d, text: 'Služba ' + (m.isHol(d) ? 've svátek' : 'před svátkem'), vzs: c }); } }
     m.recs(p.id, d).forEach((r) => {
       const code = m.codes[r.code]; if (!code) return;
