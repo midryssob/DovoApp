@@ -29,7 +29,7 @@ docs/   Plán, postupy, CHANGELOG
 | Prostředí | Tabulky DovoTab | Server DovoApp |
 |---|---|---|
 | Vývoj | Kopie „VÝVOJ …“ ve složce *DovoTab VÝVOJ (kopie pro DovoApp)* | Vývojové nasazení Apps Script |
-| Provoz | Živé tabulky ve složce *DovoTab beta* | Provozní nasazení Apps Script |
+| Provoz | Živé tabulky ve složce *DovoTab* | Provozní nasazení Apps Script |
 
 Zápis do tabulek se vyvíjí a testuje **jen proti vývojovým kopiím**.
 

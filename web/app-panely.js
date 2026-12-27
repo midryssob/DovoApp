@@ -840,6 +840,15 @@ function courseSheet(pid, from, kind) {
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
   {
+    d: '2026-12-27',
+    t: [
+      'Aplikace běží na ostrých tabulkách DovoTab: co zapíšete, je rovnou v evidenci směn.',
+      'Zápisy, žádosti a výměny ze zkušebního období se nepřenesly – zadejte je prosím znovu.',
+      'Přihlášení je potřeba jednou zopakovat – stejný e-mail a stejné heslo jako dosud.',
+      'Chyby a nejasnosti hlaste přes Zpětnou vazbu v menu účtu.'
+    ]
+  },
+  {
     d: '2026-12-22',
     t: [
       'Volno za svátek (VZS) převedené z minulého roku se počítá do zůstatku a čerpá se jako nejstarší, každá položka se svým datem propadnutí.',

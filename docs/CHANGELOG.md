@@ -1,5 +1,12 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-27 – hlavní adresa na PROVOZ (web, větev `prepnuti`)
+- `web/config.provoz.js`: kořen webu = server PROVOZ (živé tabulky DovoTab), klíč úložiště `p_` – po přepnutí se každý jednou přihlásí stejným heslem (hesla přenesena funkcí `prenosVlastnostiOstre`).
+- `docs/prostredi.md` bez „dočasně na VÝVOJ“. Novinky: běh na ostrých tabulkách, zápisy ze zkušebního období zadat znovu, nové přihlášení.
+- Připraveno 21. 12. 2026 ve větvi `prepnuti`, sloučení do `main` = přepnutí 27. 12.
+- PROVOZ: `ZAPIS_DO_TABULEK = true`, 21 hesel přeneseno z VÝVOJ, zápisy na VÝVOJ zmrazené. Zkušební žádosti na PROVOZ i zápisy v živých tabulkách smazány na pokyn správce (záloha tabulek 27. 12. 9:05), ostrý provoz začíná bez záznamů.
+- Složka tabulek na Disku se jmenuje „DovoTab“ (dřív „DovoTab beta“).
+
 ## 2026-12-27 – text zmrazení zápisů bez data (příprava přepnutí)
 - Přepnutí na živé tabulky přesunuto z 30. 12. na 27. 12. `Prepnuti.gs`: hláška při zmrazených zápisech neuvádí datum („do dokončení přepnutí“). Jen text, `DOVOAPP_VERZE` zůstává 0.6.7.
 
