@@ -1,5 +1,5 @@
 /**
- * DovoApp – nástroje pro přepnutí z VÝVOJ na PROVOZ (přechod na živé tabulky DovoTab, 30. 12. 2026).
+ * DovoApp – nástroje pro přepnutí z VÝVOJ na PROVOZ (přechod na živé tabulky DovoTab, 27. 12. 2026).
  * Všechny funkce se spouštějí ručně v editoru Apps Script; každá ověří, že běží na správném serveru.
  *
  * Přenos hesel (rozhodnutí R2) – oba projekty běží pod účtem stanice, ale vlastnosti skriptu si navzájem nevidí,
@@ -13,7 +13,7 @@
  * Tokeny přihlášení (tok_) se nepřenáší: web PROVOZ má jiný klíč úložiště (p_), každý se jednou přihlásí heslem.
  * Otisky pwd_ jsou odvozené ze SALT – proto se SALT přenáší spolu s nimi a staré tok_/pwd_ PROVOZU se smažou.
  *
- * Zmrazení zápisů (R4, 29. 12. 20:00): zmrazeniZapnout() na VÝVOJ – aplikace dál čte, zápisy odmítne s vysvětlením.
+ * Zmrazení zápisů (R4, 27. 12. 9:30): zmrazeniZapnout() na VÝVOJ – aplikace dál čte, zápisy odmítne s vysvětlením.
  * Časovač (C6): casovacVypnout() na VÝVOJ – zahrejMezipamet se při spuštění časovačem hned ukončí (bez nového oprávnění).
  */
 var PRENOS_NAZEV = 'DovoApp – přenos hesel VÝVOJ → PROVOZ (smazat po přenosu)';
@@ -21,7 +21,7 @@ var PRENOS_SLOUCIT = ['SPRAVCI', 'EMAILY_NAVIC']; // seznamy – sloučí se (ni
 
 /** Akce API, které zapisují (do tabulek, žádostí nebo poznámek) – při zmrazení se odmítnou. */
 var ZAPISOVE_AKCE = ['write', 'storno', 'writeLeave', 'note', 'reqFill', 'reqDecide', 'swapCreate', 'swapTake', 'swapCancel', 'swapDecide', 'courseAdd', 'courseCancel'];
-var ZMRAZENI_TEXT = 'Aplikace se přepíná na ostré tabulky. Zápisy jsou do 30. 12. pozastavené – zadejte je prosím znovu po přepnutí.';
+var ZMRAZENI_TEXT = 'Aplikace se přepíná na ostré tabulky. Zápisy jsou do dokončení přepnutí pozastavené – zadejte je prosím znovu po přepnutí.';
 
 function prostrediJe_(p) { return typeof DOVOAPP_PROSTREDI !== 'undefined' && DOVOAPP_PROSTREDI === p; }
 function prostrediOver_(p, fn) { if (!prostrediJe_(p)) throw new Error(fn + ' se spouští jen na serveru ' + p + ' (tento server: ' + (typeof DOVOAPP_PROSTREDI !== 'undefined' ? DOVOAPP_PROSTREDI : '?') + ').'); }
@@ -135,7 +135,7 @@ function prenosSoubor_(vytvorit) {
   return vytvorit ? SpreadsheetApp.create(PRENOS_NAZEV) : null;
 }
 
-/* ---------- Zmrazení zápisů (VÝVOJ, 29. 12. 20:00) ---------- */
+/* ---------- Zmrazení zápisů (VÝVOJ, 27. 12. 9:30) ---------- */
 
 function zmrazeniAktivni_() { return !!vlastnost_('ZAPIS_ZMRAZEN'); }
 function zmrazeniZapnout() {

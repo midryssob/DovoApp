@@ -1,5 +1,8 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-27 – text zmrazení zápisů bez data (příprava přepnutí)
+- Přepnutí na živé tabulky přesunuto z 30. 12. na 27. 12. `Prepnuti.gs`: hláška při zmrazených zápisech neuvádí datum („do dokončení přepnutí“). Jen text, `DOVOAPP_VERZE` zůstává 0.6.7.
+
 ## 2026-12-22 – Převod VZS z minulého roku, čerpání v den propadnutí (0.6.7)
 - **Oprava:** aplikace nečetla list **VZS PŘEVOD** (SPRÁVCE CENTRÁLNÍ), takže VZS převedené z minulého roku neukazovala a při čerpání strhla hodiny z FPD. `Data.gs` `vzsPrevod_` list čte (`vzsPrev` u osoby), `Logic.gs` `_pruchod` z něj založí nejstarší položky s původním datem služby (propadnutí + 3 měsíce).
 - **Oprava (rozhodnutí správce 22. 12.):** v den propadnutí jde VZS ještě čerpat, stejně jako v tabulkách; dřív propadlo už na začátku toho dne.
