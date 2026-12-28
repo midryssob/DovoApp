@@ -24,6 +24,23 @@ function pwdValue(id1, id2) {
   if (a !== b) throw new Error('Hesla se neshodují.');
   return a;
 }
+/* Rozpracovaná obnova hesla se pamatuje v zařízení. Telefon často aplikaci ukončí, když si člověk jde do pošty pro kód;
+ * po návratu se tak ukáže zadání kódu (krok 'kod') nebo nastavení hesla (krok 'heslo'), ne přihlášení.
+ * Ukládá se jen e-mail, krok a čas – nikdy kód ani heslo. Platí 10 minut jako kód na serveru (AUTH_CODE_TTL). */
+var OBNOVA_PLATNOST_MS = 10 * 60000;
+function obnovaUloz(email, krok) {
+  store.set('dt_obnova', JSON.stringify({ e: email, krok: krok, cas: Date.now() }));
+}
+function obnovaSmaz() {
+  store.set('dt_obnova', null);
+}
+function obnovaNacti() {
+  try {
+    var o = JSON.parse(store.get('dt_obnova') || 'null');
+    if (o && o.e && Date.now() - o.cas < OBNOVA_PLATNOST_MS) return o;
+  } catch (e) {}
+  return null;
+}
 /* mode: 'login' (e-mail + heslo) · 'code1' (žádost o kód) · 'code2' (zadání kódu) · 'setpwd' (nastavení hesla) */
 function renderLogin(email, msg, mode, preview) {
   closeSheet();
@@ -62,7 +79,7 @@ function renderLogin(email, msg, mode, preview) {
       '<label class="f" for="email">E-mail z evidence</label><input id="email" class="inp" type="email" inputmode="email" autocomplete="email" placeholder="jmeno@example.com" value="' +
       esc(email || '') +
       '">' +
-      '<button id="send" class="btn block mt">Poslat ověřovací kód</button><button id="back" class="btn ghost block mt">Zpět na přihlášení</button>';
+      '<button id="send" class="btn block mt">Poslat ověřovací kód</button><button id="mam" class="btn sec block mt">Kód už mám</button><button id="back" class="btn ghost block mt">Zpět na přihlášení</button>';
   } else if (mode === 'code2') {
     body =
       '<p class="muted" style="margin:0 0 4px">Pokud je <b>' +
@@ -73,7 +90,7 @@ function renderLogin(email, msg, mode, preview) {
       '. Když kód nepřijde ani tak, je e-mail nejspíš jiný než v evidenci – obraťte se na velitele nebo správce aplikace.</div>' +
       (preview ? '<div class="note">Náhled: kód je <b>' + esc(preview) + '</b></div>' : '') +
       '<label class="f" for="code">Ověřovací kód</label><input id="code" class="inp code-inp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">' +
-      '<button id="go" class="btn block mt">Ověřit</button><button id="back" class="btn ghost block mt">Jiný e-mail</button>';
+      '<button id="go" class="btn block mt">Ověřit</button><button id="back" class="btn ghost block mt">Poslat nový kód / jiný e-mail</button>';
   } else {
     body =
       '<p class="muted" style="margin:0 0 4px">Ověřeno. Nastavte si heslo, příště se přihlásíte jen e-mailem a heslem. Na tomto zařízení zůstanete přihlášeni.</p>' +
@@ -95,6 +112,7 @@ function renderLogin(email, msg, mode, preview) {
       $('#go').disabled = true;
       call('login', { email: em, password: $('#pwd').value })
         .then(function (r) {
+          obnovaSmaz();
           keep(r.token);
           boot();
         })
@@ -129,15 +147,28 @@ function renderLogin(email, msg, mode, preview) {
   } else if (mode === 'code1') {
     var send = function () {
       var em = $('#email').value.trim();
+      if ($('#send').disabled) return;
       $('#send').disabled = true;
+      var drive = store.get('dt_obnova');
+      if (em) obnovaUloz(em, 'kod'); // už před odesláním: kód může přijít dřív než odpověď serveru
       call('requestCode', { email: em })
         .then(function (r) {
+          obnovaUloz(em, 'kod');
           S.kodOd = (r && r.from) || '';
           renderLogin(em, '', 'code2', r.previewCode);
         })
         .catch(function (e) {
+          // Odpověď nedorazila včas, kód ale nejspíš odešel → nabídnout jeho zadání.
+          if (e.druh && e.druh !== 'offline')
+            return renderLogin(em, 'Server neodpověděl včas, kód ale mohl odejít. Když přijde, zadejte ho zde.', 'code2');
+          store.set('dt_obnova', drive); // server žádost odmítl; dříve poslaný kód může dál platit
           renderLogin(em, e.message, 'code1');
         });
+    };
+    $('#mam').onclick = function () {
+      var em = $('#email').value.trim();
+      if (!em) return renderLogin('', 'Vyplňte e-mail, na který kód přišel.', 'code1');
+      renderLogin(em, '', 'code2');
     };
     $('#send').onclick = send;
     $('#email').onkeyup = function (e) {
@@ -150,10 +181,12 @@ function renderLogin(email, msg, mode, preview) {
     var c = $('#code');
     c.focus();
     var go = function () {
+      if ($('#go').disabled) return; // šestá číslice odesílá sama; Enter už podruhé ne
       $('#go').disabled = true;
       call('verifyCode', { email: email, code: c.value })
         .then(function (r) {
           keep(r.token);
+          obnovaUloz(email, 'heslo');
           renderLogin(email, '', 'setpwd');
         })
         .catch(function (e) {
@@ -183,6 +216,7 @@ function renderLogin(email, msg, mode, preview) {
       $('#save').disabled = true;
       call('setPassword', { password: pw })
         .then(function () {
+          obnovaSmaz();
           toast('Heslo uloženo');
           boot();
         })
@@ -191,6 +225,7 @@ function renderLogin(email, msg, mode, preview) {
         });
     };
     $('#later').onclick = function () {
+      obnovaSmaz();
       boot();
     };
   }

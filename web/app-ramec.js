@@ -84,7 +84,9 @@ function go(tab) {
 
 function boot() {
   applyTheme();
-  if (!S.token) return renderLogin();
+  var obnova = obnovaNacti();
+  if (!S.token) return obnova && obnova.krok === 'kod' ? renderLogin(obnova.e, '', 'code2') : renderLogin();
+  if (obnova && obnova.krok === 'heslo') return renderLogin(obnova.e, '', 'setpwd');
   $('#app').innerHTML =
     '<main style="padding-top:40px"><div class="skeleton"></div><div class="skeleton"></div></main>';
   call('me')
@@ -154,7 +156,8 @@ function checkUpdate(force) {
       try {
         uz = sessionStorage.getItem('dt_upd') || '';
       } catch (e) {}
-      var formular = $('#sheet-root') && $('#sheet-root').innerHTML;
+      // Rozepsaný formulář = otevřený panel nebo obnova hesla (žádost o kód, kód, nové heslo).
+      var formular = ($('#sheet-root') && $('#sheet-root').innerHTML) || $('#send') || $('#code') || $('#p1');
       if (uz === j.build || formular) {
         updateBar(j.build);
         return;

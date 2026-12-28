@@ -217,7 +217,9 @@ function call(action, args) {
       google.script.run
         .withSuccessHandler(done)
         .withFailureHandler(function (e) {
-          reject(new Error(e && e.message ? e.message : 'Spojení se serverem selhalo.'));
+          var err = new Error(e && e.message ? e.message : 'Spojení se serverem selhalo.');
+          err.druh = (e && e.druh) || 'sit'; // odpověď serveru nedorazila – akce se přesto mohla provést
+          reject(err);
         })
         .api(req);
     else window.MockApi.api(req).then(done, reject);

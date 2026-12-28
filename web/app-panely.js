@@ -892,6 +892,12 @@ function courseSheet(pid, from, kind) {
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
   {
+    d: '2026-12-28',
+    t: [
+      'Zapomenuté heslo: když si jdete do pošty pro ověřovací kód, aplikace po návratu znovu nabídne jeho zadání. Na obrazovce žádosti o kód je nově i tlačítko „Kód už mám“.'
+    ]
+  },
+  {
     d: '2026-12-27',
     t: [
       'Hodiny mimo směnu (IMZ, cvičení…) jde nově i zrušit: Směna → „Mimo směnu FPD“, dole seznam zapsaných hodin s tlačítkem Zrušit.',

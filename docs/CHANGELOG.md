@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-28 – zapomenuté heslo: zadání kódu se neztratí (web)
+- **Oprava:** kód z e-mailu přišel, ale nebylo ho kam zadat. Krok obnovy hesla byl jen v paměti stránky, takže po jejím novém načtení (telefon aplikaci na pozadí ukončil, automatická aktualizace) se ukázalo přihlášení; při pozdní odpovědi serveru zůstala obrazovka u žádosti.
+- `app-prihlaseni.js`: rozpracovaná obnova se pamatuje v zařízení 10 minut (`dt_obnova` – jen e-mail, krok a čas), `boot()` na ni naváže. Když odpověď serveru nedorazí, ukáže se zadání kódu. Nové tlačítko „Kód už mám“. Kód se neodešle dvakrát (šestá číslice + Enter).
+- `app-ramec.js`: automatická aktualizace nepřeruší obnovu hesla. `app-zaklad.js`: `call()` předává druh chyby spojení.
+- Jen web, server beze změny (`DOVOAPP_VERZE` zůstává 0.6.8). Test `tests/obnova-hesla.test.js`.
+
 ## 2026-12-27 – zrušení hodin mimo směnu, čitelnost tmavého režimu (0.6.8)
 - **Oprava:** hodiny mimo směnu (IMZ, cvičení…) nešly v aplikaci zrušit. `Api.gs` nová akce `extras` = hodiny mimo směnu členů směny, které smí uživatel zrušit (bez řádků kurzů). Web: formulář „Mimo směnu FPD“ má dole seznam s tlačítkem Zrušit (potvrzení druhým klepnutím), ruší akcí `storno`.
 - `Tab.gs` storno řádku karty FPD kontroluje kromě jména i kód a hodiny, aby se nesmazal jiný řádek téže osoby.
