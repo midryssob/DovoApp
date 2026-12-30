@@ -1,5 +1,9 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-30 – výměna: výběr požadované směny (web)
+- Formulář „Vyměnit směnu“: místo textu „Žádost se pošle na všechny ostatní směny“ kolonka **Požadovaná směna** nad „Potřebuji“ – Kdokoliv (`*`), nebo jedna ze dvou směn, do kterých uživatel nepatří. Hláška po odeslání a text pro WhatsApp uvádějí zvolenou směnu.
+- Server beze změny: `swapCreate` konkrétní směnu už uměl a vlastní směnu odmítá (`DOVOAPP_VERZE` zůstává 0.6.8). Testy ve `tests/vymena.test.js` a `tests/vymena-detail.test.js`.
+
 ## 2026-12-30 – „Slouží na jiné směně“ bez popisku (web)
 - Výběr důvodu nepřítomnosti: tlačítka typu „Přeřazení směny“ ukazují jen kód (Směna A/B/C), bez popisu z listu KÓDY. Ostatní skupiny beze změny. Jen web.
 

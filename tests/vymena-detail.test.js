@@ -26,3 +26,10 @@ test('převzatá žádost: kdo převzal a stav schválení obou směn; bez pozic
   assert.strictEqual(u['Schválení směny Chrudim B'], 'čeká');
   assert.strictEqual(u['Poznámka'], 'Text');
 });
+
+test('výběr požadované směny: kdokoliv a dvě směny, do kterých uživatel nepatří', () => {
+  const volby = (moje) => ctx.smenyVymeny(moje).map((x) => x.join('=')).join(',');
+  assert.strictEqual(volby('A'), '*=Kdokoliv,B=Směna B,C=Směna C');
+  assert.strictEqual(volby('B'), '*=Kdokoliv,A=Směna A,C=Směna C');
+  assert.strictEqual(volby('C'), '*=Kdokoliv,A=Směna A,B=Směna B');
+});

@@ -254,6 +254,14 @@ function swapsHtml(list) {
     '</div>'
   );
 }
+/* Komu žádost o výměnu poslat: kdokoliv ('*' = obě volné směny), nebo jedna ze dvou směn, do kterých uživatel nepatří. */
+function smenyVymeny(moje) {
+  return [['*', 'Kdokoliv']].concat(
+    volneSmeny(moje).map(function (x) {
+      return [x, 'Směna ' + x];
+    })
+  );
+}
 function swapFormHtml() {
   var st = ['Chrudim', 'Hlinsko', 'Seč']
     .map(function (x) {
@@ -272,7 +280,13 @@ function swapFormHtml() {
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" type="date" id="swDate" style="flex:1;min-width:150px"><select class="sel" id="swSt" style="flex:1;min-width:110px">' +
     st +
     '</select></div>' +
-    '<div class="muted">Žádost se pošle na všechny ostatní směny.</div>' +
+    '<label class="f" style="margin:0">Požadovaná směna<select class="sel" id="swSh" style="margin-top:6px;color:var(--ink);font-weight:400">' +
+    smenyVymeny((S.me && S.me.user && S.me.user.shift) || '')
+      .map(function (x) {
+        return '<option value="' + x[0] + '">' + x[1] + '</option>';
+      })
+      .join('') +
+    '</select></label>' +
     '<label class="f" style="margin:0">Potřebuji<select class="sel" id="swRole" style="margin-top:6px;color:var(--ink);font-weight:400"><option>Kdokoliv</option><option>Velitel</option><option>Strojník</option><option>Lezec</option><option>Strojník + lezec</option><option>Velitel + lezec</option></select></label>' +
     '<div class="muted" style="font-size:12px">Při výběru funkce uvidí a převezme žádost jen ten, kdo ji má v evidenci (u kombinace obě).</div>' +
     '<label class="f" style="margin:0">Poznámka<input class="inp" type="text" id="swNote" maxlength="200" style="margin-top:6px;color:var(--ink);font-weight:400"></label>' +
@@ -516,11 +530,12 @@ function bindSwaps() {
       sb.disabled = true;
       var mineSh = (S.me && S.me.user && S.me.user.shift) || '',
         st = $('#swSt').value,
+        sh = $('#swSh').value,
         note = $('#swNote').value,
         role = $('#swRole') ? $('#swRole').value : 'Kdokoliv',
         sent = 0;
       if (role !== 'Kdokoliv') note = 'Hledám: ' + role.toLowerCase() + (note ? '. ' + note : '');
-      call('swapCreate', { date: d, station: st, shift: '*', note: note, need: role === 'Kdokoliv' ? '' : role })
+      call('swapCreate', { date: d, station: st, shift: sh, note: note, need: role === 'Kdokoliv' ? '' : role })
         .then(
           function () {
             sent = 1;
@@ -537,12 +552,19 @@ function bindSwaps() {
               czd(d) +
               ' (stanice ' +
               st +
+              (sh === '*' ? '' : ', směna ' + sh) +
               ')' +
               (note ? '. ' + note : '') +
               '. Přihlaste se do aplikace DovoApp a žádost převezměte.';
           }
           if (!sent) return; // důvod už ukázala chybová hláška, formulář zůstává vyplněný
-          toast('Žádost odeslána směnám ' + volneSmeny(mineSh).join(' a ') + ' (' + st + ')');
+          toast(
+            'Žádost odeslána ' +
+              (sh === '*' ? 'směnám ' + volneSmeny(mineSh).join(' a ') : 'směně ' + sh) +
+              ' (' +
+              st +
+              ')'
+          );
           window.SWSCROLL = true;
           go(S.tab);
         });

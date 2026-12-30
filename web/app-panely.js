@@ -895,6 +895,7 @@ var NOVINKY = [
   {
     d: '2026-12-30',
     t: [
+      'Výměna směny: v nové kolonce „Požadovaná směna“ zvolíte, komu žádost půjde – kdokoliv (obě ostatní směny), nebo jen jedna z nich.',
       'Důvody nepřítomnosti: tlačítka ve skupině „Slouží na jiné směně“ ukazují jen směnu, bez popisku „Jde sloužit na směnu…“.',
       'Tisk měsíce: Směna → vyberte směnu a měsíc → „Vytisknout měsíc“. Rozpis směny se zápisy, doplněním a počty osob na jedné straně A4 na šířku. Přepínačem „Prázdný rozpis“ vytisknete tabulku bez zápisů k plánování.',
       'Výměny směn: klepnutím na žádost se otevře okno se všemi podrobnostmi – den, kdo žádá, požadovaná směna a pozice, stav, schválení a celá poznámka. Žádost jde převzít, schválit nebo zamítnout i odtud.',

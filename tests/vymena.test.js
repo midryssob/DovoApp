@@ -84,3 +84,15 @@ test('výměna „kterákoli volná směna“: jednu žádost vidí a může př
   const nabidka = (kdo) => call(kdo, 'me', {}).data.swaps.filter((s) => s.canTake).length;
   assert.deepStrictEqual(['CA-1', 'CB-1', 'CC-2'].map(nabidka), [1, 1, 0]);
 });
+
+test('výměna s konkrétní směnou: vidí ji a převezme jen ta směna; vlastní směnu server odmítne', () => {
+  const { call, data } = svet();
+  data.persons.push(Object.assign({}, data.persons.find((p) => p.id === 'CA-1'), { id: 'CC-1', name: 'CC-1', shift: 'C', email: 'CC-1@x' }));
+  assert.ok(!call('CA-1', 'swapCreate', { date: '2027-01-03', station: 'Chrudim', shift: 'A', need: '' }).ok);
+  const c = call('CA-1', 'swapCreate', { date: '2027-01-03', station: 'Chrudim', shift: 'B', need: '' });
+  assert.ok(c.ok, c.error);
+  const nabidka = (kdo) => call(kdo, 'me', {}).data.swaps.filter((s) => s.canTake).length;
+  assert.deepStrictEqual(['CB-1', 'CC-1'].map(nabidka), [1, 0]);
+  assert.ok(!call('CC-1', 'swapTake', { id: c.data.id }).ok);
+  assert.ok(call('CB-1', 'swapTake', { id: c.data.id }).ok);
+});
