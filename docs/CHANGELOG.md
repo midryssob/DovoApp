@@ -1,5 +1,9 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-30 – hláška po odeslání žádosti o výměnu (web)
+- **Oprava:** „Odesláno na 1 směny“ počítalo odeslané žádosti (od zavedení volby „kterákoli volná směna“ je vždy jedna), ne oslovené směny. Nově „Žádost odeslána směnám A a B (stanice)“. Při chybě serveru hláška „Odesláno na 0 směny“ už nepřekryje důvod a formulář zůstane vyplněný.
+- Podrobnosti výměny: popisek „Požaduje výměnu směny“ (dřív „Předává službu na směně“). Jen web.
+
 ## 2026-12-30 – podrobnosti žádosti o výměnu (web)
 - Klepnutí na řádek výměny (Moje → Výměny směn, Velitel → Výměny ke schválení) otevře panel se dnem, stavem, žadatelem, směnami, požadovanou pozicí, převzetím, schválením obou směn a poznámkou. Tlačítka panelu spouštějí stejné akce jako v řádku.
 - Text řádku se zalamuje místo ořezání, v Moje přibyla požadovaná pozice. `app-moje.js` (`vymenaSheet`, `vymenaUdaje`), `app-velitel.js`, `styles.css`. Novinky.

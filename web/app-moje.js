@@ -110,13 +110,16 @@ function isToday(ds) {
 }
 /* ---------- podrobnosti výměny ----------
  * Klepnutí na řádek výměny (Moje, Velitel) otevře panel se všemi údaji. Data už jsou v odpovědi serveru (swapsFor). */
+/* Směny, které v den služby směny „slouzi“ mají volno (převzít může kterákoli z nich). */
+function volneSmeny(slouzi) {
+  return ['A', 'B', 'C'].filter(function (x) {
+    return x !== slouzi;
+  });
+}
 function vymenaCil(s) {
   var m = /^(.*) kdokoli$/.exec(s.to || '');
   if (!m) return s.to || '';
-  // Den slouží směna žadatele, převzít tedy může kterákoli ze zbývajících dvou.
-  var volne = ['A', 'B', 'C'].filter(function (x) {
-    return x !== String(s.from || '').slice(-1);
-  });
+  var volne = volneSmeny(String(s.from || '').slice(-1)); // den slouží směna žadatele
   return m[1] + ' – kterákoli volná směna (' + volne.join(' nebo ') + ')';
 }
 function vymenaPoznamka(s) {
@@ -137,7 +140,7 @@ function vymenaUdaje(s) {
     ['Den služby', den + ' ' + cz(s.date) + ' ' + s.date.slice(0, 4)],
     ['Stav', stav[s.status] || s.status],
     ['Žádá', jmeno(s.byName) + (s.mine ? ' (vy)' : '')],
-    ['Předává službu na směně', s.from],
+    ['Požaduje výměnu směny', s.from],
     [s.takerName ? 'Přebírající směna' : 'Požadovaná směna', vymenaCil(s)],
     ['Požadovaná pozice', s.need || 'Kdokoli']
   ];
@@ -538,8 +541,9 @@ function bindSwaps() {
               (note ? '. ' + note : '') +
               '. Přihlaste se do aplikace DovoApp a žádost převezměte.';
           }
-          toast('Odesláno na ' + sent + ' směny');
-          window.SWSCROLL = !!sent;
+          if (!sent) return; // důvod už ukázala chybová hláška, formulář zůstává vyplněný
+          toast('Žádost odeslána směnám ' + volneSmeny(mineSh).join(' a ') + ' (' + st + ')');
+          window.SWSCROLL = true;
           go(S.tab);
         });
     };

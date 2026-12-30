@@ -73,3 +73,14 @@ test('storno jednoho zápisu výměny v jedné dávce stornuje i protějšek a z
   assert.strictEqual(data.records.filter((x) => x.status === 'storno').length, 2);
   assert.strictEqual(zadosti[0].status, 'zrušeno');
 });
+
+test('výměna „kterákoli volná směna“: jednu žádost vidí a může převzít obě neslužící směny, sloužící ne', () => {
+  const { call, data, zadosti } = svet();
+  const clen = (id) => Object.assign({}, data.persons.find((p) => p.id === 'CA-1'), { id, name: id, shift: 'C', email: id + '@x' });
+  data.persons.push(clen('CC-1'), clen('CC-2'));
+  const c = call('CC-1', 'swapCreate', { date: '2027-01-05', station: 'Chrudim', shift: '*', need: '' }); // 5. 1. slouží C
+  assert.ok(c.ok, c.error);
+  assert.strictEqual(zadosti.length, 1);
+  const nabidka = (kdo) => call(kdo, 'me', {}).data.swaps.filter((s) => s.canTake).length;
+  assert.deepStrictEqual(['CA-1', 'CB-1', 'CC-2'].map(nabidka), [1, 1, 0]);
+});

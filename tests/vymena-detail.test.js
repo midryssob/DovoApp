@@ -11,6 +11,7 @@ test('čekající žádost: den, směna, pozice, poznámka', () => {
   const u = udaje(zaklad);
   assert.strictEqual(u['Den služby'], 'neděle 3. 1. 2027');
   assert.strictEqual(u['Žádá'], 'Novák Jan');
+  assert.strictEqual(u['Požaduje výměnu směny'], 'Chrudim A');
   assert.strictEqual(u['Požadovaná směna'], 'Chrudim – kterákoli volná směna (B nebo C)');
   assert.strictEqual(u['Požadovaná pozice'], 'Strojník + lezec');
   assert.strictEqual(u['Poznámka'], 'Vrátím v únoru.');
