@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-30 – podrobnosti žádosti o výměnu (web)
+- Klepnutí na řádek výměny (Moje → Výměny směn, Velitel → Výměny ke schválení) otevře panel se dnem, stavem, žadatelem, směnami, požadovanou pozicí, převzetím, schválením obou směn a poznámkou. Tlačítka panelu spouštějí stejné akce jako v řádku.
+- Text řádku se zalamuje místo ořezání, v Moje přibyla požadovaná pozice. `app-moje.js` (`vymenaSheet`, `vymenaUdaje`), `app-velitel.js`, `styles.css`. Novinky.
+- Jen web, server beze změny (`DOVOAPP_VERZE` zůstává 0.6.8). Test `tests/vymena-detail.test.js`.
+
 ## 2026-12-28 – zapomenuté heslo: zadání kódu se neztratí (web)
 - **Oprava:** kód z e-mailu přišel, ale nebylo ho kam zadat. Krok obnovy hesla byl jen v paměti stránky, takže po jejím novém načtení (telefon aplikaci na pozadí ukončil, automatická aktualizace) se ukázalo přihlášení; při pozdní odpovědi serveru zůstala obrazovka u žádosti.
 - `app-prihlaseni.js`: rozpracovaná obnova se pamatuje v zařízení 10 minut (`dt_obnova` – jen e-mail, krok a čas), `boot()` na ni naváže. Když odpověď serveru nedorazí, ukáže se zadání kódu. Nové tlačítko „Kód už mám“. Kód se neodešle dvakrát (šestá číslice + Enter).

@@ -176,7 +176,8 @@ function viewCmd() {
           ? ap
               .map(function (s) {
                 return (
-                  '<div class="item"><div class="main"><div class="t">' +
+                  vymenaRadek(s) +
+                  '<div class="main"><div class="t">' +
                   esc(czd(s.date)) +
                   ' · ' +
                   esc(s.from) +
@@ -185,7 +186,7 @@ function viewCmd() {
                   '</div><div class="s">' +
                   esc(nameParts(s.byName)[0] || '') +
                   (s.takerName ? ' · převzal ' + esc(nameParts(s.takerName)[0] || '') : '') +
-                  '</div></div><div class="end"><button class="pill accent" data-sok="' +
+                  '</div><div class="vic">Podrobnosti ›</div></div><div class="end"><button class="pill accent" data-sok="' +
                   esc(s.id) +
                   '">Schválit</button> <button class="pill" data-srej="' +
                   esc(s.id) +
@@ -223,6 +224,7 @@ function viewCmd() {
             });
         };
       });
+      bindVymenaDetail(ap);
       if ($('#cst'))
         $('#cst').onchange = function () {
           S.cmd = this.value;

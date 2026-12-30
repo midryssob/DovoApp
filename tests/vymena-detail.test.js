@@ -1,0 +1,27 @@
+/* Panel s podrobnostmi žádosti o výměnu: všechny údaje čitelně, bez opakování pozice v poznámce. */
+const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
+
+const ctx = { window: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
+vm.createContext(ctx);
+['app-zaklad.js', 'app-moje.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, '../web', f), 'utf8'), ctx));
+const udaje = (s) => Object.fromEntries(ctx.vymenaUdaje(s));
+const zaklad = { id: 'R1', date: '2027-01-03', status: 'čeká', from: 'Chrudim A', to: 'Chrudim kdokoli', byName: 'Novák Jan, Bc.', need: 'Strojník + lezec', note: 'Hledám: strojník + lezec. Vrátím v únoru.', takerName: '' };
+
+test('čekající žádost: den, směna, pozice, poznámka', () => {
+  const u = udaje(zaklad);
+  assert.strictEqual(u['Den služby'], 'neděle 3. 1. 2027');
+  assert.strictEqual(u['Žádá'], 'Novák Jan');
+  assert.strictEqual(u['Požadovaná směna'], 'Chrudim – kterákoli volná směna (B nebo C)');
+  assert.strictEqual(u['Požadovaná pozice'], 'Strojník + lezec');
+  assert.strictEqual(u['Poznámka'], 'Vrátím v únoru.');
+});
+
+test('převzatá žádost: kdo převzal a stav schválení obou směn; bez pozice zůstává poznámka celá', () => {
+  const u = udaje({ ...zaklad, status: 'převzato', to: 'Chrudim B', need: '', note: 'Text', takerName: 'Malý Petr', okFrom: true, okTo: false });
+  assert.strictEqual(u['Přebírající směna'], 'Chrudim B');
+  assert.strictEqual(u['Požadovaná pozice'], 'Kdokoli');
+  assert.strictEqual(u['Převzal'], 'Malý Petr');
+  assert.strictEqual(u['Schválení směny Chrudim A'], 'schváleno');
+  assert.strictEqual(u['Schválení směny Chrudim B'], 'čeká');
+  assert.strictEqual(u['Poznámka'], 'Text');
+});

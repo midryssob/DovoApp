@@ -892,6 +892,12 @@ function courseSheet(pid, from, kind) {
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
   {
+    d: '2026-12-30',
+    t: [
+      'Výměny směn: klepnutím na žádost se otevře okno se všemi podrobnostmi – den, kdo žádá, požadovaná směna a pozice, stav, schválení a celá poznámka. Žádost jde převzít, schválit nebo zamítnout i odtud.'
+    ]
+  },
+  {
     d: '2026-12-28',
     t: [
       'Zapomenuté heslo: když si jdete do pošty pro ověřovací kód, aplikace po návratu znovu nabídne jeho zadání. Na obrazovce žádosti o kód je nově i tlačítko „Kód už mám“.'

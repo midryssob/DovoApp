@@ -108,6 +108,101 @@ function realToday() {
 function isToday(ds) {
   return ds === realToday();
 }
+/* ---------- podrobnosti výměny ----------
+ * Klepnutí na řádek výměny (Moje, Velitel) otevře panel se všemi údaji. Data už jsou v odpovědi serveru (swapsFor). */
+function vymenaCil(s) {
+  var m = /^(.*) kdokoli$/.exec(s.to || '');
+  if (!m) return s.to || '';
+  // Den slouží směna žadatele, převzít tedy může kterákoli ze zbývajících dvou.
+  var volne = ['A', 'B', 'C'].filter(function (x) {
+    return x !== String(s.from || '').slice(-1);
+  });
+  return m[1] + ' – kterákoli volná směna (' + volne.join(' nebo ') + ')';
+}
+function vymenaPoznamka(s) {
+  // „Hledám: …“ na začátku poznámky opakuje požadovanou pozici, ta má vlastní řádek.
+  return s.need ? String(s.note || '').replace(/^Hledám:\s*[^.]*\.?\s*/i, '') : s.note || '';
+}
+function vymenaUdaje(s) {
+  var jmeno = function (n) {
+    return nameParts(n || '').join(' ');
+  };
+  var stav = {
+    čeká: 'Čeká, až ji někdo převezme',
+    převzato: 'Převzata, čeká na schválení',
+    schváleno: 'Schválena'
+  };
+  var den = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'][(pd(s.date).getUTCDay() + 6) % 7];
+  var out = [
+    ['Den služby', den + ' ' + cz(s.date) + ' ' + s.date.slice(0, 4)],
+    ['Stav', stav[s.status] || s.status],
+    ['Žádá', jmeno(s.byName) + (s.mine ? ' (vy)' : '')],
+    ['Předává službu na směně', s.from],
+    [s.takerName ? 'Přebírající směna' : 'Požadovaná směna', vymenaCil(s)],
+    ['Požadovaná pozice', s.need || 'Kdokoli']
+  ];
+  if (s.takerName) {
+    out.push(['Převzal', jmeno(s.takerName)]);
+    out.push(['Schválení směny ' + s.from, s.okFrom ? 'schváleno' : 'čeká']);
+    out.push(['Schválení směny ' + s.to, s.okTo ? 'schváleno' : 'čeká']);
+  }
+  out.push(['Poznámka', vymenaPoznamka(s) || '–']);
+  return out;
+}
+function vymenaSheet(s) {
+  // Tlačítka v panelu spustí stejné tlačítko v řádku seznamu – pravidla i hlášky zůstávají na jednom místě.
+  var akce = [];
+  if (s.canTake) akce.push(['data-take', 'Převzít', 'btn']);
+  else if (s.canDecide) akce.push(['data-sok', 'Schválit', 'btn'], ['data-srej', 'Zamítnout', 'btn sec']);
+  else if (s.canCancel && s.status === 'čeká') akce.push(['data-scancel', 'Zrušit žádost', 'btn sec']);
+  openSheet(
+    '<h3>Podrobnosti výměny</h3><dl class="udaje">' +
+      vymenaUdaje(s)
+        .map(function (x) {
+          return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>';
+        })
+        .join('') +
+      '</dl>' +
+      akce
+        .map(function (a) {
+          return '<button class="' + a[2] + ' block mt" data-vakce="' + a[0] + '">' + a[1] + '</button>';
+        })
+        .join('') +
+      '<button class="btn sec block mt" id="vymZavrit">Zavřít</button>'
+  );
+  $('#vymZavrit').onclick = closeSheet;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-vakce]'), function (b) {
+    b.onclick = function () {
+      var attr = b.getAttribute('data-vakce');
+      var cil = Array.prototype.filter.call(document.querySelectorAll('#main [' + attr + ']'), function (x) {
+        return x.getAttribute(attr) === String(s.id);
+      })[0];
+      closeSheet();
+      if (cil) cil.click();
+    };
+  });
+}
+function bindVymenaDetail(list) {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-vym]'), function (el) {
+    var otevri = function () {
+      var s = (list || []).filter(function (x) {
+        return String(x.id) === el.getAttribute('data-vym');
+      })[0];
+      if (s) vymenaSheet(s);
+    };
+    el.onclick = function (e) {
+      if (!e.target.closest('button')) otevri(); // tlačítka v řádku mají vlastní akci
+    };
+    el.onkeydown = function (e) {
+      if (e.target !== el || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      otevri();
+    };
+  });
+}
+function vymenaRadek(s) {
+  return '<div class="item wrap klik" role="button" tabindex="0" data-vym="' + esc(s.id) + '">';
+}
 function swapsHtml(list) {
   if (!list || !list.length) return '';
   return (
@@ -116,11 +211,12 @@ function swapsHtml(list) {
     ')</h2><div class="list">' +
     list
       .map(function (s) {
-        var title = (s.mine ? 'Moje výměna' : 'Nabídka výměny') + ' · ' + czd(s.date) + ' → ' + s.to;
+        var title = (s.mine ? 'Moje výměna' : 'Nabídka výměny') + ' · ' + czd(s.date) + ' → ' + s.to.replace(/ kdokoli$/, '');
         var sub =
           (s.mine ? 'ze směny ' + s.from : 'z ' + s.from + (s.byName ? ' · ' + nameParts(s.byName)[0] : '')) +
           (s.takerName ? ' · převzal ' + nameParts(s.takerName)[0] : '') +
-          (s.note ? ' · ' + s.note : '');
+          (s.need ? ' · hledá ' + s.need.toLowerCase() : '') +
+          (vymenaPoznamka(s) ? ' · ' + vymenaPoznamka(s) : '');
         var right;
         if (s.canTake) right = '<button class="pill accent" data-take="' + esc(s.id) + '">Převzít</button>';
         else if (s.canDecide)
@@ -141,11 +237,12 @@ function swapsHtml(list) {
             '">Zrušit výměnu</button>';
         else right = '<span class="pill info">' + esc(s.status) + '</span>';
         return (
-          '<div class="item"><div class="main"><div class="t">' +
+          vymenaRadek(s) +
+          '<div class="main"><div class="t">' +
           esc(title) +
           '</div><div class="s">' +
           esc(sub) +
-          '</div></div><div class="end">' +
+          '</div><div class="vic">Podrobnosti ›</div></div><div class="end">' +
           right +
           '</div></div>'
         );
@@ -330,7 +427,7 @@ function swapStrip() {
     });
 }
 function bindSwaps() {
-  var list = (S.me && S.me.swaps) || [];
+  bindVymenaDetail((S.me && S.me.swaps) || []);
   var act = function (attr, fn, okMsg) {
     Array.prototype.forEach.call(document.querySelectorAll('[' + attr + ']'), function (b) {
       b.onclick = function () {
