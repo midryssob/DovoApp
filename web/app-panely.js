@@ -894,6 +894,7 @@ var NOVINKY = [
   {
     d: '2026-12-30',
     t: [
+      'Tisk měsíce: Směna → vyberte směnu a měsíc → „Vytisknout měsíc“. Rozpis směny se zápisy, doplněním a počty osob na jedné straně A4 na šířku. Přepínačem „Prázdný rozpis“ vytisknete tabulku bez zápisů k plánování.',
       'Výměny směn: klepnutím na žádost se otevře okno se všemi podrobnostmi – den, kdo žádá, požadovaná směna a pozice, stav, schválení a celá poznámka. Žádost jde převzít, schválit nebo zamítnout i odtud.',
       'Po odeslání žádosti o výměnu hláška správně uvádí obě směny, kterým žádost přišla (dřív „Odesláno na 1 směny“, i když ji dostaly obě).'
     ]

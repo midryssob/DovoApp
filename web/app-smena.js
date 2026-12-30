@@ -140,7 +140,10 @@ function viewDay() {
           ' Mimo směnu FPD</button><button class="btn sec" id="btnPlanDay" style="flex:1 1 100%;font-size:13px;padding:8px 6px">Plánovaná nepřítomnost (D, K, OP)</button></div>';
       html +=
         '<div class="bar" style="gap:6px"><button class="btn sec" id="btnSwaps" style="flex:1;font-size:13px;padding:8px 6px">Schválené výměny a doplnění</button>' +
-        '<button class="btn sec" id="btnObnovit" style="flex:0 0 auto;font-size:13px;padding:8px 10px" title="Načíst znovu z tabulek DovoTab">↻ Obnovit z tabulek</button></div>';
+        '<button class="btn sec" id="btnObnovit" style="flex:0 0 auto;font-size:13px;padding:8px 10px" title="Načíst znovu z tabulek DovoTab">↻ Obnovit z tabulek</button></div>' +
+        '<div class="bar"><button class="btn sec" id="btnTisk" style="flex:1;font-size:13px;padding:8px 6px">Vytisknout měsíc (' +
+        esc(ymLabel(d.date.slice(0, 7))) +
+        ')</button></div>';
       if (d.reqs && d.reqs.length) {
         window.REQMAP = {};
         d.reqs.forEach(function (q) {
@@ -259,6 +262,10 @@ function viewDay() {
       if ($('#btnObnovit'))
         $('#btnObnovit').onclick = function () {
           obnovitZTabulek(S.station);
+        };
+      if ($('#btnTisk'))
+        $('#btnTisk').onclick = function () {
+          tiskSheet(d.station, d.shift, d.date.slice(0, 7));
         };
       if ($('#btnSwaps'))
         $('#btnSwaps').onclick = function () {

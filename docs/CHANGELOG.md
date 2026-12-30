@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-30 – tisk měsíce směny na A4 (web)
+- Směna → „Vytisknout měsíc“: náhled a tisk rozpisu vybrané směny a měsíce na jednu stranu A4 na šířku – členové s funkcemi (V, S, L; zástupci se neoznačují), kódy, doplnění, počet osob, „Stav k …“. Přepínač „Prázdný rozpis“ = bez zápisů, s volným řádkem.
+- Nový soubor `web/app-tisk.js`, styly `.tk-*` a `@page` ve `styles.css`, kostra v `sw.js`. Data z akcí `month` a `day`, nic nezapisuje; server beze změny (`DOVOAPP_VERZE` zůstává 0.6.8).
+- Školní prázdniny u dat jsou v `TISK_PRAZDNINY` – každý rok doplnit (stejné termíny jako `PRAZDNINY` ve Správě stanic). Test `tests/tisk.test.js`.
+
 ## 2026-12-30 – hláška po odeslání žádosti o výměnu (web)
 - **Oprava:** „Odesláno na 1 směny“ počítalo odeslané žádosti (od zavedení volby „kterákoli volná směna“ je vždy jedna), ne oslovené směny. Nově „Žádost odeslána směnám A a B (stanice)“. Při chybě serveru hláška „Odesláno na 0 směny“ už nepřekryje důvod a formulář zůstane vyplněný.
 - Podrobnosti výměny: popisek „Požaduje výměnu směny“ (dřív „Předává službu na směně“). Jen web.

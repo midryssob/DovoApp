@@ -158,3 +158,40 @@ label.f { display: block; font-size: 13px; font-weight: 600; color: var(--mute);
 .right { text-align: right; }
 .mt { margin-top: 12px; }
 @media (max-width: 370px) { .tile .val { font-size: 22px; } .counts b { font-size: 16px; } }
+
+/* Tisk měsíce směny (app-tisk.js) – papír má vždy světlé barvy, i v tmavém režimu */
+#tisk { display: none; }
+.tk-nahled { overflow: hidden; border: 1px solid var(--line); background: #fff; }
+.tk-list { width: 281mm; min-height: 190mm; padding: 0 .5mm; background: #fff; color: #000; color-scheme: light; font: 11pt/1.15 Arial, "Liberation Sans", Helvetica, sans-serif; transform-origin: 0 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.tk-hl { display: flex; justify-content: space-between; align-items: center; height: 7mm; font-size: 9pt; }
+.tk-hl b { font-size: 13pt; }
+.tk-tab { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1.4pt solid #000; }
+.tk-tab .tk-c1 { width: 60mm; }
+.tk-tab th, .tk-tab td { border: .5pt solid #000; padding: 0 .5mm; text-align: center; vertical-align: middle; font-weight: 700; overflow-wrap: anywhere; line-height: 1.05; }
+.tk-tab tr > :first-child { border-right: 1.4pt solid #000; }
+.tk-tab thead tr { height: 15mm; }
+.tk-tab thead th { border-bottom: 1.4pt solid #000; font-weight: 400; font-size: 10pt; }
+.tk-tab thead th b { display: block; font-size: 13pt; font-weight: 400; }
+.tk-tab thead .tk-vik, .tk-tab thead .tk-vik b { font-weight: 700; }
+.tk-tab thead small { display: block; font-size: 7.5pt; font-weight: 400; }
+.tk-tab thead .tk-mes { color: #c00000; font-size: 12pt; font-weight: 700; }
+.tk-svatek { background: #ffd966; } .tk-praz { background: #e2efda; }
+.tk-tab tbody th { text-align: left; padding: 0 1mm 0 2mm; }
+.tk-os th > div { display: flex; align-items: center; gap: .8mm; }
+.tk-os th span { flex: 1; min-width: 0; font-size: 10pt; }
+.tk-list i { font-style: normal; font-weight: 700; font-size: 9pt; line-height: 4.4mm; width: 4.8mm; text-align: center; border: .5pt solid #000; display: inline-block; flex: none; }
+.zV { background: #f4a9a3; } .zS { background: #b9dda3; } .zL { background: #bdd7ee; }
+.tk-dov { background: #f8cbad; } .tk-sv { background: #d9d2e9; } .tk-jine { background: #ddebf7; }
+.tk-tab .tk-dop th, .tk-tab .tk-dop td { font-size: 8.5pt; }
+.tk-tab .tk-dop th { font-weight: 400; } .tk-tab .tk-poc th { font-size: 9pt; }
+.tk-tab .tk-prvni > * { border-top: 1.4pt solid #000; }
+.tk-pod { background: #ffc7ce; }
+.tk-leg { margin-top: 1mm; font-size: 8pt; } .tk-leg i { font-size: 7pt; line-height: 3.2mm; width: 4mm; margin-left: 3mm; } .tk-leg i:first-child { margin-left: 0; } .tk-leg span { margin-left: 5mm; }
+@page { size: A4 landscape; margin: 8mm; }
+@media print {
+  html, html[data-theme="dark"] { background: #fff; color-scheme: light; }
+  body.tiskne { background: #fff; }
+  body.tiskne > *:not(#tisk) { display: none !important; }
+  body.tiskne > #tisk { display: block; }
+  #tisk .tk-list { width: 100%; min-height: 0; break-inside: avoid; }
+}
