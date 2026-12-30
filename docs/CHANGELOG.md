@@ -1,5 +1,8 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-30 – „Slouží na jiné směně“ bez popisku (web)
+- Výběr důvodu nepřítomnosti: tlačítka typu „Přeřazení směny“ ukazují jen kód (Směna A/B/C), bez popisu z listu KÓDY. Ostatní skupiny beze změny. Jen web.
+
 ## 2026-12-30 – tisk měsíce směny na A4 (web)
 - Směna → „Vytisknout měsíc“: náhled a tisk rozpisu vybrané směny a měsíce na jednu stranu A4 na šířku – členové s funkcemi (V, S, L; zástupci se neoznačují), kódy, doplnění, počet osob, „Stav k …“. Přepínač „Prázdný rozpis“ = bez zápisů, s volným řádkem.
 - Nový soubor `web/app-tisk.js`, styly `.tk-*` a `@page` ve `styles.css`, kostra v `sw.js`. Data z akcí `month` a `day`, nic nezapisuje; server beze změny (`DOVOAPP_VERZE` zůstává 0.6.8).
