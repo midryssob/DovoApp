@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-31 – výměna: stačí schválení jednoho editora (0.6.9)
+- **Změna pravidla (správce):** `swapDecide` – převzatou výměnu schválí editor kterékoli z obou směn a oba zápisy se provedou hned. Dřív bylo potřeba schválení obou směn. Zamítnout může dál kterýkoli z nich.
+- **Oprava:** po prvním souhlasu žádost zmizela schvalujícímu editorovi i tomu, kdo ji převzal, a hláška zněla „Schváleno“, i když se nic nezapsalo. `swapsFor` ji teď ukazuje i přebírajícímu (`taken`), hláška zní „Výměna schválena a zapsána do tabulek“.
+- Převzaté žádosti s jedním dřívějším souhlasem se samy nezapíšou; schválí je znovu editor kterékoli z obou směn. Testy ve `tests/vymena.test.js` a `tests/vymena-detail.test.js`.
+
 ## 2026-12-30 – výměna: výběr požadované směny (web)
 - Formulář „Vyměnit směnu“: místo textu „Žádost se pošle na všechny ostatní směny“ kolonka **Požadovaná směna** nad „Potřebuji“ – Kdokoliv (`*`), nebo jedna ze dvou směn, do kterých uživatel nepatří. Hláška po odeslání a text pro WhatsApp uvádějí zvolenou směnu.
 - Server beze změny: `swapCreate` konkrétní směnu už uměl a vlastní směnu odmítá (`DOVOAPP_VERZE` zůstává 0.6.8). Testy ve `tests/vymena.test.js` a `tests/vymena-detail.test.js`.

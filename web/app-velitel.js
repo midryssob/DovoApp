@@ -215,8 +215,8 @@ function viewCmd() {
         b.onclick = function () {
           var ok = b.hasAttribute('data-sok');
           call('swapDecide', { id: b.getAttribute(ok ? 'data-sok' : 'data-srej'), decision: ok ? 'approve' : 'reject' })
-            .then(function () {
-              toast(ok ? 'Schváleno' : 'Zamítnuto');
+            .then(function (r) {
+              toast(ok ? vymenaSchvalena(r) : 'Zamítnuto');
               go('velitel');
             })
             .catch(function (e) {

@@ -126,13 +126,17 @@ function vymenaPoznamka(s) {
   // „Hledám: …“ na začátku poznámky opakuje požadovanou pozici, ta má vlastní řádek.
   return s.need ? String(s.note || '').replace(/^Hledám:\s*[^.]*\.?\s*/i, '') : s.note || '';
 }
+/* Hláška po schválení podle odpovědi serveru: done = zapsáno do tabulek. */
+function vymenaSchvalena(r) {
+  return r && r.done ? 'Výměna schválena a zapsána do tabulek' : 'Schváleno za vaši směnu, čeká se na druhou směnu';
+}
 function vymenaUdaje(s) {
   var jmeno = function (n) {
     return nameParts(n || '').join(' ');
   };
   var stav = {
     čeká: 'Čeká, až ji někdo převezme',
-    převzato: 'Převzata, čeká na schválení',
+    převzato: 'Převzata, čeká na schválení editora jedné ze směn',
     schváleno: 'Schválena'
   };
   var den = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'][(pd(s.date).getUTCDay() + 6) % 7];
@@ -146,8 +150,12 @@ function vymenaUdaje(s) {
   ];
   if (s.takerName) {
     out.push(['Převzal', jmeno(s.takerName)]);
-    out.push(['Schválení směny ' + s.from, s.okFrom ? 'schváleno' : 'čeká']);
-    out.push(['Schválení směny ' + s.to, s.okTo ? 'schváleno' : 'čeká']);
+    var ok = [];
+    if (s.okFrom) ok.push(s.from);
+    if (s.okTo) ok.push(s.to);
+    // Stačí schválení jednoho editora; převzatá žádost se souhlasem je z doby, kdy byly potřeba dva.
+    if (s.status === 'převzato') out.push(['Schválení', 'čeká – stačí editor směny ' + s.from + ' nebo ' + s.to]);
+    if (ok.length) out.push([s.status === 'převzato' ? 'Dřívější souhlas směny' : 'Schválila směna', ok.join(' a ')]);
   }
   out.push(['Poznámka', vymenaPoznamka(s) || '–']);
   return out;
@@ -214,7 +222,7 @@ function swapsHtml(list) {
     ')</h2><div class="list">' +
     list
       .map(function (s) {
-        var title = (s.mine ? 'Moje výměna' : 'Nabídka výměny') + ' · ' + czd(s.date) + ' → ' + s.to.replace(/ kdokoli$/, '');
+        var title = (s.mine ? 'Moje výměna' : s.taken ? 'Převzatá výměna' : s.canDecide ? 'Výměna ke schválení' : 'Nabídka výměny') + ' · ' + czd(s.date) + ' → ' + s.to.replace(/ kdokoli$/, '');
         var sub =
           (s.mine ? 'ze směny ' + s.from : 'z ' + s.from + (s.byName ? ' · ' + nameParts(s.byName)[0] : '')) +
           (s.takerName ? ' · převzal ' + nameParts(s.takerName)[0] : '') +
@@ -449,8 +457,8 @@ function bindSwaps() {
     Array.prototype.forEach.call(document.querySelectorAll('[' + attr + ']'), function (b) {
       b.onclick = function () {
         fn(b.getAttribute(attr))
-          .then(function () {
-            toast(okMsg);
+          .then(function (r) {
+            toast(typeof okMsg === 'function' ? okMsg(r) : okMsg);
             go(S.tab);
           })
           .catch(function (e) {
@@ -464,7 +472,7 @@ function bindSwaps() {
     function (id) {
       return call('swapTake', { id: id });
     },
-    'Výměna převzata, čeká na schválení velitelů'
+    'Výměna převzata, čeká na schválení editora jedné ze směn'
   );
   act(
     'data-scancel',
@@ -481,7 +489,7 @@ function bindSwaps() {
     function (id) {
       return call('swapDecide', { id: id, decision: 'approve' });
     },
-    'Schváleno'
+    vymenaSchvalena
   );
   act(
     'data-srej',

@@ -893,6 +893,13 @@ function courseSheet(pid, from, kind) {
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
   {
+    d: '2026-12-31',
+    t: [
+      'Výměna směny: ke schválení stačí jeden editor – ze směny, ze které se mění, nebo ze směny, která službu přebírá. Po schválení se výměna hned zapíše do tabulek.',
+      'Převzatou výměnu nově vidí v Moje → Výměny směn i ten, kdo ji převzal, a to i po schválení.'
+    ]
+  },
+  {
     d: '2026-12-30',
     t: [
       'Výměna směny: v nové kolonce „Požadovaná směna“ zvolíte, komu žádost půjde – kdokoliv (obě ostatní směny), nebo jen jedna z nich.',

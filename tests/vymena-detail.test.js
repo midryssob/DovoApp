@@ -17,14 +17,20 @@ test('čekající žádost: den, směna, pozice, poznámka', () => {
   assert.strictEqual(u['Poznámka'], 'Vrátím v únoru.');
 });
 
-test('převzatá žádost: kdo převzal a stav schválení obou směn; bez pozice zůstává poznámka celá', () => {
+test('převzatá žádost: kdo převzal, že stačí jeden editor, a dřívější souhlas; bez pozice zůstává poznámka celá', () => {
   const u = udaje({ ...zaklad, status: 'převzato', to: 'Chrudim B', need: '', note: 'Text', takerName: 'Malý Petr', okFrom: true, okTo: false });
   assert.strictEqual(u['Přebírající směna'], 'Chrudim B');
   assert.strictEqual(u['Požadovaná pozice'], 'Kdokoli');
   assert.strictEqual(u['Převzal'], 'Malý Petr');
-  assert.strictEqual(u['Schválení směny Chrudim A'], 'schváleno');
-  assert.strictEqual(u['Schválení směny Chrudim B'], 'čeká');
+  assert.strictEqual(u['Schválení'], 'čeká – stačí editor směny Chrudim A nebo Chrudim B');
+  assert.strictEqual(u['Dřívější souhlas směny'], 'Chrudim A');
   assert.strictEqual(u['Poznámka'], 'Text');
+});
+
+test('schválená žádost: která směna schválila, nic nečeká', () => {
+  const u = udaje({ ...zaklad, status: 'schváleno', to: 'Chrudim B', takerName: 'Malý Petr', okFrom: false, okTo: true });
+  assert.strictEqual(u['Schválila směna'], 'Chrudim B');
+  assert.ok(!('Schválení' in u));
 });
 
 test('výběr požadované směny: kdokoliv a dvě směny, do kterých uživatel nepatří', () => {

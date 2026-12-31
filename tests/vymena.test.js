@@ -1,4 +1,4 @@
-/* Výměna služby: převzetí, schválení oběma směnami a zrušení – zápisy a stav žádosti vždy v jedné transakci (S3). */
+/* Výměna služby: převzetí, schválení jedním editorem a zrušení – zápisy a stav žádosti vždy v jedné transakci (S3). */
 const test = require('node:test'), assert = require('node:assert');
 const { nactiServer } = require('./_gs');
 
@@ -29,18 +29,17 @@ function svet() {
   return { data, zadosti, call, davek: () => davek };
 }
 
-test('výměna: převzetí, schválení obou směn → dva zápisy a stav v jedné dávce; zrušení stornuje oba', () => {
+test('výměna: převzetí, schválení jedním editorem → dva zápisy a stav v jedné dávce; zrušení stornuje oba', () => {
   const { call, data, zadosti, davek } = svet();
   const c = call('CA-1', 'swapCreate', { date: '2027-01-03', station: 'Chrudim', shift: 'B', need: '' });
   assert.ok(c.ok, c.error);
   assert.ok(call('CB-1', 'swapTake', { id: c.data.id }).ok);
   assert.strictEqual(zadosti[0].status, 'převzato');
-  const a1 = call('CA-vel', 'swapDecide', { id: c.data.id, decision: 'approve' });
-  assert.ok(a1.ok && !a1.data.done, a1.error);
-  assert.ok(/už výměnu schválila/.test(call('CA-vel', 'swapDecide', { id: c.data.id, decision: 'approve' }).error));
+  assert.ok(!call('CB-1', 'swapDecide', { id: c.data.id, decision: 'approve' }).ok); // Čtenář neschvaluje
   const n = davek();
-  const a2 = call('CB-vel', 'swapDecide', { id: c.data.id, decision: 'approve' });
-  assert.ok(a2.ok && a2.data.done, a2.error);
+  const a1 = call('CA-vel', 'swapDecide', { id: c.data.id, decision: 'approve' });
+  assert.ok(a1.ok && a1.data.done, a1.error);
+  assert.ok(!call('CB-vel', 'swapDecide', { id: c.data.id, decision: 'approve' }).ok); // podruhé se nezapíše
   assert.strictEqual(davek(), n + 1);
   assert.strictEqual(data.records.map((r) => r.pid + ':' + r.code).sort().join(','), 'CA-1:Výměna,CB-1:Výměna');
   assert.strictEqual(zadosti[0].status, 'schváleno');
@@ -48,6 +47,22 @@ test('výměna: převzetí, schválení obou směn → dva zápisy a stav v jedn
   assert.ok(z.ok, z.error);
   assert.strictEqual(data.records.filter((r) => r.status === 'storno').length, 2);
   assert.strictEqual(zadosti[0].status, 'zrušeno');
+});
+
+test('žádost s jedním dřívějším souhlasem: vidí ji editoři obou směn a kterýkoli ji dokončí; přebírající ji vidí stále', () => {
+  ['CA-vel', 'CB-vel'].forEach((editor) => {
+    const { call, data, zadosti } = svet();
+    const c = call('CA-1', 'swapCreate', { date: '2027-01-03', station: 'Chrudim', shift: 'B', need: '' });
+    call('CB-1', 'swapTake', { id: c.data.id });
+    zadosti[0].okFrom = 'CA-vel@x';
+    const moje = (kdo) => call(kdo, 'me', {}).data.swaps[0];
+    assert.ok(moje('CA-vel').canDecide && moje('CB-vel').canDecide);
+    assert.ok(moje('CB-1').taken && !moje('CB-1').canDecide);
+    const r = call(editor, 'swapDecide', { id: c.data.id, decision: 'approve' });
+    assert.ok(r.ok && r.data.done, r.error);
+    assert.strictEqual(data.records.length, 2);
+    assert.strictEqual(moje('CB-1').status, 'schváleno');
+  });
 });
 
 test('výměna: převzetí zruší souběžné nabídky téhož dne, převzatá výměna se už převzít nedá', () => {
@@ -63,7 +78,6 @@ test('storno jednoho zápisu výměny v jedné dávce stornuje i protějšek a z
   const { call, data, zadosti, davek } = svet();
   const c = call('CA-1', 'swapCreate', { date: '2027-01-03', station: 'Chrudim', shift: 'B', need: '' });
   call('CB-1', 'swapTake', { id: c.data.id });
-  call('CA-vel', 'swapDecide', { id: c.data.id, decision: 'approve' });
   call('CB-vel', 'swapDecide', { id: c.data.id, decision: 'approve' });
   const n = davek();
   const r = call('CA-vel', 'storno', { id: data.records.find((x) => x.pid === 'CA-1').id });

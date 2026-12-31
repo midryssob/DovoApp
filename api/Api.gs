@@ -161,17 +161,18 @@ var Api = (function () {
     zadosti(B).forEach(function (q) {
       if (q.kind !== 'vymena') return;
       if (q.status === 'zrušeno' || q.status === 'zamítnuto') return;
-      var mine = q.from.pid === u.id;
+      var mine = q.from.pid === u.id, taken = !!q.taker && q.taker === u.id;
       var toHere = q.to.shift === '*' ? (q.offShifts || []).indexOf(u.shift) >= 0 : u.shift === q.to.shift;
       var canTake = q.status === 'čeká' && !mine && u.station === q.to.station && toHere && needOk(u, swapNeed(q));
       var inFrom = jeEditorSmeny(u, q.from.station, q.from.shift);
       var inTo = jeEditorSmeny(u, q.to.station, q.to.shift);
-      var canDecide = q.status === 'převzato' && ((inFrom && !q.okFrom) || (inTo && !q.okTo));
-      if (!(mine || canTake || canDecide)) return;
+      // Stačí schválení jednoho editora; převzatou výměnu proto vidí a může vyřídit editor kterékoli z obou směn.
+      var canDecide = q.status === 'převzato' && (inFrom || inTo);
+      if (!(mine || taken || canTake || canDecide)) return;
       var key = q.date + '|' + q.from.pid + '|' + q.to.station + '|' + q.to.shift + '|' + q.status;
       if (seen[key]) return;
       seen[key] = true;
-      out.push({ id: q.id, date: q.date, status: q.status, from: q.from.station + ' ' + q.from.shift, to: q.to.station + ' ' + (q.to.shift === '*' ? 'kdokoli' : q.to.shift), byName: q.byName || '', note: q.note || '', need: swapNeed(q), canCancel: (mine && (q.status === 'čeká' || q.status === 'převzato')) || (q.status === 'schváleno' && canCancelApproved(u, q)), takerName: q.takerName || '', mine: mine, canTake: canTake, canDecide: canDecide, okFrom: !!q.okFrom, okTo: !!q.okTo });
+      out.push({ id: q.id, date: q.date, status: q.status, from: q.from.station + ' ' + q.from.shift, to: q.to.station + ' ' + (q.to.shift === '*' ? 'kdokoli' : q.to.shift), byName: q.byName || '', note: q.note || '', need: swapNeed(q), canCancel: (mine && (q.status === 'čeká' || q.status === 'převzato')) || (q.status === 'schváleno' && canCancelApproved(u, q)), takerName: q.takerName || '', mine: mine, taken: taken, canTake: canTake, canDecide: canDecide, okFrom: !!q.okFrom, okTo: !!q.okTo });
     });
     return out;
   }
@@ -592,28 +593,21 @@ var Api = (function () {
         ctx.backend.transact(function () { return { reqPatch: { id: q.id, expect: 'převzato', patch: { status: 'zamítnuto', decidedBy: u.email } } }; });
         return { saved: true };
       }
-      if ((fromSide && q.okFrom) || (toSide && q.okTo)) throw new Error('Vaše směna už výměnu schválila.');
-      var patch = {};
+      var patch = { status: 'schváleno', decidedBy: u.email };
       if (fromSide) patch.okFrom = u.email;
       if (toSide) patch.okTo = u.email;
-      // Oba zápisy „Výměna“ a stav žádosti v jedné transakci (S3). Souhlasy se znovu čtou pod zámkem,
-      // takže když obě strany schvalují současně, výměna se zapíše jednou a nikdy jen napůl.
-      var bothOk = false;
+      // Stačí schválení jednoho editora (31. 12. 2026). Oba zápisy „Výměna“ a stav žádosti v jedné transakci (S3).
+      // Stav se znovu čte pod zámkem, takže když schvalují oba editoři současně, výměna se zapíše jednou a nikdy jen napůl.
       ctx.backend.transact(function () {
         var cur = (ctx.backend.request ? ctx.backend.request(q.id) : null) || swapOf(ctx.backend, q.id);
         if (cur.status !== 'převzato') throw new Error('Výměna už byla mezitím vyřízena.');
-        if ((fromSide && cur.okFrom) || (toSide && cur.okTo)) throw new Error('Vaše směna už výměnu schválila.');
-        bothOk = !!((patch.okFrom || cur.okFrom) && (patch.okTo || cur.okTo));
-        var ops = [];
-        if (bothOk) {
-          ops.push({ add: { date: cur.date, pid: cur.taker, code: 'Výměna', hours: 0, note: 'výměna ' + cur.id, target: cur.from.station, by: u.email } });
-          ops.push({ add: { date: cur.date, pid: cur.from.pid, code: 'Výměna', hours: 0, note: 'výměna ' + cur.id, target: cur.to.station, by: u.email } });
-          patch.status = 'schváleno';
-        }
-        ops.push({ reqPatch: { id: cur.id, expect: 'převzato', patch: patch } });
-        return { ops: ops };
+        return { ops: [
+          { add: { date: cur.date, pid: cur.taker, code: 'Výměna', hours: 0, note: 'výměna ' + cur.id, target: cur.from.station, by: u.email } },
+          { add: { date: cur.date, pid: cur.from.pid, code: 'Výměna', hours: 0, note: 'výměna ' + cur.id, target: cur.to.station, by: u.email } },
+          { reqPatch: { id: cur.id, expect: 'převzato', patch: patch } }
+        ] };
       });
-      return { saved: true, done: bothOk };
+      return { saved: true, done: true };
     },
 
     /* Správa aplikace (S5): jen role Správce; úkony v Sprava.gs. */
