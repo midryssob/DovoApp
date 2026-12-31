@@ -139,15 +139,19 @@ function vymenaUdaje(s) {
     převzato: 'Převzata, čeká na schválení editora jedné ze směn',
     schváleno: 'Schválena'
   };
-  var den = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'][(pd(s.date).getUTCDay() + 6) % 7];
+  var denSlovy = function (ds) {
+    return ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'][(pd(ds).getUTCDay() + 6) % 7];
+  };
   var out = [
-    ['Den služby', den + ' ' + cz(s.date) + ' ' + s.date.slice(0, 4)],
+    ['Den služby', denSlovy(s.date) + ' ' + cz(s.date) + ' ' + s.date.slice(0, 4)],
     ['Stav', stav[s.status] || s.status],
     ['Žádá', jmeno(s.byName) + (s.mine ? ' (vy)' : '')],
     ['Požaduje výměnu směny', s.from],
     [s.takerName ? 'Přebírající směna' : 'Požadovaná směna', vymenaCil(s)],
     ['Požadovaná pozice', s.need || 'Kdokoli']
   ];
+  // Výměna = prohození dvou služeb: žadatel za to odslouží sousední službu přebírající směny.
+  if (s.ret) out.push(['Žadatel za to slouží', denSlovy(s.ret) + ' ' + cz(s.ret) + ' ' + s.ret.slice(0, 4) + ' na směně ' + s.retShift]);
   if (s.takerName) {
     out.push(['Převzal', jmeno(s.takerName)]);
     var ok = [];

@@ -896,7 +896,8 @@ var NOVINKY = [
     d: '2026-12-31',
     t: [
       'Výměna směny: ke schválení stačí jeden editor – ze směny, ze které se mění, nebo ze směny, která službu přebírá. Po schválení se výměna hned zapíše do tabulek.',
-      'Převzatou výměnu nově vidí v Moje → Výměny směn i ten, kdo ji převzal, a to i po schválení.'
+      'Převzatou výměnu nově vidí v Moje → Výměny směn i ten, kdo ji převzal, a to i po schválení.',
+      'Schválená výměna se v tabulkách zapisuje oběma jako „Směna A/B/C“ podle toho, na kterou směnu kdo jde: žadateli v den, který mění, tomu, kdo ji převzal, u jeho sousední služby. Prohodí se tak obě služby. Datum druhé služby je v podrobnostech výměny.'
     ]
   },
   {

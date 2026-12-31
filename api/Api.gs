@@ -82,11 +82,36 @@ var Api = (function () {
   function otevrenaVymena(B, u, date, tst, tsh) {
     return zadosti(B).some(function (q) { return q.kind === 'vymena' && q.from.pid === u.id && q.date === date && q.to.station === tst && q.to.shift === tsh && (q.status === 'čeká' || q.status === 'převzato'); });
   }
-  /** Zápis osoby patřící ke schválené výměně (kód „Výměna“, nebo doplnění na stanici předávajícího). */
-  function zapisVymeny(records, pid, date, fromStation) {
-    return records.filter(function (x) {
-      return x.pid === pid && x.date === date && x.status !== 'storno' && !x.auto && (x.code === 'Výměna' || (x.code === 'DOPL' && x.target === fromStation));
-    })[0] || null;
+  /**
+   * Služba, kterou za výměnu dne date odslouží žadatel: den před nebo den po, kdy slouží směna shift (stejně to čtou tabulky
+   * u kódu „Směna X“). '' = není v evidovaném roce.
+   */
+  function vymenaProtisluzba(m, date, shift) {
+    return [L.addDays(date, -1), L.addDays(date, 1)].filter(function (d) {
+      return d >= m.yearStart() && d <= m.yearEnd() && m.shiftOn(d) === shift;
+    })[0] || '';
+  }
+  /**
+   * Zápisy schválené výměny. V rámci stanice (31. 12. 2026): žadatel má v den výměny kód „Směna <přebírající>“, přebírající
+   * v den své protislužby kód „Směna <žadatele>“; do Doplnění 1–3 je na druhé směně připíší tabulky samy. Mezi stanicemi, na přelomu
+   * roku nebo bez kódů v listu KÓDY zůstává kód „Výměna“ + ruční doplnění. Vrací { from, taker } = [datum, kód].
+   */
+  function vymenaPlan(m, q) {
+    var den = q.from.station === q.to.station ? vymenaProtisluzba(m, q.date, q.to.shift) : '';
+    var kf = 'Směna ' + q.to.shift, kt = 'Směna ' + q.from.shift;
+    if (den && m.codes[kf] && m.codes[kt]) return { kody: true, from: { date: q.date, code: kf }, taker: { date: den, code: kt } };
+    return { kody: false, from: { date: q.date, code: 'Výměna' }, taker: { date: q.date, code: 'Výměna' } };
+  }
+  /** Patří zápis x k výměně q? 'from' = zápis žadatele, 'taker' = přebírajícího, '' = ne. Pozná i starší zápisy (Výměna + doplnění). */
+  function stranaVymeny(m, q, x) {
+    if (x.status === 'storno' || x.auto) return '';
+    var pl = vymenaPlan(m, q), stare = x.date === q.date && (x.code === 'Výměna' || (x.code === 'DOPL' && x.target === q.from.station));
+    if (x.pid === q.from.pid && (stare || (pl.kody && x.date === pl.from.date && x.code === pl.from.code))) return 'from';
+    if (x.pid === q.taker && (stare || (pl.kody && x.date === pl.taker.date && x.code === pl.taker.code))) return 'taker';
+    return '';
+  }
+  function zapisVymeny(m, records, q, strana) {
+    return records.filter(function (x) { return stranaVymeny(m, q, x) === strana; })[0] || null;
   }
   /* Čekající žádost o doplnění, kterou smí uživatel vyřídit (editor oslovené směny nebo Správce). */
   function zadostDoplneni(ctx, id) {
@@ -156,7 +181,7 @@ var Api = (function () {
   function canCancelApproved(u, q) {
     return u.role === 'Správce' || jeEditorSmeny(u, q.from.station, q.from.shift) || jeEditorSmeny(u, q.to.station, q.to.shift);
   }
-  function swapsFor(B, u) {
+  function swapsFor(B, u, m) {
     var out = [], seen = {};
     zadosti(B).forEach(function (q) {
       if (q.kind !== 'vymena') return;
@@ -172,7 +197,10 @@ var Api = (function () {
       var key = q.date + '|' + q.from.pid + '|' + q.to.station + '|' + q.to.shift + '|' + q.status;
       if (seen[key]) return;
       seen[key] = true;
-      out.push({ id: q.id, date: q.date, status: q.status, from: q.from.station + ' ' + q.from.shift, to: q.to.station + ' ' + (q.to.shift === '*' ? 'kdokoli' : q.to.shift), byName: q.byName || '', note: q.note || '', need: swapNeed(q), canCancel: (mine && (q.status === 'čeká' || q.status === 'převzato')) || (q.status === 'schváleno' && canCancelApproved(u, q)), takerName: q.takerName || '', mine: mine, taken: taken, canTake: canTake, canDecide: canDecide, okFrom: !!q.okFrom, okTo: !!q.okTo });
+      // Protislužba: kdy žadatel odslouží směnu přebírajícího (u nabídky „kdokoli“ podle směny toho, kdo si ji prohlíží).
+      var cil = q.to.shift === '*' ? (canTake ? u.shift : '') : q.to.shift;
+      var ret = cil && q.from.station === q.to.station ? vymenaProtisluzba(m, q.date, cil) : '';
+      out.push({ ret: ret, retShift: ret ? cil : '', id: q.id, date: q.date, status: q.status, from: q.from.station + ' ' + q.from.shift, to: q.to.station + ' ' + (q.to.shift === '*' ? 'kdokoli' : q.to.shift), byName: q.byName || '', note: q.note || '', need: swapNeed(q), canCancel: (mine && (q.status === 'čeká' || q.status === 'převzato')) || (q.status === 'schváleno' && canCancelApproved(u, q)), takerName: q.takerName || '', mine: mine, taken: taken, canTake: canTake, canDecide: canDecide, okFrom: !!q.okFrom, okTo: !!q.okTo });
     });
     return out;
   }
@@ -190,7 +218,7 @@ var Api = (function () {
       }
       var hist = now.hist.slice(-8).reverse();
       return {
-        user: userOut(u), nextOwn: (function () { var d = t, i = 0; while (i < 400 && d <= m.yearEnd() && L.ORDER.indexOf(u.shift) >= 0 && m.shiftOn(d) !== u.shift) { d = L.addDays(d, 1); i++; } return d; })(), swaps: swapsFor(ctx.backend, u), reqs: zadosti(ctx.backend).filter(function (q) { return q.kind !== 'vymena' && q.status === 'čeká' && (editorZadosti(u, q) || q.by === u.email); }).map(function (q) { return zadostOut(q, u, u.station, u.shift); }), today: t, year: m.s.year, stations: m.s.stations,
+        user: userOut(u), nextOwn: (function () { var d = t, i = 0; while (i < 400 && d <= m.yearEnd() && L.ORDER.indexOf(u.shift) >= 0 && m.shiftOn(d) !== u.shift) { d = L.addDays(d, 1); i++; } return d; })(), swaps: swapsFor(ctx.backend, u, m), reqs: zadosti(ctx.backend).filter(function (q) { return q.kind !== 'vymena' && q.status === 'čeká' && (editorZadosti(u, q) || q.by === u.email); }).map(function (q) { return zadostOut(q, u, u.station, u.shift); }), today: t, year: m.s.year, stations: m.s.stations,
         fpd: now.fpd, fpdEnd: end.fpd, qcur: (function () { var qd = konecCtvrtleti(m.s.year, Math.ceil(+t.slice(5, 7) / 3)); return { date: qd, fpd: m.ledger(u, qd).fpd }; })(), quarters: [1, 2, 3, 4].map(function (q) { var qe = konecCtvrtleti(m.s.year, q); return { q: q, date: qe, fpd: m.ledger(u, qe).fpd }; }), dovLeft: end.dovLeft, dovTotal: end.dovTotal, dovUsed: end.dovUsed,
         vzs: now.vzs, lots: now.lots, expired: now.expired, next: next, hist: hist,
         nextLeave: (function () { var r = m.d.records.filter(function (x) { return x.pid === u.id && x.date >= t && x.status !== 'storno' && m.codes[x.code] && m.codes[x.code].dov; }).sort(podleData)[0]; return r ? { date: r.date, day: L.czDay(r.date), code: r.code } : null; })(),
@@ -279,7 +307,7 @@ var Api = (function () {
           byName: q.byName || '', person: q.pid ? o.name : '', presun: o.presun,
           station: zde ? q.station : q.forStation, shift: zde ? reqShiftLabel(q, m) : q.forShift };
       }).sort(podleData);
-      return { station: all ? 'Všechny stanice' : sts[0], shift: sh, today: t, low: low, fpd: fpd, vzs: vzs, dopl: dopl, toApprove: swapsFor(ctx.backend, u).filter(function (x) { return x.canDecide; }) };
+      return { station: all ? 'Všechny stanice' : sts[0], shift: sh, today: t, low: low, fpd: fpd, vzs: vzs, dopl: dopl, toApprove: swapsFor(ctx.backend, u, m).filter(function (x) { return x.canDecide; }) };
     },
 
     /* Obnovit z tabulek (P1): SPRÁVCE a soubory směn zvolené stanice se načtou znovu. Smí každý přihlášený, nejvýš 1× za minutu. */
@@ -549,6 +577,11 @@ var Api = (function () {
       if (u.station !== q.to.station || !toHere2) throw new Error('Výměnu může převzít příslušník vybrané směny.');
       hlidejKurz(ctx, u, q.date);
       var need0 = swapNeed(q); if (!needOk(u, need0)) throw new Error('Výměna hledá funkci: ' + need0.toLowerCase() + '. Tu nemáte v evidenci (OSOBY).');
+      var pl0 = vymenaPlan(ctx.model, { date: q.date, from: q.from, to: { station: q.to.station, shift: u.shift } });
+      if (pl0.kody) {
+        var mam = ctx.model.shiftCode(u.id, pl0.taker.date);
+        if (mam) throw new Error('Výměnou předáváte svou službu ' + L.czDay(pl0.taker.date) + ' ' + L.czDate(pl0.taker.date) + ', ale už na ni máte zapsáno „' + mam.code + '“.');
+      }
       // Převzetí a zrušení souběžných nabídek téhož dne v jedné transakci (S3).
       ctx.backend.transact(function () {
         var others = zadosti(ctx.backend).filter(function (o) { return o.kind === 'vymena' && o.id !== q.id && o.from.pid === q.from.pid && o.date === q.date && o.status === 'čeká'; });
@@ -566,16 +599,15 @@ var Api = (function () {
       }
       if (q.status !== 'schváleno') throw new Error('Výměna už je vyřízena.');
       if (!canCancelApproved(u, q)) throw new Error('Schválenou výměnu zruší editor dotčené směny.');
-      /* Schválená výměna: stornovat oba zápisy (kód „Výměna“ u předávajícího, doplnění u přebírajícího), pokud ještě existují,
+      /* Schválená výměna: stornovat oba zápisy (kódy „Směna X“, u starších „Výměna“ + doplnění), pokud ještě existují,
          a žádost označit jako zrušenou – vše v jedné transakci (S3). */
       var removed = [];
       B.transact(function (data) {
         removed = [];
-        var ops = [];
-        [q.from.pid, q.taker].forEach(function (pid) {
-          if (!pid) return;
-          var r = zapisVymeny(data.records, pid, q.date, q.from.station);
-          if (r) { removed.push(pid); ops.push({ storno: r.id, by: u.email }); }
+        var ops = [], m = new L.Model(data);
+        ['from', 'taker'].forEach(function (strana) {
+          var r = zapisVymeny(m, data.records, q, strana);
+          if (r) { removed.push(r.pid); ops.push({ storno: r.id, by: u.email }); }
         });
         ops.push({ reqPatch: { id: q.id, expect: 'schváleno', patch: { status: 'zrušeno', cancelledBy: u.email } } });
         return { ops: ops };
@@ -596,11 +628,27 @@ var Api = (function () {
       var patch = { status: 'schváleno', decidedBy: u.email };
       if (fromSide) patch.okFrom = u.email;
       if (toSide) patch.okTo = u.email;
-      // Stačí schválení jednoho editora (31. 12. 2026). Oba zápisy „Výměna“ a stav žádosti v jedné transakci (S3).
+      // Stačí schválení jednoho editora (31. 12. 2026). Oba zápisy (vymenaPlan) a stav žádosti v jedné transakci (S3).
       // Stav se znovu čte pod zámkem, takže když schvalují oba editoři současně, výměna se zapíše jednou a nikdy jen napůl.
-      ctx.backend.transact(function () {
+      ctx.backend.transact(function (data) {
         var cur = (ctx.backend.request ? ctx.backend.request(q.id) : null) || swapOf(ctx.backend, q.id);
         if (cur.status !== 'převzato') throw new Error('Výměna už byla mezitím vyřízena.');
+        var m = new L.Model(data), pl = vymenaPlan(m, cur);
+        if (pl.kody) {
+          [[cur.from.pid, pl.from.date], [cur.taker, pl.taker.date]].forEach(function (x) {
+            var ma = m.shiftCode(x[0], x[1]);
+            if (ma) throw new Error((m.persons[x[0]] || { name: x[0] }).name + ' má na ' + L.czDate(x[1]) + ' už zapsáno „' + ma.code + '“. Nejdřív to zrušte, pak výměnu schvalte.');
+          });
+          // Ručně doplněná osoba by po výměně byla ve směně dvakrát (tabulky ji připíší do Doplnění 1–3).
+          [[cur.from.pid, pl.taker.date], [cur.taker, pl.from.date]].forEach(function (x) {
+            if (m.dopl(x[0], x[1])) throw new Error((m.persons[x[0]] || { name: x[0] }).name + ' už je ' + L.czDate(x[1]) + ' zapsán v doplnění. Nejdřív to zrušte, pak výměnu schvalte.');
+          });
+          return { ops: [
+            { add: { date: pl.from.date, pid: cur.from.pid, code: pl.from.code, hours: 0, note: 'výměna ' + cur.id, target: '', by: u.email } },
+            { add: { date: pl.taker.date, pid: cur.taker, code: pl.taker.code, hours: 0, note: 'výměna ' + cur.id, target: '', by: u.email } },
+            { reqPatch: { id: cur.id, expect: 'převzato', patch: patch } }
+          ] };
+        }
         return { ops: [
           { add: { date: cur.date, pid: cur.taker, code: 'Výměna', hours: 0, note: 'výměna ' + cur.id, target: cur.from.station, by: u.email } },
           { add: { date: cur.date, pid: cur.from.pid, code: 'Výměna', hours: 0, note: 'výměna ' + cur.id, target: cur.to.station, by: u.email } },
@@ -672,7 +720,7 @@ var Api = (function () {
 
     storno: function (ctx, a) {
       var uid = ctx.user.id, B = ctx.backend, info = null;
-      /* Schválená výměna = dva zápisy (kód „Výměna“ u předávajícího + doplnění u přebírajícího).
+      /* Schválená výměna = dva zápisy (kódy „Směna X“ u obou osob, u starších „Výměna“ + doplnění).
        * Storno jednoho z nich zruší celou výměnu: v téže transakci stornuje i protějšek a žádost označí jako zrušenou.
        * Protějšek a žádost jsou volitelné změny – když se nepovedou, storno vybraného zápisu platí a chyba se vrátí v partnerError. */
       var res = B.transact(function (data) {
@@ -683,13 +731,10 @@ var Api = (function () {
         if (m.isCourseCode(r.code) && !(r.code === L.OP_KOD && !kurzOsoby(ctx, m.persons[r.pid], r.date))) throw new Error('Zápis patří ke kurzu nebo ozdravnému pobytu. Zrušte ho celý ve Směna → Plán. nepřítomnost → Kurz / Ozdravný pobyt (nebo v tabulce směny na listu KURZY).');
         var ops = [{ storno: r.id, by: u.email }];
         info = null;
-        if (r.code === 'Výměna' || r.code === 'DOPL') {
-          var q = zadosti(B).filter(function (x) {
-            return x.kind === 'vymena' && x.status === 'schváleno' && x.date === r.date &&
-              ((x.from.pid === r.pid && r.code === 'Výměna') || (x.taker === r.pid && (r.code === 'Výměna' || r.target === x.from.station)));
-          })[0];
+        if (r.code === 'Výměna' || r.code === 'DOPL' || /^Směna [ABC]$/.test(r.code)) {
+          var q = zadosti(B).filter(function (x) { return x.kind === 'vymena' && x.status === 'schváleno' && stranaVymeny(m, x, r); })[0];
           if (q) {
-            var partner = zapisVymeny(data.records, q.from.pid === r.pid ? q.taker : q.from.pid, r.date, q.from.station);
+            var partner = zapisVymeny(m, data.records, q, stranaVymeny(m, q, r) === 'from' ? 'taker' : 'from');
             info = { partner: partner ? partner.pid : '' };
             if (partner) ops.push({ storno: partner.id, by: u.email, volitelne: true });
             ops.push({ reqPatch: { id: q.id, expect: 'schváleno', patch: { status: 'zrušeno', cancelledBy: u.email } }, volitelne: true });

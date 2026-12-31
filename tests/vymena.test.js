@@ -8,7 +8,7 @@ function svet() {
   const persons = [osoba('CA-vel', 'A', { vel: true, canWrite: true }), osoba('CA-1', 'A'), osoba('CB-vel', 'B', { vel: true, canWrite: true }), osoba('CB-1', 'B')];
   const data = {
     settings: { year: 2027, anchorShift: 'A', anchorDate: '2027-01-03', shiftHours: 24, dayHours: 8, leave: 20, stations: ['Chrudim'], minima: { Chrudim: { min: 1, vel: 0, str: 0, lez: 0 } } },
-    codes: [{ code: 'Výměna', desc: 'Výměna služby', type: 'Výměna' }, { code: 'DOPL', desc: 'Doplnění', type: 'Doplnění' }],
+    codes: [{ code: 'Výměna', desc: 'Výměna služby', type: 'Výměna' }, { code: 'Směna A', desc: '', type: 'Přeřazení směny' }, { code: 'Směna B', desc: '', type: 'Přeřazení směny' }, { code: 'Směna C', desc: '', type: 'Přeřazení směny' }, { code: 'D 1', desc: '', type: 'Dovolená', dov: 1 }, { code: 'DOPL', desc: 'Doplnění', type: 'Doplnění' }],
     holidays: [], persons, records: []
   };
   const zadosti = [];
@@ -41,7 +41,7 @@ test('výměna: převzetí, schválení jedním editorem → dva zápisy a stav 
   assert.ok(a1.ok && a1.data.done, a1.error);
   assert.ok(!call('CB-vel', 'swapDecide', { id: c.data.id, decision: 'approve' }).ok); // podruhé se nezapíše
   assert.strictEqual(davek(), n + 1);
-  assert.strictEqual(data.records.map((r) => r.pid + ':' + r.code).sort().join(','), 'CA-1:Výměna,CB-1:Výměna');
+  assert.strictEqual(data.records.map((r) => r.pid + ':' + r.date + ':' + r.code).sort().join(','), 'CA-1:2027-01-03:Směna B,CB-1:2027-01-04:Směna A');
   assert.strictEqual(zadosti[0].status, 'schváleno');
   const z = call('CA-vel', 'swapCancel', { id: c.data.id });
   assert.ok(z.ok, z.error);
@@ -109,4 +109,39 @@ test('výměna s konkrétní směnou: vidí ji a převezme jen ta směna; vlastn
   assert.deepStrictEqual(['CB-1', 'CC-1'].map(nabidka), [1, 0]);
   assert.ok(!call('CC-1', 'swapTake', { id: c.data.id }).ok);
   assert.ok(call('CB-1', 'swapTake', { id: c.data.id }).ok);
+});
+
+test('protislužba je den před, když přebírající směna slouží den předtím', () => {
+  const { call, data } = svet();
+  const c = call('CB-1', 'swapCreate', { date: '2027-01-04', station: 'Chrudim', shift: 'A', need: '' });
+  assert.ok(call('CA-1', 'swapTake', { id: c.data.id }).ok);
+  assert.strictEqual(call('CA-1', 'me', {}).data.swaps[0].ret, '2027-01-03');
+  assert.ok(call('CB-vel', 'swapDecide', { id: c.data.id, decision: 'approve' }).ok);
+  assert.strictEqual(data.records.map((r) => r.pid + ':' + r.date + ':' + r.code).sort().join(','), 'CA-1:2027-01-03:Směna B,CB-1:2027-01-04:Směna A');
+});
+
+test('přebírající s dovolenou na předávané službě výměnu nepřevezme; dovolená zapsaná později zastaví schválení', () => {
+  const { call, data, zadosti } = svet();
+  const c = call('CA-1', 'swapCreate', { date: '2027-01-03', station: 'Chrudim', shift: 'B', need: '' });
+  const d = { id: 'D', pid: 'CB-1', date: '2027-01-04', code: 'D 1', status: '' };
+  data.records.push(d);
+  assert.match(call('CB-1', 'swapTake', { id: c.data.id }).error, /už na ni máte zapsáno „D 1“/);
+  data.records.pop();
+  assert.ok(call('CB-1', 'swapTake', { id: c.data.id }).ok);
+  data.records.push(d);
+  assert.match(call('CA-vel', 'swapDecide', { id: c.data.id, decision: 'approve' }).error, /CB-1 má na .* už zapsáno „D 1“/);
+  assert.strictEqual(data.records.length, 1);
+  assert.strictEqual(zadosti[0].status, 'převzato');
+});
+
+test('přelom roku: protislužba mimo rok → kód Výměna; starší zápisy (Výměna + doplnění) jdou zrušit', () => {
+  const { call, data } = svet();
+  const den = '2027-01-01'; // slouží B, den předtím A je mimo evidovaný rok
+  const c = call('CB-1', 'swapCreate', { date: den, station: 'Chrudim', shift: 'A', need: '' });
+  assert.ok(c.ok, c.error);
+  assert.ok(call('CA-1', 'swapTake', { id: c.data.id }).ok);
+  assert.ok(call('CB-vel', 'swapDecide', { id: c.data.id, decision: 'approve' }).ok);
+  assert.strictEqual(data.records.map((r) => r.date + r.code).join(','), den + 'Výměna,' + den + 'Výměna');
+  Object.assign(data.records.find((r) => r.pid === 'CA-1'), { code: 'DOPL', target: 'Chrudim' }); // tak přebírajícího vrací tabulka
+  assert.strictEqual(call('CB-vel', 'swapCancel', { id: c.data.id }).data.removed.length, 2);
 });

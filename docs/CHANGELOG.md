@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2026-12-31 – výměna se zapisuje kódy „Směna A/B/C“ (0.6.10)
+- **Změna (správce):** schválená výměna v rámci stanice už nezapisuje kód „Výměna“ + ruční doplnění, ale prohodí obě služby: žadatel dostane v den výměny kód směny, která ji převzala, a přebírající u své sousední služby (den před / po) kód směny žadatele. Do Doplnění 1–3 obě osoby připíší tabulky samy (`vymenaPlan`, `vymenaProtisluzba` v `Api.gs`).
+- Kód „Výměna“ + doplnění zůstává jen tam, kde „Směna X“ v tabulkách nefunguje: výměna mezi stanicemi a na přelomu roku.
+- Převzít výměnu nejde, když má přebírající na své předávané službě už zapsaný kód. Při schválení se kontrolují oba dny i doplnění.
+- Zrušení a storno poznají nové i starší zápisy (`stranaVymeny`). Podrobnosti výměny ukazují, kdy žadatel slouží na oplátku.
+
 ## 2026-12-31 – výměna: stačí schválení jednoho editora (0.6.9)
 - **Změna pravidla (správce):** `swapDecide` – převzatou výměnu schválí editor kterékoli z obou směn a oba zápisy se provedou hned. Dřív bylo potřeba schválení obou směn. Zamítnout může dál kterýkoli z nich.
 - **Oprava:** po prvním souhlasu žádost zmizela schvalujícímu editorovi i tomu, kdo ji převzal, a hláška zněla „Schváleno“, i když se nic nezapsalo. `swapsFor` ji teď ukazuje i přebírajícímu (`taken`), hláška zní „Výměna schválena a zapsána do tabulek“.

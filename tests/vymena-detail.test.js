@@ -33,6 +33,11 @@ test('schválená žádost: která směna schválila, nic nečeká', () => {
   assert.ok(!('Schválení' in u));
 });
 
+test('protislužba: kdy žadatel slouží na oplátku', () => {
+  const u = udaje({ ...zaklad, to: 'Chrudim B', ret: '2027-01-04', retShift: 'B' });
+  assert.strictEqual(u['Žadatel za to slouží'], 'pondělí 4. 1. 2027 na směně B');
+});
+
 test('výběr požadované směny: kdokoliv a dvě směny, do kterých uživatel nepatří', () => {
   const volby = (moje) => ctx.smenyVymeny(moje).map((x) => x.join('=')).join(',');
   assert.strictEqual(volby('A'), '*=Kdokoliv,B=Směna B,C=Směna C');
