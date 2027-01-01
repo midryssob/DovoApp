@@ -104,7 +104,7 @@ var Auth = {
 
   check: function (token) { var t = authToken_(token); return t ? t.e : ''; },
   hasPassword: function (email) { return !!vlastnost_('pwd_' + authHash_(authNorm_(email))); },
-  revoke: function (token) { if (token) vlastnostSmaz_('tok_' + authHash_(token)); }
+  revoke: function (token) { if (token) { vlastnostSmaz_('tok_' + authHash_(token)); vlastnostSmaz_('upz_' + authHash_(token)); } }
 };
 
 /*
@@ -224,6 +224,7 @@ function uklidTokenu() {
     var props = PropertiesService.getScriptProperties(), all = props.getProperties();
     var plan = uklidTokenuPlan_(all, emaily, Date.now());
     plan.smaz.forEach(function (k) { props.deleteProperty(k); delete all[k]; });
+    if (typeof upoOsirele_ === 'function') upoOsirele_(all).forEach(function (k) { props.deleteProperty(k); delete all[k]; }); // upozornění odhlášených zařízení
     vlastnostiMemo_ = null;
     var b = vlastnostiVelikost_(all);
     Logger.log('Úklid přihlášení: smazáno ' + plan.smaz.length + ', zůstává ' + plan.zbyva + ' zařízení. Vlastnosti skriptu ' +

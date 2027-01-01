@@ -100,6 +100,7 @@ function boot() {
       S.date = S.date || me.nextOwn || me.today;
       S.shift = S.shift || (['A', 'B', 'C'].indexOf(me.user.shift) >= 0 ? me.user.shift : 'A');
       go(S.tab);
+      upoObnov();
     })
     .catch(function (e) {
       if (!S.token) return; // neplatné přihlášení už vyřešil call() (přihlašovací obrazovka)

@@ -76,6 +76,10 @@ var Server = {
   courseAdd: function (p, od, dd, note, by, druh) { if (!tabZapisZapnut_()) throw new Error('Kurz lze z aplikace zapsat až po přepnutí na živé tabulky. Zatím ho zapište v tabulce směny na listu KURZY.'); return tabKurzZapis_(p, od, dd, note, by, druh); },
   courseCancel: function (key, row, id, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabKurzZrus_(key, row, id, by); },
   saveNote: function (rec, text, by) { if (!tabZapisZapnut_()) throw new Error('Zápis do tabulek je vypnutý.'); return tabPoznamka_(rec, text, by); }, // poznámka buňky v ZÁPIS (Tab.gs)
+  notify: function (udalosti, persons) { return upoOdesli_(udalosti, persons); }, // upozornění do telefonu (Upozorneni.gs)
+  upoInfo: function (u, token) { return upoInfo_(u, token); },
+  upoNastaveni: function (u, email, token) { return upoNastaveni_(u, email, token); },
+  upoNastav: function (u, email, token, a) { return upoNastav_(u, email, token, a); },
   frozen: function () { return typeof zmrazeniAktivni_ === 'function' && zmrazeniAktivni_(); },
   requests: function () { return zadostiVse_(); }, // list ŽÁDOSTI v auditní tabulce (Zadosti.gs)
   request: function (id) { return zadostNajdi_(id); },
@@ -399,6 +403,7 @@ function zahrejMezipamet(e) {
   var h = +Utilities.formatDate(new Date(), TZ, 'H');
   if (e && (h >= 22 || h < 5)) return; // jen při spuštění časovačem; ručně běží vždy
   if (e && typeof casovacVypnut_ === 'function' && casovacVypnut_()) return; // VÝVOJ po přepnutí na živé tabulky (Prepnuti.gs)
+  if (e && typeof upoDennePokudJeCas_ === 'function') upoDennePokudJeCas_(); // připomínky na zítra (Upozorneni.gs), jednou denně po 17:00
   if (e && behVycerpano_()) { behZapis_(0, true); return; } // denní rozpočet běhu vyčerpán – data se načtou až na požádání uživatele
   var t0 = Date.now();
   try { zahrejMezipametBeh_(e, t0); } finally { if (e) behZapis_(Date.now() - t0, false); }

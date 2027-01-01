@@ -1,5 +1,13 @@
 # CHANGELOG – DovoApp
 
+## 2027-01-01 – upozornění do telefonu (0.7.0)
+- **Nové:** Web Push i na zamčenou obrazovku. Server odesílá přímo z Apps Scriptu (`WebPush.gs`, knihovna `WebPushLib.gs`), bez další služby a bez nového oprávnění Googlu. Popis, postup nasazení a vypnutí: `docs/upozorneni.md`.
+- Akce v `Api.gs` po uložení ohlásí událost (`hlas`), odešle ji `Upozorneni.gs` mimo zámek. Chyba odeslání zápis nezastaví, autor změny nic nedostane, důvod nepřítomnosti se neposílá.
+- Účet → Upozornění: zapnutí na zařízení, osobní volby podle druhu (výchozí vše zapnuto), zkušební upozornění (`web/app-upozorneni.js`).
+- Správa aplikace: vypnuto / jen správci / všichni (výchozí **všichni**) a připomínky VZS (výchozí vypnuto).
+- Denní připomínky po 17:00 z časovače `zahrejMezipamet`, bez nového spouštěče.
+- Novinka se ukáže jen tomu, komu jsou upozornění zpřístupněná (`upo: true`). Test `tests/upozorneni.test.js`.
+
 ## 2026-12-31 – výměna se zapisuje kódy „Směna A/B/C“ (0.6.10)
 - **Změna (správce):** schválená výměna v rámci stanice už nezapisuje kód „Výměna“ + ruční doplnění, ale prohodí obě služby: žadatel dostane v den výměny kód směny, která ji převzala, a přebírající u své sousední služby (den před / po) kód směny žadatele. Do Doplnění 1–3 obě osoby připíší tabulky samy (`vymenaPlan`, `vymenaProtisluzba` v `Api.gs`).
 - Kód „Výměna“ + doplnění zůstává jen tam, kde „Směna X“ v tabulkách nefunguje: výměna mezi stanicemi a na přelomu roku.

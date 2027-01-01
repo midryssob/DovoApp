@@ -893,6 +893,15 @@ function courseSheet(pid, from, kind) {
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
   {
+    d: '2027-01-01',
+    upo: true, // jen komu jsou upozornění zpřístupněná (Správa aplikace)
+    t: [
+      'Upozornění do telefonu, i na zamčenou obrazovku: účet → Upozornění → „Zapnout na tomto zařízení“. Přijde vám převzetí a schválení výměny, nová nabídka výměny, změna, kterou vám zapsal někdo jiný, a večer předem připomínka vyměněné služby. Editoři navíc dostanou výměny ke schválení a žádosti o doplnění.',
+      'Co chcete dostávat, si zvolíte v témže panelu. Na začátku je zapnuté vše. Důvod nepřítomnosti se v upozornění nikdy neukazuje.',
+      'iPhone: upozornění fungují jen v aplikaci otevřené z ikony na ploše (Safari → Sdílet → Přidat na plochu, iOS 16.4 a novější).'
+    ]
+  },
+  {
     d: '2026-12-31',
     t: [
       'Výměna směny: ke schválení stačí jeden editor – ze směny, ze které se mění, nebo ze směny, která službu přebírá. Po schválení se výměna hned zapíše do tabulek.',
@@ -1064,15 +1073,20 @@ var NOVINKY = [
     ]
   }
 ];
+function novinkyVidet() {
+  return NOVINKY.filter(function (n) {
+    return !n.upo || !!(S.me && S.me.upo);
+  });
+}
 function newsUnseen() {
-  return (store.get('dt_news_seen') || '') < NOVINKY[0].d;
+  return (store.get('dt_news_seen') || '') < novinkyVidet()[0].d;
 }
 function newsSheet() {
-  store.set('dt_news_seen', NOVINKY[0].d);
+  store.set('dt_news_seen', novinkyVidet()[0].d);
   if ($('#newsDot')) $('#newsDot').remove();
   openSheet(
     '<h3>Novinky</h3><div class="sh-sub">Změny a novinky v aplikaci DovoApp</div>' +
-      NOVINKY.map(function (n) {
+      novinkyVidet().map(function (n) {
         return (
           '<label class="f">' +
           esc(czd(n.d)) +
@@ -1114,6 +1128,7 @@ function accountSheet() {
         .join('') +
       '</div>' +
       '<div class="note">Na plochu telefonu si aplikaci přidáte v prohlížeči: Sdílet → Přidat na plochu (iPhone), nebo nabídka ⋮ → Přidat na plochu (Android).</div>' +
+      (S.me.upo ? '<button class="btn sec block mt" id="upo">Upozornění' + (S.me.upo.zarizeni ? '' : ' <span class="pill accent" style="margin-left:6px">vypnuto</span>') + '</button>' : '') +
       (u.role === 'Správce' ? '<button class="btn sec block mt" id="sprava">Správa aplikace</button>' : '') +
       '<button class="btn sec block mt" id="fb">Zpětná vazba</button>' +
       '<button class="btn sec block mt" id="news">Novinky' +
@@ -1177,6 +1192,7 @@ function accountSheet() {
   });
   $('#fb').onclick = feedbackSheet;
   $('#news').onclick = newsSheet;
+  if ($('#upo')) $('#upo').onclick = upozorneniSheet;
   if ($('#sprava')) $('#sprava').onclick = spravaSheet;
   $('#lo').onclick = function () {
     call('logout')
@@ -1537,6 +1553,24 @@ function spravaRender(st) {
       radek('Zkušební zápisy (bez tabulek)', st.zkusebniZapisy) +
       radek('Zbývá e-mailů dnes', st.kvotaEmailu === '' ? '?' : st.kvotaEmailu) +
       radek('Signál z DovoTab', st.signal ? 'nastaven' : 'nenastaven') +
+      (st.upozorneni
+        ? '<label class="f" for="spUpo">Upozornění do telefonu (zapnutých zařízení: ' +
+          st.upozorneni.zarizeni +
+          ')</label><select id="spUpo" class="sel">' +
+          [
+            ['vypnuto', 'Vypnutá pro všechny'],
+            ['spravci', 'Jen pro správce (zkouška)'],
+            ['vsichni', 'Pro všechny uživatele']
+          ]
+            .map(function (x) {
+              return '<option value="' + x[0] + '"' + (st.upozorneni.stav === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
+            })
+            .join('') +
+          '</select><label class="volba" style="border:0"><span><b>Připomínky propadajících VZS</b><small>Zapnout až po zapsání VZS PŘEVOD</small></span><input type="checkbox" role="switch" id="spUpoVzs"' +
+          (st.upozorneni.vzs ? ' checked' : '') +
+          '></label><button class="btn sec block" id="spUpoUloz">Uložit upozornění</button>' +
+          (st.upozorneni.chyba ? '<div class="muted" style="font-size:13px;margin-top:6px">Poslední chyba odeslání: ' + esc(st.upozorneni.chyba) + '</div>' : '')
+        : '') +
       '<label class="f">Správci aplikace</label>' +
       st.spravci
         .map(function (e) {
@@ -1612,6 +1646,16 @@ function spravaRender(st) {
       true
     );
   });
+  if ($('#spUpoUloz'))
+    ukon(
+      $('#spUpoUloz'),
+      function () {
+        return { op: 'upozorneni', stav: $('#spUpo').value, vzs: $('#spUpoVzs').checked };
+      },
+      function () {
+        return 'Upozornění uložena';
+      }
+    );
   ukon(
     $('#spPridat'),
     function () {
