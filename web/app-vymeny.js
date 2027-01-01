@@ -147,7 +147,7 @@ function vymenyAktualniHtml(g) {
     (g.aktualni
       ? vymenySeznam('Ke schválení', g.schvalit) +
         vymenySeznam('Moje žádosti', g.moje) +
-        vymenySeznam('Převzal jsem', g.prevzate) +
+        vymenySeznam('Převzato', g.prevzate) +
         vymenySeznam('Nabídky k převzetí', g.nabidky)
       : '<div class="card muted">Teď tu není žádná žádost o výměnu. O výměnu požádáte v části Nová žádost.</div>')
   );
