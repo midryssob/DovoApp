@@ -50,6 +50,8 @@ function shell(title, sub) {
     '</div></nav>';
   Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
     b.onclick = function () {
+      S.vymeny = '';
+      window.SWTEXT = '';
       go(b.getAttribute('data-tab'));
     };
   });
@@ -76,6 +78,7 @@ function go(tab) {
   S.keepDate = false;
   if (S.me && S.tab !== tab && tab === 'mesic' && !S.keepYm) S.ym = S.me.today.slice(0, 7);
   S.keepYm = false;
+  if (tab !== 'moje') S.vymeny = '';
   S.tab = tab;
   var titles = { moje: 'Moje', smena: 'Směna', mesic: 'Měsíc', velitel: 'Přehled velitele' };
   shell(titles[tab], '');
@@ -157,8 +160,8 @@ function checkUpdate(force) {
       try {
         uz = sessionStorage.getItem('dt_upd') || '';
       } catch (e) {}
-      // Rozepsaný formulář = otevřený panel nebo obnova hesla (žádost o kód, kód, nové heslo).
-      var formular = ($('#sheet-root') && $('#sheet-root').innerHTML) || $('#send') || $('#code') || $('#p1');
+      // Rozepsaný formulář = otevřený panel nebo obnova hesla (žádost o kód, kód, nové heslo) nebo nová žádost o výměnu.
+      var formular = ($('#sheet-root') && $('#sheet-root').innerHTML) || $('#send') || $('#code') || $('#p1') || S.vymeny === 'nova';
       if (uz === j.build || formular) {
         updateBar(j.build);
         return;
@@ -188,6 +191,7 @@ document.addEventListener('visibilitychange', function () {
   hiddenAt = 0;
   if (!S.token) return;
   if ($('#sheet-root') && $('#sheet-root').innerHTML) return;
+  if (S.vymeny === 'nova') return; // rozepsaná žádost o výměnu
   if (!S.me || !$('#main')) boot();
   else go(S.tab);
 });

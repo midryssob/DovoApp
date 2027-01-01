@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2027-01-01 – obrazovka Výměny směn (web)
+- Moje: pod dlaždicemi tlačítko „Výměny směn“ se souhrnem a počtem výměn čekajících na uživatele. Seznam výměn a formulář žádosti se z Moje přesunuly na novou obrazovku (`web/app-vymeny.js`) s částmi Aktuální, Schválené a Nová žádost.
+- U výměny je vidět, kterou službu uživatel předá a kterou odslouží. Nepřevzatá žádost na den, který už minul, se v seznamu neukazuje; převzatá ano, aby ji editor mohl schválit zpětně.
+- Tlačítko Zpět v telefonu vrátí z obrazovky na Moje. Rozepsanou žádost nesmaže návrat do aplikace, nová verze ani klepnutí na upozornění.
+- Server beze změny (`DOVOAPP_VERZE` zůstává 0.7.0). Test `tests/vymeny-obrazovka.test.js`.
+
 ## 2027-01-01 – upozornění do telefonu (0.7.0)
 - **Nové:** Web Push i na zamčenou obrazovku. Server odesílá přímo z Apps Scriptu (`WebPush.gs`, knihovna `WebPushLib.gs`), bez další služby a bez nového oprávnění Googlu. Popis, postup nasazení a vypnutí: `docs/upozorneni.md`.
 - Akce v `Api.gs` po uložení ohlásí událost (`hlas`), odešle ji `Upozorneni.gs` mimo zámek. Chyba odeslání zápis nezastaví, autor změny nic nedostane, důvod nepřítomnosti se neposílá.

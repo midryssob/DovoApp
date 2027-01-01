@@ -64,6 +64,11 @@ window.addEventListener('popstate', function () {
   if (history.state && history.state.dovoExit) return;
   // Zpět bez otevřeného panelu odebral pojistku: upozornit, další Zpět do 2 s aplikaci opustí.
   exitGuard.armed = false;
+  if (S.vymeny) {
+    // Zpět z obrazovky Výměny směn vede na Moje
+    exitGuardArm();
+    return vymenyZavri();
+  }
   toast('Pro ukončení stiskněte Zpět znovu');
   clearTimeout(exitGuard.t);
   exitGuard.t = setTimeout(exitGuardArm, 2000);
@@ -892,6 +897,13 @@ function courseSheet(pid, from, kind) {
 
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
+  {
+    d: '2027-01-01',
+    t: [
+      'Výměny směn mají vlastní obrazovku: na stránce Moje klepněte pod dlaždicemi na „Výměny směn“. Najdete tam aktuální žádosti a nabídky, schválené výměny a formulář nové žádosti. Číslo na tlačítku ukazuje, kolik výměn čeká na vás.',
+      'U každé vaší výměny je vidět, kterou službu předáte a kterou za ni odsloužíte.'
+    ]
+  },
   {
     d: '2027-01-01',
     upo: true, // jen komu jsou upozornění zpřístupněná (Správa aplikace)

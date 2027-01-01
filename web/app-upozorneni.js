@@ -196,6 +196,6 @@ function upoRender(n) {
 /* Klepnutí na upozornění při otevřené aplikaci: ukázat Moje s čerstvými daty (rozepsaný formulář se nezavírá). */
 if ('serviceWorker' in navigator)
   navigator.serviceWorker.addEventListener('message', function (e) {
-    if (e.data !== 'upozorneni' || !S.me || ($('#sheet-root') && $('#sheet-root').innerHTML)) return;
+    if (e.data !== 'upozorneni' || !S.me || S.vymeny === 'nova' || ($('#sheet-root') && $('#sheet-root').innerHTML)) return;
     go('moje');
   });

@@ -11,7 +11,8 @@ Tato složka je jediným zdrojem rozhraní DovoApp. Staré rozhraní B1 (`api/In
 | `app-zaklad.js` | stav, úložiště, ikony, pomocné funkce, volání serveru (`call`), motiv |
 | `app-prihlaseni.js` | přihlášení (heslo, kód e-mailem, nastavení hesla) |
 | `app-ramec.js` | záložky, hlavička, přepínání obrazovek (`go`), start (`boot`), automatická aktualizace |
-| `app-moje.js` | obrazovka Moje, žádosti, výměny, dovolená |
+| `app-moje.js` | obrazovka Moje, žádosti o doplnění, dovolená |
+| `app-vymeny.js` | obrazovka Výměny směn (z Moje): aktuální, schválené, nová žádost |
 | `app-smena.js` | obrazovka Směna (den) |
 | `app-panely.js` | spodní panely (kód, poznámka, žádost, doplnění, účet, zpětná vazba, plán dovolené) a **Novinky** (`NOVINKY`) |
 | `app-mesic.js`, `app-velitel.js` | obrazovky Měsíc a Přehled velitele |

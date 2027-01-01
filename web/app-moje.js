@@ -1,4 +1,4 @@
-/* DovoApp – Obrazovka Moje: dlaždice, nejbližší služby, žádosti, výměny, dovolená.
+/* DovoApp – Obrazovka Moje: dlaždice, nejbližší služby, žádosti, dovolená; části výměn společné s app-vymeny.js a app-velitel.js.
  * Soubory app-*.js se načítají postupně (index.html) a sdílejí globální rozsah; app.js aplikaci spustí. */
 'use strict';
 
@@ -218,54 +218,6 @@ function bindVymenaDetail(list) {
 function vymenaRadek(s) {
   return '<div class="item wrap klik" role="button" tabindex="0" data-vym="' + esc(s.id) + '">';
 }
-function swapsHtml(list) {
-  if (!list || !list.length) return '';
-  return (
-    '<h2 class="sec">Výměny směn (' +
-    list.length +
-    ')</h2><div class="list">' +
-    list
-      .map(function (s) {
-        var title = (s.mine ? 'Moje výměna' : s.taken ? 'Převzatá výměna' : s.canDecide ? 'Výměna ke schválení' : 'Nabídka výměny') + ' · ' + czd(s.date) + ' → ' + s.to.replace(/ kdokoli$/, '');
-        var sub =
-          (s.mine ? 'ze směny ' + s.from : 'z ' + s.from + (s.byName ? ' · ' + nameParts(s.byName)[0] : '')) +
-          (s.takerName ? ' · převzal ' + nameParts(s.takerName)[0] : '') +
-          (s.need ? ' · hledá ' + s.need.toLowerCase() : '') +
-          (vymenaPoznamka(s) ? ' · ' + vymenaPoznamka(s) : '');
-        var right;
-        if (s.canTake) right = '<button class="pill accent" data-take="' + esc(s.id) + '">Převzít</button>';
-        else if (s.canDecide)
-          right =
-            '<button class="pill accent" data-sok="' +
-            esc(s.id) +
-            '">Schválit</button> <button class="pill" data-srej="' +
-            esc(s.id) +
-            '">Zamítnout</button>';
-        else if (s.canCancel && s.status === 'čeká')
-          right = '<button class="pill" data-scancel="' + esc(s.id) + '">Zrušit</button>';
-        else if (s.canCancel)
-          right =
-            '<span class="pill info">' +
-            esc(s.status) +
-            '</span> <button class="pill" data-scancel2="' +
-            esc(s.id) +
-            '">Zrušit výměnu</button>';
-        else right = '<span class="pill info">' + esc(s.status) + '</span>';
-        return (
-          vymenaRadek(s) +
-          '<div class="main"><div class="t">' +
-          esc(title) +
-          '</div><div class="s">' +
-          esc(sub) +
-          '</div><div class="vic">Podrobnosti ›</div></div><div class="end">' +
-          right +
-          '</div></div>'
-        );
-      })
-      .join('') +
-    '</div>'
-  );
-}
 /* Komu žádost o výměnu poslat: kdokoliv ('*' = obě volné směny), nebo jedna ze dvou směn, do kterých uživatel nepatří. */
 function smenyVymeny(moje) {
   return [['*', 'Kdokoliv']].concat(
@@ -280,13 +232,8 @@ function swapFormHtml() {
       return '<option>' + x + '</option>';
     })
     .join('');
-  var share = window.SWTEXT
-    ? '<div class="muted" id="swMsg" style="word-break:break-word">' +
-      window.SWTEXT.replace(/</g, '&lt;').replace(/>/g, '&gt;') +
-      '</div><button class="btn block" id="swShare" type="button">Zkopírovat text pro WhatsApp</button>'
-    : '';
   return (
-    '<div class="leave-box"><h2 class="sec">Vyměnit směnu</h2><div class="list"><div class="item" style="flex-direction:column;align-items:stretch;gap:8px">' +
+    '<div class="list"><div class="item" style="flex-direction:column;align-items:stretch;gap:8px">' +
     '<div style="font-weight:600">Vyměnit směnu dne:</div>' +
     '<div id="swStrip" style="display:flex;gap:6px;overflow-x:auto;padding:4px 0"></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" type="date" id="swDate" style="flex:1;min-width:150px"><select class="sel" id="swSt" style="flex:1;min-width:110px">' +
@@ -302,8 +249,7 @@ function swapFormHtml() {
     '<label class="f" style="margin:0">Potřebuji<select class="sel" id="swRole" style="margin-top:6px;color:var(--ink);font-weight:400"><option>Kdokoliv</option><option>Velitel</option><option>Strojník</option><option>Lezec</option><option>Strojník + lezec</option><option>Velitel + lezec</option></select></label>' +
     '<div class="muted" style="font-size:12px">Při výběru funkce uvidí a převezme žádost jen ten, kdo ji má v evidenci (u kombinace obě).</div>' +
     '<label class="f" style="margin:0">Poznámka<input class="inp" type="text" id="swNote" maxlength="200" style="margin-top:6px;color:var(--ink);font-weight:400"></label>' +
-    share +
-    '<button class="btn block" id="swGo">Odeslat žádost</button></div></div></div>'
+    '<button class="btn block" id="swGo">Odeslat žádost</button></div></div>'
   );
 }
 function swMonth(ym, n) {
@@ -527,10 +473,6 @@ function bindSwaps() {
       document.body.removeChild(ta);
       toast(ok ? 'Text zkopírován. Otevřete WhatsApp a vložte ho.' : 'Označte text výše a zkopírujte ho ručně.');
     };
-  if (window.SWSCROLL && $('#swMsg')) {
-    window.SWSCROLL = false;
-    $('#swMsg').scrollIntoView({ block: 'center' });
-  }
   var sb = $('#swGo');
   if (sb)
     sb.onclick = function () {
@@ -577,7 +519,7 @@ function bindSwaps() {
               st +
               ')'
           );
-          window.SWSCROLL = true;
+          S.vymeny = 'aktualni'; // ukázat odeslanou žádost a text pro WhatsApp
           go(S.tab);
         });
     };
@@ -679,6 +621,7 @@ function viewMe() {
   (meZBoot ? Promise.resolve(meZBoot) : call('me'))
     .then(function (m) {
       S.me = m;
+      if (S.vymeny) return viewVymeny();
       var u = m.user;
       setHead(
         'Dobrý den, ' + firstName(u.name),
@@ -729,7 +672,8 @@ function viewMe() {
         esc(num(m.vzs)) +
         ' <small>h</small></div><div class="hint">' +
         (soon ? 'propadne ' + esc(cz(soon.expires)) + ': ' + esc(num(soon.left)) + ' h' : 'nic nepropadá') +
-        '</div></div></div>';
+        '</div></div></div>' +
+        vymenyTlacitko(m.swaps, m.today);
       if (m.lots.length) {
         html +=
           '<h2 class="sec">Volno za svátek po položkách</h2><div class="list">' +
@@ -799,7 +743,7 @@ function viewMe() {
               .join('')
           : '<div class="empty">Zatím žádné pohyby.</div>') +
         '</div>';
-      html += reqsHtml(m.reqs) + swapsHtml(m.swaps) + swapFormHtml();
+      html += reqsHtml(m.reqs);
       html +=
         '<div class="leave-box"><button class="btn sec block" id="btnLeave">Moje dovolená a nepřítomnost</button><div id="leaveOut"></div></div>';
       $('#main').innerHTML = html;
@@ -819,7 +763,9 @@ function viewMe() {
           q.style.display = open ? '' : 'none';
           $('#fpdHint').textContent = open ? 'sbalit ▴' : 'podrobnosti ▾';
         };
-      bindSwaps();
+      $('#btnVymeny').onclick = function () {
+        vymenyOtevri();
+      };
       $('#btnLeave').onclick = function () {
         var o = $('#leaveOut');
         if (o.innerHTML) {

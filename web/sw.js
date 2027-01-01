@@ -10,7 +10,7 @@ var BUILD = 'dev';
 var VERZE = PREFIX + 'v0.5.0|' + BUILD;
 var KOSTRA = [
   './', 'index.html', 'styles.css', 'verze.js', 'config.js', 'api.js', 'pwa.js',
-  'app-zaklad.js', 'app-prihlaseni.js', 'app-ramec.js', 'app-moje.js', 'app-smena.js', 'app-panely.js', 'app-mesic.js', 'app-tisk.js', 'app-velitel.js', 'app-upozorneni.js', 'app.js', 'offline.html',
+  'app-zaklad.js', 'app-prihlaseni.js', 'app-ramec.js', 'app-moje.js', 'app-vymeny.js', 'app-smena.js', 'app-panely.js', 'app-mesic.js', 'app-tisk.js', 'app-velitel.js', 'app-upozorneni.js', 'app.js', 'offline.html',
   'manifest.webmanifest', 'ikony/favicon-64.png', 'ikony/ikona-192.png', 'ikony/ikona-512.png', 'ikony/apple-touch-icon.png', 'ikony/znak-144.png', 'ikony/odznak-96.png'
 ];
 
