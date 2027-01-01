@@ -1556,7 +1556,7 @@ function spravaRender(st) {
       (st.upozorneni
         ? '<label class="f" for="spUpo">Upozornění do telefonu (zapnutých zařízení: ' +
           st.upozorneni.zarizeni +
-          ')</label><select id="spUpo" class="inp">' +
+          ')</label><select id="spUpo" class="sel">' +
           [
             ['vypnuto', 'Vypnutá pro všechny'],
             ['spravci', 'Jen pro správce (zkouška)'],
