@@ -65,6 +65,34 @@ var Api = (function () {
     if (!m.codes[code]) throw new Error('Neznámý kód.');
     return code;
   }
+  /* ===== Upozornění do telefonu (Upozorneni.gs) =====
+   * Akce po úspěšném uložení ohlásí událost; odešle se až po ní (dispatchApi). Autor změny nic nedostane.
+   * Text se ukazuje na zamčené obrazovce: jména ano, důvod nepřítomnosti nikdy. */
+  function hlas(ctx, druh, pids, titulek, text, tag) {
+    if (!ctx.udalosti) return;
+    pids.forEach(function (pid) { if (pid && pid !== ctx.user.id) ctx.udalosti.push({ druh: druh, pid: pid, titulek: titulek, text: text, tag: tag }); });
+  }
+  function kratce(n) { var p = String(n || '').split(',')[0].split(/\s+/).filter(Boolean); return (p[0] || '') + (p[1] ? ' ' + p[1].charAt(0) + '.' : ''); }
+  function idLidi(m, fn) { return m.d.persons.filter(fn).map(function (p) { return p.id; }); }
+  /** Druh zápisu obecně (bez důvodu nepřítomnosti). */
+  function druhZapisu(m, code, target) {
+    var c = m.codes[code] || {};
+    if (code === 'DOPL') return 'doplnění na stanici ' + target;
+    if (c.type === 'Přeřazení') return 'přesun na stanici ' + code;
+    if (c.type === 'Přeřazení směny') return 'službu na jiné směně';
+    return c.type === L.EXTRA_TYPE ? 'hodiny mimo směnu' : 'nepřítomnost';
+  }
+  function hlasZmenu(ctx, pid, sloveso, co, kdy) { hlas(ctx, 'zmena', [pid], 'Změna ve vašem plánu', kratce(ctx.user.name) + ' vám ' + sloveso + ' ' + co + ': ' + kdy + '.', 'zmena-' + kdy); }
+  function hlasVymenu(ctx, q, co) { hlas(ctx, 'vymena', [q.from.pid, q.taker], 'Výměna ' + L.czDate(q.date), kratce(ctx.user.name) + ' ' + co + ' výměnu ' + kratce(q.byName) + ' – ' + kratce(q.takerName) + ' (' + L.czDate(q.date) + ').', 'vymena-' + q.id); }
+  /** Kdo může nabídku výměny převzít (stejná pravidla jako swapTake). */
+  function mohouPrevzit(ctx, q) {
+    var m = ctx.model;
+    return idLidi(m, function (p) {
+      if (p.id === q.from.pid || p.station !== q.to.station || (q.to.shift === '*' ? (q.offShifts || []).indexOf(p.shift) < 0 : p.shift !== q.to.shift) || !needOk(p, q.need)) return false;
+      var pl = vymenaPlan(m, { date: q.date, from: q.from, to: { station: q.to.station, shift: p.shift } });
+      return !(pl.kody && m.shiftCode(p.id, pl.taker.date)) && !kurzOsoby(ctx, p, q.date);
+    });
+  }
   function podleData(x, y) { return x.date < y.date ? -1 : (x.date > y.date ? 1 : 0); }
   function podleJmena(x, y) { return x.name.localeCompare(y.name, 'cs'); }
   function konecCtvrtleti(rok, q) { return rok + (q === 1 ? '-03-31' : q === 2 ? '-06-30' : q === 3 ? '-09-30' : '-12-31'); }
@@ -389,6 +417,7 @@ var Api = (function () {
       if (stret) throw new Error(p.name + ' už má v tomto období ' + (stret.kind === 'Ozdravný pobyt' ? 'ozdravný pobyt ' : 'kurz ') + L.czDate(stret.from) + ' – ' + L.czDate(stret.to) + '.');
       if (k.conflicts.length) throw new Error('Ve dnech kurzu už má ' + p.name + ' zapsáno: ' + k.conflicts.map(function (x) { return L.czDate(x.date) + ' ' + x.code; }).join(', ') + '. Nejdřív to zrušte (výměnu, doplnění, dovolenou, FPD), pak zapište ' + (druh === 'Kurz' ? 'kurz' : 'ozdravný pobyt') + '.');
       var res = ctx.backend.courseAdd(p, od, dd, String(a.note || '').replace(/\s+/g, ' ').trim().slice(0, 120), u.email, druh);
+      hlasZmenu(ctx, p.id, 'zapsal', 'nepřítomnost', L.czDate(od) + ' – ' + L.czDate(dd));
       return { saved: true, row: res.row, plan: k, kind: druh };
     },
 
@@ -400,6 +429,7 @@ var Api = (function () {
       var p = m.d.persons.filter(function (x) { return x.name === k.name; })[0];
       if (!p || !m.canEdit(u, p, ctx.today, null)) throw new Error('K této osobě nemáte oprávnění.');
       ctx.backend.courseCancel(st + '|' + sh, k.row, k.id, u.email);
+      hlasZmenu(ctx, p.id, 'zrušil', 'nepřítomnost', L.czDate(k.from) + ' – ' + L.czDate(k.to));
       return { saved: true };
     },
 
@@ -484,7 +514,7 @@ var Api = (function () {
     },
 
     writeLeave: function (ctx, a) {
-      var uid = ctx.user.id, code = a.code, saved = 0, fails = [], vvs = [];
+      var uid = ctx.user.id, code = a.code, saved = 0, fails = [], vvs = [], dny = [];
       (a.dates || []).forEach(function (d) {
         try {
           ctx.backend.transact(function (data) {
@@ -495,9 +525,10 @@ var Api = (function () {
             if (problem) throw new Error(problem);
             return { add: { date: d, pid: a.pid, code: dc, hours: 0, note: '', target: '', by: u.email } };
           });
-          saved++;
+          saved++; dny.push(L.czDate(d));
         } catch (e) { fails.push(d + ': ' + (e.message || e)); }
       });
+      if (dny.length) hlasZmenu(ctx, a.pid, 'zapsal', 'nepřítomnost', dny.slice(0, 5).join(', ') + (dny.length > 5 ? ' a další' : ''));
       return { saved: saved, fails: fails, vvs: vvs };
     },
 
@@ -524,12 +555,14 @@ var Api = (function () {
       var zad = { date: date, station: st, shift: sh, need: need, forStation: fst, forShift: fsh, to: to, by: u.email, byName: u.name, note: String(a.note || '').slice(0, 200) };
       if (sh === '*') zad.offShifts = off;
       var rec = ctx.backend.transact(function () { return { req: zad }; });
+      hlas(ctx, 'doplneni', idLidi(m, function (p) { return reqHits(nova, p.station, p.shift) && !!p.canWrite; }), 'Žádost o doplnění ' + L.czDate(date), fst + ' ' + fsh + ' hledá doplnění na ' + L.czDay(date) + (need ? ' (' + need.toLowerCase() + ')' : '') + '. Žádá ' + kratce(u.name) + '.', 'doplneni-' + rec.id);
       return { saved: true, id: rec.id };
     },
 
     reqDecide: function (ctx, a) {
       var u = ctx.user, m = ctx.model, q = zadostDoplneni(ctx, a.id);
-      if (a.decision === 'reject') { ctx.backend.transact(function () { return { reqDecide: { id: q.id, status: 'zamítnuto', by: u.email } }; }); return { saved: true }; }
+      var zadatel = idLidi(m, function (x) { return (x.emails || [x.email]).indexOf(q.by) >= 0; });
+      if (a.decision === 'reject') { ctx.backend.transact(function () { return { reqDecide: { id: q.id, status: 'zamítnuto', by: u.email } }; }); hlas(ctx, 'vyrizeno', zadatel, 'Doplnění ' + L.czDate(q.date) + ' zamítnuto', kratce(u.name) + ' zamítl žádost o doplnění směny ' + q.forStation + ' ' + q.forShift + '.', 'doplneni-' + q.id); return { saved: true }; }
       var p = m.persons[a.pid];
       if (!p) throw new Error('Vyberte osobu.');
       if (u.role !== 'Správce' && !reqHits(q, p.station, p.shift)) throw new Error('Vyberte člena směny ' + q.station + ' ' + reqShiftLabel(q) + '.');
@@ -550,6 +583,8 @@ var Api = (function () {
         }
         return { ops: [zapisZaZadost(m2, zapis, u.email), { reqDecide: { id: q.id, status: 'schváleno', by: u.email, pid: p.id } }] };
       });
+      hlas(ctx, 'zmena', [p.id], 'Změna ve vašem plánu', kratce(u.name) + ' vám zapsal ' + (presun ? 'přesun' : 'doplnění') + ' na stanici ' + q.forStation + ': ' + L.czDay(q.date) + '.', 'zmena-' + q.id);
+      hlas(ctx, 'vyrizeno', zadatel, 'Doplnění ' + L.czDate(q.date) + ' schváleno', 'Na směnu ' + q.forStation + ' ' + q.forShift + ' přijde ' + kratce(p.name) + '.', 'doplneni-' + q.id);
       return { saved: true };
     },
 
@@ -566,6 +601,7 @@ var Api = (function () {
         if (otevrenaVymena(ctx.backend, u, date, tst, tsh)) throw new Error('Pro tento den už máte otevřenou výměnu.');
         return { req: { kind: 'vymena', date: date, to: { station: tst, shift: tsh }, from: { station: u.station, shift: u.shift, pid: u.id, name: u.name }, by: u.email, byName: u.name, note: String(a.note || '').slice(0, 200), need: need, offShifts: L.ORDER.filter(function (s) { return s !== m.shiftOn(date); }), okFrom: '', okTo: '', taker: '', takerName: '' } };
       });
+      hlas(ctx, 'nabidka', mohouPrevzit(ctx, rec), 'Nabídka výměny ' + L.czDate(date), kratce(u.name) + ' (' + u.station + ' ' + u.shift + ') hledá výměnu za ' + L.czDay(date) + (need ? ', ' + need.toLowerCase() : '') + '.', 'nabidka-' + rec.id);
       return { saved: true, id: rec.id };
     },
 
@@ -587,6 +623,8 @@ var Api = (function () {
         var others = zadosti(ctx.backend).filter(function (o) { return o.kind === 'vymena' && o.id !== q.id && o.from.pid === q.from.pid && o.date === q.date && o.status === 'čeká'; });
         return { ops: [{ reqPatch: { id: q.id, expect: 'čeká', patch: { status: 'převzato', taker: u.id, takerName: u.name, to: { station: q.to.station, shift: u.shift } } } }].concat(others.map(function (o) { return { reqPatch: { id: o.id, expect: 'čeká', patch: { status: 'zrušeno' } }, volitelne: true }; })) };
       });
+      hlas(ctx, 'vymena', [q.from.pid], 'Výměna převzata', kratce(u.name) + ' převzal vaši výměnu ' + L.czDate(q.date) + '. Teď čeká na schválení editorem.', 'vymena-' + q.id);
+      hlas(ctx, 'schvaleni', idLidi(ctx.model, function (p) { return jeEditorSmeny(p, q.from.station, q.from.shift) || jeEditorSmeny(p, u.station, u.shift); }), 'Výměna ke schválení', kratce(q.byName || q.from.name) + ' – ' + kratce(u.name) + ', ' + L.czDate(q.date) + '.', 'schvaleni-' + q.id);
       return { saved: true };
     },
 
@@ -595,6 +633,7 @@ var Api = (function () {
       if (q.status === 'čeká' || q.status === 'převzato') {
         if (q.from.pid !== u.id) throw new Error('Neschválenou výměnu může zrušit jen ten, kdo o ni požádal.');
         B.transact(function () { return { reqPatch: { id: q.id, expect: q.status, patch: { status: 'zrušeno', cancelledBy: u.email } } }; });
+        if (q.taker) hlasVymenu(ctx, q, 'zrušil');
         return { saved: true };
       }
       if (q.status !== 'schváleno') throw new Error('Výměna už je vyřízena.');
@@ -612,6 +651,7 @@ var Api = (function () {
         ops.push({ reqPatch: { id: q.id, expect: 'schváleno', patch: { status: 'zrušeno', cancelledBy: u.email } } });
         return { ops: ops };
       });
+      hlasVymenu(ctx, q, 'zrušil');
       return { saved: true, removed: removed, errors: [] };
     },
 
@@ -623,6 +663,7 @@ var Api = (function () {
       if (!fromSide && !toSide) throw new Error('Výměnu schvaluje editor směny, ze které nebo na kterou se mění.');
       if (a.decision === 'reject') {
         ctx.backend.transact(function () { return { reqPatch: { id: q.id, expect: 'převzato', patch: { status: 'zamítnuto', decidedBy: u.email } } }; });
+        hlasVymenu(ctx, q, 'zamítl');
         return { saved: true };
       }
       var patch = { status: 'schváleno', decidedBy: u.email };
@@ -655,7 +696,18 @@ var Api = (function () {
           { reqPatch: { id: cur.id, expect: 'převzato', patch: patch } }
         ] };
       });
+      hlasVymenu(ctx, q, 'schválil');
       return { saved: true, done: true };
+    },
+
+    /* Upozornění do telefonu (Upozorneni.gs): nastavení smí každý přihlášený, i Čtenář. */
+    upozorneni: function (ctx) {
+      if (!ctx.backend.upoNastaveni) throw new Error('Upozornění nejsou na tomto serveru dostupná.');
+      return ctx.backend.upoNastaveni(ctx.user, ctx.email, ctx.token);
+    },
+    upozorneniNastav: function (ctx, a) {
+      if (!ctx.backend.upoNastav) throw new Error('Upozornění nejsou na tomto serveru dostupná.');
+      return ctx.backend.upoNastav(ctx.user, ctx.email, ctx.token, a);
     },
 
     /* Správa aplikace (S5): jen role Správce; úkony v Sprava.gs. */
@@ -711,6 +763,7 @@ var Api = (function () {
         if (err) throw new Error(err);
         return { add: { date: a.date, pid: a.pid, code: code, hours: +a.hours || 0, note: String(a.note || '').slice(0, 200), target: a.code === 'DOPL' ? a.target : '', by: u.email } };
       });
+      hlasZmenu(ctx, a.pid, 'zapsal', druhZapisu(ctx.model, code, a.target), L.czDay(a.date));
       var wp = ctx.model.persons[a.pid], wn = String(a.note || '').replace(/\s+/g, ' ').trim().slice(0, 200), noteSaved = false;
       if (wn && wp && rec && isLeave(ctx.model, { id: rec.id, code: code }) && ctx.backend.saveNote) { // poznámka u dovolené se uloží jako poznámka buňky
         try { ctx.backend.saveNote({ id: rec.id, src: 'tab', date: a.date, pid: wp.id, code: code }, wn, ctx.user.email); noteSaved = true; } catch (en) { }
@@ -719,7 +772,7 @@ var Api = (function () {
     },
 
     storno: function (ctx, a) {
-      var uid = ctx.user.id, B = ctx.backend, info = null;
+      var uid = ctx.user.id, B = ctx.backend, info = null, zruseno = null;
       /* Schválená výměna = dva zápisy (kódy „Směna X“ u obou osob, u starších „Výměna“ + doplnění).
        * Storno jednoho z nich zruší celou výměnu: v téže transakci stornuje i protějšek a žádost označí jako zrušenou.
        * Protějšek a žádost jsou volitelné změny – když se nepovedou, storno vybraného zápisu platí a chyba se vrátí v partnerError. */
@@ -730,12 +783,12 @@ var Api = (function () {
         if (!m.canEdit(u, m.persons[r.pid], r.date, r.code === 'DOPL' ? r.target : null)) throw new Error('K tomuto záznamu nemáte oprávnění.');
         if (m.isCourseCode(r.code) && !(r.code === L.OP_KOD && !kurzOsoby(ctx, m.persons[r.pid], r.date))) throw new Error('Zápis patří ke kurzu nebo ozdravnému pobytu. Zrušte ho celý ve Směna → Plán. nepřítomnost → Kurz / Ozdravný pobyt (nebo v tabulce směny na listu KURZY).');
         var ops = [{ storno: r.id, by: u.email }];
-        info = null;
+        info = null; zruseno = r;
         if (r.code === 'Výměna' || r.code === 'DOPL' || /^Směna [ABC]$/.test(r.code)) {
           var q = zadosti(B).filter(function (x) { return x.kind === 'vymena' && x.status === 'schváleno' && stranaVymeny(m, x, r); })[0];
           if (q) {
             var partner = zapisVymeny(m, data.records, q, stranaVymeny(m, q, r) === 'from' ? 'taker' : 'from');
-            info = { partner: partner ? partner.pid : '' };
+            info = { partner: partner ? partner.pid : '', q: q };
             if (partner) ops.push({ storno: partner.id, by: u.email, volitelne: true });
             ops.push({ reqPatch: { id: q.id, expect: 'schváleno', patch: { status: 'zrušeno', cancelledBy: u.email } }, volitelne: true });
           }
@@ -743,6 +796,8 @@ var Api = (function () {
         return ops.length > 1 ? { ops: ops } : ops[0];
       });
       var out = { saved: true };
+      if (info) hlasVymenu(ctx, info.q, 'zrušil');
+      else if (zruseno) hlasZmenu(ctx, zruseno.pid, 'zrušil', druhZapisu(ctx.model, zruseno.code, zruseno.target), L.czDay(zruseno.date));
       if (info) {
         out.swapCancelled = true; out.partner = info.partner;
         if (Array.isArray(res) && info.partner && !res[1]) { out.partnerError = 'Protějšek výměny se nepodařilo stornovat, zkontrolujte ho v tabulce.'; out.partner = ''; }
@@ -796,8 +851,10 @@ var Api = (function () {
       if (!fn) throw new Error('Neznámá akce.');
       if (B.frozen && B.frozen() && ZAPISOVE_AKCE.indexOf(req.action) >= 0) return { ok: false, code: 'FROZEN', error: ZMRAZENI_TEXT };
       if (B.usage) { try { B.usage(user, email, req.action); } catch (eu) { } } // statistika využití (Vyuziti.gs)
-      var out = fn({ user: user, model: model, today: B.today(model), backend: B, token: req.token, email: email }, args);
-      if (req.action === 'me') { out.notice = B.notice || ''; out.user.email = email; out.hasPassword = B.auth.hasPassword(email); }
+      var udalosti = [];
+      var out = fn({ user: user, model: model, today: B.today(model), backend: B, token: req.token, email: email, udalosti: udalosti }, args);
+      if (udalosti.length && B.notify) { try { B.notify(udalosti, data.persons); } catch (en) { try { console.warn('Upozornění neodesláno: ' + en.message); } catch (ew) { } } } // změna už je uložená
+      if (req.action === 'me') { out.notice = B.notice || ''; out.user.email = email; out.hasPassword = B.auth.hasPassword(email); if (B.upoInfo) { try { out.upo = B.upoInfo(user, req.token); } catch (ei) { } } }
       return { ok: true, data: out };
     } catch (e) {
       return chybaOdpoved(e, String((req && req.action) || ''), kdo);
