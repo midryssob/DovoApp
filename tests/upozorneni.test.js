@@ -64,9 +64,11 @@ test('fáze zpřístupnění, osobní volby, odhlášení a neplatný odběr', (
   const { ctx, P, poslano, prihlas } = server(() => odpoved);
   const spr = osoba('Spravce', 'A', { role: 'Správce', canWrite: true }), cl = osoba('Clen', 'B');
   const ud = (pid, druh) => [{ druh: druh || 'nabidka', pid, titulek: 'T', text: 'x' }];
+  assert.strictEqual(ctx.upoStav_(), 'vsichni'); // výchozí (rozhodnutí správce 1. 1. 2027)
+  ctx.upoSprava_({ stav: 'spravci' });
   prihlas('t1', 'spravce@x'); prihlas('t2', 'clen@x');
   ctx.upoNastav_(spr, 'spravce@x', 't1', { op: 'zapnout', sub: telefon('https://fcm.googleapis.com/1').sub });
-  assert.throws(() => ctx.upoNastav_(cl, 'clen@x', 't2', { op: 'zapnout', sub: telefon('https://fcm.googleapis.com/2').sub })); // výchozí: jen správci
+  assert.throws(() => ctx.upoNastav_(cl, 'clen@x', 't2', { op: 'zapnout', sub: telefon('https://fcm.googleapis.com/2').sub })); // fáze jen pro správce
   assert.strictEqual(ctx.upoInfo_(cl, 't2'), null);
   ctx.upoSprava_({ stav: 'vsichni' });
   const t2 = telefon('https://fcm.googleapis.com/2').sub;

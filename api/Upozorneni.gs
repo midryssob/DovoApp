@@ -5,7 +5,7 @@
  * Vlastnosti skriptu:
  *   upz_<otisk tokenu>   odběr zařízení; platí jen dokud platí přihlášení tok_<stejný otisk> (odhlášení, změna hesla a odchod osoby ho zruší)
  *   upv_<otisk e-mailu>  vypnuté druhy upozornění (bez záznamu = vše zapnuto)
- *   UPO_STAV             vypnuto | spravci | vsichni (Správa aplikace); výchozí spravci
+ *   UPO_STAV             vypnuto | spravci | vsichni (Správa aplikace); výchozí vsichni
  *   UPO_VZS              '1' = posílat připomínky propadajících VZS (zapnout až po zapsání VZS PŘEVOD)
  */
 var UPO_DRUHY = [
@@ -20,7 +20,7 @@ var UPO_DRUHY = [
 ];
 var UPO_VZS_DNU = [30, 14], UPO_HODINA = 17;
 
-function upoStav_() { var s = vlastnost_('UPO_STAV'); return ['vypnuto', 'spravci', 'vsichni'].indexOf(s) >= 0 ? s : 'spravci'; }
+function upoStav_() { var s = vlastnost_('UPO_STAV'); return ['vypnuto', 'spravci', 'vsichni'].indexOf(s) >= 0 ? s : 'vsichni'; }
 function upoSmi_(u) { var s = upoStav_(); return s === 'vsichni' || (s === 'spravci' && !!u && u.role === 'Správce'); }
 function upoDruhyPro_(u) {
   return UPO_DRUHY.filter(function (d) { return (!d.editor || u.canWrite) && (!d.vzs || vlastnost_('UPO_VZS') === '1'); });

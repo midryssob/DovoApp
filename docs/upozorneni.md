@@ -10,10 +10,10 @@ Doručení není zaručené (telefon bez signálu, úspora baterie) – nehodí 
 
 ## Nasazení
 1. Sloučit větev `notifikace` do `main`: web se nasadí na hlavní adresu i `/vyvoj/`, server jen na VÝVOJ. Tlačítko Upozornění se ukáže, až když ho zná server.
-2. Actions → „Nasazení serveru DovoApp“ → PROVOZ → schválit. Po nasazení jsou upozornění dostupná **jen správcům**.
+2. Actions → „Nasazení serveru DovoApp“ → PROVOZ → schválit. Po nasazení jsou upozornění hned dostupná **všem** (každý si je na telefonu zapne sám).
 3. Správce na svém telefonu: účet → Upozornění → Zapnout → Poslat zkušební (telefon zamknout). Ověřit iPhone i Android.
 4. Zkouška výměny mezi dvěma správci nebo zápisu provedeného druhým správcem.
-5. Správa aplikace → Upozornění do telefonu → „Pro všechny uživatele“.
+5. Kdyby zkouška selhala: Správa aplikace → Upozornění do telefonu → „Jen pro správce“ nebo „Vypnutá pro všechny“, po opravě zpět „Pro všechny uživatele“.
 6. Po zapsání VZS PŘEVOD tamtéž zapnout připomínky propadajících VZS.
 
 ## Když něco nefunguje

@@ -4,7 +4,7 @@
 - **Nové:** Web Push i na zamčenou obrazovku. Server odesílá přímo z Apps Scriptu (`WebPush.gs`, knihovna `WebPushLib.gs`), bez další služby a bez nového oprávnění Googlu. Popis, postup nasazení a vypnutí: `docs/upozorneni.md`.
 - Akce v `Api.gs` po uložení ohlásí událost (`hlas`), odešle ji `Upozorneni.gs` mimo zámek. Chyba odeslání zápis nezastaví, autor změny nic nedostane, důvod nepřítomnosti se neposílá.
 - Účet → Upozornění: zapnutí na zařízení, osobní volby podle druhu (výchozí vše zapnuto), zkušební upozornění (`web/app-upozorneni.js`).
-- Správa aplikace: vypnuto / jen správci / všichni (výchozí **jen správci**) a připomínky VZS (výchozí vypnuto).
+- Správa aplikace: vypnuto / jen správci / všichni (výchozí **všichni**) a připomínky VZS (výchozí vypnuto).
 - Denní připomínky po 17:00 z časovače `zahrejMezipamet`, bez nového spouštěče.
 - Novinka se ukáže jen tomu, komu jsou upozornění zpřístupněná (`upo: true`). Test `tests/upozorneni.test.js`.
 
