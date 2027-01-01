@@ -893,7 +893,7 @@ function courseSheet(pid, from, kind) {
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
   {
-    d: '2027-01-02',
+    d: '2027-01-01',
     upo: true, // jen komu jsou upozornění zpřístupněná (Správa aplikace)
     t: [
       'Upozornění do telefonu, i na zamčenou obrazovku: účet → Upozornění → „Zapnout na tomto zařízení“. Přijde vám převzetí a schválení výměny, nová nabídka výměny, změna, kterou vám zapsal někdo jiný, a večer předem připomínka vyměněné služby. Editoři navíc dostanou výměny ke schválení a žádosti o doplnění.',
