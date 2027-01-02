@@ -900,6 +900,12 @@ var NOVINKY = [
   {
     d: '2027-01-02',
     t: [
+      'Žádost o výměnu směny si můžete vytisknout předvyplněnou: Moje → Výměny směn → klepněte na převzatou nebo schválenou výměnu → „Vytisknout žádost“. Jména, dny služeb a pracoviště jsou vyplněné, OEČ, podpisy a jejich data doplníte rukou.'
+    ]
+  },
+  {
+    d: '2027-01-02',
+    t: [
       'VVS (volno ve svátek) už nic neodečítá z FPD ani z dříve nadělaného volna za svátek (VZS). Za svátek, kdy máte VVS, se jen nepřipíšou hodiny VZS. Kód VZS se počítá jako dosud.',
       'VZS (volno za svátek) už nejde zapsat na den svátku – ve svátek se zapisuje VVS.'
     ]

@@ -183,8 +183,14 @@ function vymenaSheet(s) {
           return '<button class="' + a[2] + ' block mt" data-vakce="' + a[0] + '">' + a[1] + '</button>';
         })
         .join('') +
+      // Papírová žádost má smysl, až když je známo, kdo směnu převzal.
+      (s.takerName ? '<button class="btn sec block mt" id="vymTisk">Vytisknout žádost</button>' : '') +
       '<button class="btn sec block mt" id="vymZavrit">Zavřít</button>'
   );
+  if (s.takerName)
+    $('#vymTisk').onclick = function () {
+      zadostSheet(s);
+    };
   $('#vymZavrit').onclick = closeSheet;
   Array.prototype.forEach.call(document.querySelectorAll('[data-vakce]'), function (b) {
     b.onclick = function () {

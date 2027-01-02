@@ -210,6 +210,15 @@ label.f { display: block; font-size: 13px; font-weight: 600; color: var(--mute);
 .tk-tab .tk-prvni > * { border-top: 1.4pt solid #000; }
 .tk-pod { background: #ffc7ce; }
 .tk-leg { margin-top: 1mm; font-size: 8pt; } .tk-leg i { font-size: 7pt; line-height: 3.2mm; width: 4mm; margin-left: 3mm; } .tk-leg i:first-child { margin-left: 0; } .tk-leg span { margin-left: 5mm; }
+/* Tisk žádosti o výměnu směny – dvě na A4 na výšku, rozměry podle papírového formuláře (@page přepíná tiskUkaz) */
+.tz-list { width: 190mm; background: #fff; color: #000; color-scheme: light; font: 12pt/7mm Verdana, "DejaVu Sans", Geneva, sans-serif; transform-origin: 0 0; }
+.tz-form { position: relative; height: 138mm; overflow: hidden; }
+.tz-form + .tz-form { border-top: .5pt solid #000; }
+.tz-form h1 { margin: 0; padding-top: 5mm; font-size: 14pt; font-weight: 400; line-height: 7mm; text-align: center; color: #000; }
+.tz-p, .tz-k { position: absolute; white-space: nowrap; }
+.tz-pv { right: 46.5mm; }
+.tz-k { left: 57mm; width: 42mm; height: 7mm; line-height: 6.4mm; padding-left: 1mm; border: .8pt solid #000; box-sizing: border-box; overflow: hidden; }
+.tz-vp { left: 144.5mm; width: 39.5mm; }
 @page { size: A4 landscape; margin: 8mm; }
 @media print {
   html, html[data-theme="dark"] { background: #fff; color-scheme: light; }
@@ -217,4 +226,5 @@ label.f { display: block; font-size: 13px; font-weight: 600; color: var(--mute);
   body.tiskne > *:not(#tisk) { display: none !important; }
   body.tiskne > #tisk { display: block; }
   #tisk .tk-list { width: 100%; min-height: 0; break-inside: avoid; }
+  #tisk .tz-list { break-inside: avoid; }
 }
