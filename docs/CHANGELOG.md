@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2027-01-02 – VVS nesahá na FPD ani na VZS (0.7.1)
+- **Změna pravidla (správce):** VVS (volno ve svátek) znamená jen to, že osobě za ten svátek nevznikne VZS. Neubírá dřív nadělané VZS ani FPD. Dosud čerpalo 16 h z VZS a chybějící hodiny strhlo z FPD.
+- VZS (volno za svátek) beze změny: 16 h z VZS od nejstarších, chybějící z FPD.
+- `Logic.gs` (`_pruchod`), testy `tests/ledger.test.js` a `tests/vzs-prevod.test.js`. Stejná změna je v tabulkách DovoTab (SPRÁVCE, listy TOKY a VZS).
+
 ## 2027-01-01 – obrazovka Výměny směn (web)
 - Moje: pod dlaždicemi tlačítko „Výměny směn“ se souhrnem a počtem výměn čekajících na uživatele. Seznam výměn a formulář žádosti se z Moje přesunuly na novou obrazovku (`web/app-vymeny.js`) s částmi Aktuální, Schválené a Nová žádost.
 - U výměny je vidět, kterou službu uživatel předá a kterou odslouží. Nepřevzatá žádost na den, který už minul, se v seznamu neukazuje; převzatá ano, aby ji editor mohl schválit zpětně.

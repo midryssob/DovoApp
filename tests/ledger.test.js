@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert');
 const { nactiServer } = require('./_gs');
 const { Logic } = nactiServer(['Logic.gs']);
 
-/* Původní algoritmus (do 6. 12. 2026) jako referenční výpočet; od 22. 12. 2026 propadá VZS až po dni propadnutí. */
+/* Původní algoritmus (do 6. 12. 2026) jako referenční výpočet; od 22. 12. 2026 propadá VZS až po dni propadnutí; od 2. 1. 2027 VVS nečerpá VZS ani FPD. */
 function ledgerReference(m, p, upTo) {
   const L = Logic, y = m.s.year, start = m.yearStart(), end = m.yearEnd();
   let fpd = +p.fpd0 || 0, lots = [], expired = 0, dovUsed = 0; const hist = [];
@@ -20,7 +20,8 @@ function ledgerReference(m, p, upTo) {
       if (m.isExtra(r)) { fpd += +r.hours; hist.push({ date: d, text: code.desc + ' (mimo směnu)', fpd: +r.hours }); return; }
       if (code.dov) { dovUsed++; hist.push({ date: d, text: code.desc, dov: -1 }); }
       if (code.fpd) { fpd += code.fpd; hist.push({ date: d, text: code.desc, fpd: code.fpd }); }
-      if (r.code === 'VZS' || r.code === 'VVS') {
+      if (r.code === 'VVS') hist.push({ date: d, text: code.desc });
+      if (r.code === 'VZS') {
         let need = m.s.shiftHours;
         lots.forEach((l) => { const t = Math.min(l.left, need); l.left -= t; need -= t; });
         lots = lots.filter((l) => l.left > 0);

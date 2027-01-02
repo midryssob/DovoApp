@@ -149,7 +149,9 @@ var Logic = (function () {
         if (self.isExtra(r)) { fpd += +r.hours; hist.push({ date: d, text: code.desc + ' (mimo směnu)', fpd: +r.hours }); return; }
         if (code.dov) { dovUsed++; hist.push({ date: d, text: code.desc, dov: -1 }); }
         if (code.fpd) { fpd += code.fpd; hist.push({ date: d, text: code.desc, fpd: code.fpd }); }
-        if (r.code === 'VZS' || r.code === 'VVS') {
+        // VVS (volno ve svátek, 2. 1. 2027): za ten svátek jen nevznikne VZS; z dřívějších VZS ani z FPD nic neubírá (stejně jako tabulky).
+        if (r.code === 'VVS') hist.push({ date: d, text: code.desc });
+        if (r.code === 'VZS') {
           var need = self.s.shiftHours;
           lots.forEach(function (l) { var t = Math.min(l.left, need); l.left -= t; need -= t; });
           lots = lots.filter(function (l) { return l.left > 0; });

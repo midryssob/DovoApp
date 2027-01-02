@@ -898,6 +898,12 @@ function courseSheet(pid, from, kind) {
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
   {
+    d: '2027-01-02',
+    t: [
+      'VVS (volno ve svátek) už nic neodečítá z FPD ani z dříve nadělaného volna za svátek (VZS). Za svátek, kdy máte VVS, se jen nepřipíšou hodiny VZS. Kód VZS se počítá jako dosud.'
+    ]
+  },
+  {
     d: '2027-01-01',
     t: [
       'Výměny směn mají vlastní obrazovku: na stránce Moje klepněte pod dlaždicemi na „Výměny směn“. Najdete tam aktuální žádosti a nabídky, schválené výměny a formulář nové žádosti. Číslo na tlačítku ukazuje, kolik výměn čeká na vás.',

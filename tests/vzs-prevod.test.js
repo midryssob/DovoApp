@@ -35,14 +35,26 @@ test('čerpání bere nejdřív převedené hodiny, chybějící jdou z FPD', ()
   assert.strictEqual(stav(malo, '2027-01-05').fpd - stav(bez, '2027-01-05').fpd, -6);
 });
 
-test('v den propadnutí jde čerpat: služba 26. 12. → VVS 26. 3. (Velký pátek, směna B)', () => {
-  const prev = [{ date: '2026-12-26', hours: 15 }], m = model('B', prev, [['2027-03-26', 'VVS']]), bez = model('B', prev);
+test('v den propadnutí jde čerpat: služba 26. 12. → VZS 26. 3.', () => {
+  const prev = [{ date: '2026-12-26', hours: 15 }], m = model('B', prev, [['2027-03-26', 'VZS']]), bez = model('B', prev);
   assert.strictEqual(m.shiftOn('2027-03-26'), 'B');
   assert.strictEqual(stav(m, '2027-03-26').expired, 0);
   assert.ok(!stav(m, '2027-03-27').lots.some((l) => l.date === '2026-12-26'));
   assert.strictEqual(stav(m, '2027-03-27').expired, 0);
   assert.strictEqual(stav(m, '2027-03-27').fpd, stav(bez, '2027-03-27').fpd); // 15 h z převodu + 1 h z 1. 1.
   assert.strictEqual(stav(m, '2027-03-27').lots.find((l) => l.date === '2027-01-01').left, 14);
+});
+
+test('VVS: za svátek nevznikne VZS, dřívější VZS a FPD zůstanou (2. 1. 2027)', () => {
+  const sloty = (m, d) => plain(stav(m, d).lots.map((l) => [l.date, l.left]));
+  // bez jakýchkoli VZS: FPD se nemění (dřív −16 h)
+  const nic = model('B', [], [['2027-01-01', 'VVS']]), bezNic = model('B', []);
+  assert.strictEqual(stav(nic, '2027-01-02').fpd, stav(bezNic, '2027-01-02').fpd);
+  assert.strictEqual(stav(nic, '2027-01-02').vzs, 0);
+  assert.ok(stav(bezNic, '2027-01-02').vzs > 0);
+  // s dřívějšími VZS: zůstanou celé, nepřibude jen svátek s VVS
+  const ma = model('B', [{ date: '2026-12-26', hours: 15 }], [['2027-01-01', 'VVS']]);
+  assert.deepStrictEqual(sloty(ma, '2027-01-02'), [['2026-12-26', 15]]);
 });
 
 test('čtení listu VZS PŘEVOD', () => {
