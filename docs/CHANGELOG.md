@@ -1,5 +1,9 @@
 # CHANGELOG – DovoApp
 
+## 2027-01-02 – VZS nelze zapsat na den svátku (0.7.2)
+- **Nové pravidlo (správce):** `validate` odmítne kód VZS na den svátku, v nabídce kódů se ten den neukazuje. Ve svátek patří VVS. Tabulky DovoTab hlásí totéž v řádku Kontrola zápisu („VZS ve svátek – zapište VVS.“).
+- Test v `tests/vzs-prevod.test.js`.
+
 ## 2027-01-02 – VVS nesahá na FPD ani na VZS (0.7.1)
 - **Změna pravidla (správce):** VVS (volno ve svátek) znamená jen to, že osobě za ten svátek nevznikne VZS. Neubírá dřív nadělané VZS ani FPD. Dosud čerpalo 16 h z VZS a chybějící hodiny strhlo z FPD.
 - VZS (volno za svátek) beze změny: 16 h z VZS od nejstarších, chybějící z FPD.

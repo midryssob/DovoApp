@@ -900,7 +900,8 @@ var NOVINKY = [
   {
     d: '2027-01-02',
     t: [
-      'VVS (volno ve svátek) už nic neodečítá z FPD ani z dříve nadělaného volna za svátek (VZS). Za svátek, kdy máte VVS, se jen nepřipíšou hodiny VZS. Kód VZS se počítá jako dosud.'
+      'VVS (volno ve svátek) už nic neodečítá z FPD ani z dříve nadělaného volna za svátek (VZS). Za svátek, kdy máte VVS, se jen nepřipíšou hodiny VZS. Kód VZS se počítá jako dosud.',
+      'VZS (volno za svátek) už nejde zapsat na den svátku – ve svátek se zapisuje VVS.'
     ]
   },
   {

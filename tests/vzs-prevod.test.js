@@ -57,6 +57,17 @@ test('VVS: za svátek nevznikne VZS, dřívější VZS a FPD zůstanou (2. 1. 20
   assert.deepStrictEqual(sloty(ma, '2027-01-02'), [['2026-12-26', 15]]);
 });
 
+test('VZS nelze zapsat na den svátku, VVS jen na svátek (2. 1. 2027)', () => {
+  const m = model('B', []), p = m.persons.P, u = { id: 'S', name: 'S', role: 'admin', opr: 'Editor' };
+  m.canEdit = () => true;
+  const bezny = ['2027-01-04', '2027-01-07'].find((d) => m.shiftOn(d) === 'B' && !m.isHol(d));
+  assert.match(m.validate(u, p, '2027-01-01', 'VZS', 0, null), /VVS/);
+  assert.strictEqual(m.validate(u, p, '2027-01-01', 'VVS', 0, null), '');
+  assert.strictEqual(m.validate(u, p, bezny, 'VZS', 0, null), '');
+  assert.deepStrictEqual(plain(m.allowedCodes(u, p, '2027-01-01').map((c) => c.code)), ['VVS']);
+  assert.deepStrictEqual(plain(m.allowedCodes(u, p, bezny).map((c) => c.code)), ['VZS']);
+});
+
 test('čtení listu VZS PŘEVOD', () => {
   const ctx = nactiServer(['Data.gs'], { SPRAVCE_ID_DEFAULT: 'x', TZ: 'Europe/Prague' });
   ctx.serialDate_ = (v) => new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);

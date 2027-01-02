@@ -282,6 +282,7 @@ var Logic = (function () {
     var ex = this.shiftCode(p.id, date);
     if (ex) return 'Na tento den už je zapsán kód „' + ex.code + '“. Nejdřív ho stornujte.';
     if (code === 'VVS' && !this.isHol(date)) return 'VVS lze zapsat jen ve službě připadající na svátek.';
+    if (code === 'VZS' && this.isHol(date)) return 'VZS nelze zapsat na den svátku. Ve svátek se zapisuje VVS (volno ve svátek).';
     if (c.type === 'Přeřazení směny' && code === 'Směna ' + p.shift) return 'Osoba už je na směně ' + p.shift + '.';
     if (c.type === 'Přeřazení' && code === p.station) return 'Osoba už je na stanici ' + p.station + '.';
     if (c.dov && this.ledger(p, this.yearEnd()).dovLeft < 1) return 'Nárok na dovolenou je vyčerpán.';
