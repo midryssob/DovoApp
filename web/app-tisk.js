@@ -252,7 +252,8 @@ function tiskSheet(station, smena, ym) {
 }
 
 /* ---------- žádost o výměnu směny ----------
- * Papírový formulář ÚO Chrudim: dvě stejné žádosti na jedné A4 na výšku, mezi nimi čára k rozstřižení.
+ * Papírový formulář ÚO Chrudim: dvě žádosti na jedné A4 na výšku, mezi nimi čára k rozstřižení. Horní je za žadatele,
+ * dolní za toho, kdo výměnu převzal – jména i dny jsou v ní prohozené.
  * Aplikace předvyplní jména a dny služeb; OEČ, podpisy a jejich data se doplňují rukou. */
 var ZADOST_PRACOVISTE = 'ÚO Chrudim'; // územní odbor – stejný pro všechny stanice
 var ZADOST_STRANA = '@page { size: A4 portrait; margin: 10mm; }';
@@ -264,14 +265,17 @@ function zadostJmeno(n) {
 function zadostDen(ds) {
   return ds ? +ds.slice(8) + '. ' + +ds.slice(5, 7) + '. ' + ds.slice(0, 4) : '';
 }
-/* Výměna ze serveru (swapsFor) → pole formuláře. Řádná směna = den, který žadatel předává; odsloužená = den, kdy za to slouží. */
+/* Výměna ze serveru (swapsFor) → [žádost žadatele, žádost přebírajícího]. Řádná směna = den, který dotyčný předává;
+ * odsloužená = den, kdy za to slouží; slouzi = kdo ho v řádné směně zastoupí. */
 function zadostData(s) {
-  return {
-    zadatel: zadostJmeno(s.byName),
-    radna: zadostDen(s.date),
-    odslouzena: zadostDen(s.ret),
-    slouzi: zadostJmeno(s.takerName)
-  };
+  var a = zadostJmeno(s.byName),
+    b = zadostJmeno(s.takerName),
+    den = zadostDen(s.date),
+    ret = zadostDen(s.ret);
+  return [
+    { zadatel: a, radna: den, odslouzena: ret, slouzi: b },
+    { zadatel: b, radna: ret, odslouzena: den, slouzi: a }
+  ];
 }
 /* Jeden formulář; rozměry v mm podle papírové předlohy. */
 function zadostHtml(z) {
@@ -316,17 +320,16 @@ function zadostHtml(z) {
   );
 }
 function zadostSheet(s) {
-  var z = zadostData(s),
-    form = zadostHtml(z);
+  var z = zadostData(s);
   openSheet(
     '<h3>Tisk žádosti o výměnu</h3><div class="sh-sub">' +
-      esc([z.zadatel, z.slouzi].filter(Boolean).join(' ↔ ')) +
+      esc(z[0].zadatel + ' ↔ ' + z[1].zadatel) +
       '</div><div id="tkNahled" class="tk-nahled"></div>' +
-      '<p class="muted" style="font-size:13px;margin:8px 0">Dvě stejné žádosti na jedné straně A4. OEČ, podpisy a jejich data doplňte rukou.' +
-      (z.odslouzena ? '' : ' Den odsloužené směny aplikace u této výměny nezná, doplňte ho také.') +
+      '<p class="muted" style="font-size:13px;margin:8px 0">Dvě žádosti na jedné straně A4, pro každého z vyměňujících jedna. OEČ, podpisy a jejich data doplňte rukou.' +
+      (s.ret ? '' : ' Den druhé služby aplikace u této výměny nezná, doplňte ho v obou žádostech také.') +
       '</p><button class="btn block" id="tkTisk">Vytisknout</button><button class="btn sec block mt" id="tkZavri">Zavřít</button>'
   );
-  tiskUkaz(form + form, 'tz-list', ZADOST_STRANA);
+  tiskUkaz(z.map(zadostHtml).join(''), 'tz-list', ZADOST_STRANA);
   $('#tkZavri').onclick = closeSheet;
   $('#tkTisk').onclick = function () {
     tiskPriprav();

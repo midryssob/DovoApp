@@ -1,8 +1,8 @@
 # CHANGELOG – DovoApp
 
 ## 2027-01-02 – tisk žádosti o výměnu směny (web)
-- Podrobnosti výměny: u převzaté a schválené výměny tlačítko „Vytisknout žádost“ – náhled a tisk papírového formuláře „Žádost o výměnu směny“, dvě stejné žádosti na A4 na výšku.
-- Předvyplní se žadatel, řádná směna (`date`), odsloužená směna (`ret`), kdo slouží (`takerName`) a pracoviště „ÚO Chrudim“. OEČ, podpisy a jejich data zůstávají prázdné. Mezi stanicemi a na přelomu roku server druhý den nezná, kolonka zůstane prázdná.
+- Podrobnosti výměny: u převzaté a schválené výměny tlačítko „Vytisknout žádost“ – náhled a tisk papírového formuláře „Žádost o výměnu směny“, dvě žádosti na A4 na výšku: horní za žadatele, dolní za přebírajícího (jména i dny prohozené).
+- Předvyplní se jména (`byName`, `takerName`), řádná a odsloužená směna (`date`, `ret`) a pracoviště „ÚO Chrudim“. OEČ, podpisy a jejich data zůstávají prázdné. Mezi stanicemi a na přelomu roku server druhý den nezná, jeho kolonka zůstane v obou žádostech prázdná.
 - `web/app-tisk.js` (`zadostSheet`, `zadostHtml`), náhled společný s tiskem měsíce (`tiskUkaz`, přepíná i `@page`). Server beze změny. Test `tests/tisk-zadost.test.js`.
 
 ## 2027-01-02 – VZS nelze zapsat na den svátku (0.7.2)
