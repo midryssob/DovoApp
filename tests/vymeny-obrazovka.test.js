@@ -38,3 +38,10 @@ test('tlačítko: bez výměn nabízí žádost, text od uživatele je ošetřen
   assert.match(ctx.vymenyTlacitko([v('n', { canTake: true })], DNES), /class="pocet"[^>]*>1</);
   assert.ok(!ctx.vymenaPolozka(v('n', { canTake: true, note: '<img src=x>' })).includes('<img'));
 });
+
+test('tisk žádosti: jen u převzaté a schválené výměny, nad tlačítkem pro zrušení', () => {
+  const h = ctx.vymenaPolozka(v('m', { mine: true, status: 'převzato', takerName: 'Malý Petr', canCancel: true }));
+  assert.ok(h.indexOf('data-stisk="m"') > 0 && h.indexOf('data-stisk="m"') < h.indexOf('data-scancel2="m"'));
+  assert.ok(ctx.vymenaPolozka(v('s', { taken: true, status: 'schváleno', takerName: 'Malý Petr' })).includes('data-stisk'));
+  assert.ok(!ctx.vymenaPolozka(v('c', { mine: true, canCancel: true })).includes('data-stisk'));
+});

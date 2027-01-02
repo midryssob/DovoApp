@@ -1,7 +1,7 @@
 # CHANGELOG – DovoApp
 
 ## 2027-01-02 – tisk žádosti o výměnu směny (web)
-- Podrobnosti výměny: u převzaté a schválené výměny tlačítko „Vytisknout žádost“ – náhled a tisk papírového formuláře „Žádost o výměnu směny“, dvě žádosti na A4 na výšku: horní za žadatele, dolní za přebírajícího (jména i dny prohozené).
+- Obrazovka Výměny směn: u převzaté a schválené výměny tlačítko „Vytisknout žádost“ (nad tlačítky Zrušit / Schválit) – náhled a tisk papírového formuláře „Žádost o výměnu směny“, dvě žádosti na A4 na výšku: horní za žadatele, dolní za přebírajícího (jména i dny prohozené).
 - Předvyplní se jména (`byName`, `takerName`), řádná a odsloužená směna (`date`, `ret`) a pracoviště „ÚO Chrudim“. OEČ, podpisy a jejich data zůstávají prázdné. Mezi stanicemi a na přelomu roku server druhý den nezná, jeho kolonka zůstane v obou žádostech prázdná.
 - `web/app-tisk.js` (`zadostSheet`, `zadostHtml`), náhled společný s tiskem měsíce (`tiskUkaz`, přepíná i `@page`). Server beze změny. Test `tests/tisk-zadost.test.js`.
 

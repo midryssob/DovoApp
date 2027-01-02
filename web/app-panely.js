@@ -900,7 +900,7 @@ var NOVINKY = [
   {
     d: '2027-01-02',
     t: [
-      'Žádost o výměnu směny si můžete vytisknout předvyplněnou: Moje → Výměny směn → klepněte na převzatou nebo schválenou výměnu → „Vytisknout žádost“. Na stránce jsou dvě žádosti, pro každého z vyměňujících jedna. Jména, dny služeb a pracoviště jsou vyplněné, OEČ, podpisy a jejich data doplníte rukou.'
+      'Žádost o výměnu směny si můžete vytisknout předvyplněnou: Moje → Výměny směn → u převzaté nebo schválené výměny klepněte na „Vytisknout žádost“. Na stránce jsou dvě žádosti, pro každého z vyměňujících jedna. Jména, dny služeb a pracoviště jsou vyplněné, OEČ, podpisy a jejich data doplníte rukou.'
     ]
   },
   {

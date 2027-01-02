@@ -114,6 +114,8 @@ function vymenaPolozka(s) {
         : s.canCancel
           ? '<button class="btn sec" data-scancel2="' + id + '">Zrušit výměnu</button>'
           : '';
+  // Papírová žádost má smysl, až když je známo, kdo směnu převzal; tlačítko je na vlastním řádku nad ostatními.
+  var tisk = s.takerName ? '<div class="vym-akce"><button class="btn sec" data-stisk="' + id + '">Vytisknout žádost</button></div>' : '';
   return (
     vymenaRadek(s) +
     '<div class="main"><div class="vym-hl"><div class="t">' +
@@ -127,6 +129,7 @@ function vymenaPolozka(s) {
       })
       .join('') +
     '<div class="vic">Podrobnosti ›</div></div>' +
+    tisk +
     (akce ? '<div class="vym-akce">' + akce + '</div>' : '') +
     '</div>'
   );
@@ -191,6 +194,14 @@ function viewVymeny() {
     };
   });
   bindSwaps();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-stisk]'), function (b) {
+    b.onclick = function () {
+      var s = S.me.swaps.filter(function (x) {
+        return String(x.id) === b.getAttribute('data-stisk');
+      })[0];
+      if (s) zadostSheet(s);
+    };
+  });
 }
 function vymenyOtevri(cast) {
   S.vymeny = cast || 'aktualni';
