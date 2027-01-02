@@ -8,6 +8,7 @@ Pravidlo (správce, 21. 12. 2026), pro každý měsíc, do kterého kurz zasahuj
 - **Sobota po kurzu končícím v pátek**: pokud na ni připadá služba, je to omluvená nepřítomnost bez hodin (v ZÁPIS K, nepočítá se do S). Neděle už je běžná.
 - Délka kurzu libovolná (týdenní, třítýdenní…).
 - **Ozdravný pobyt** (od 22. 12. 2026) se počítá stejně **kromě svátků**: od 2. 1. 2027 se svátek ve všední den počítá do N (7,5 h FPD) a VZS nevzniká; svátek o víkendu nic. V listu KURZY sloupec M Druh = „Ozdravný pobyt“; v ZÁPIS se zapíše OP, na kartě FPD „OP FPD“ („OP VZS“ se od 2. 1. 2027 nezapisuje).
+- **Sport** (soustředění sportovního družstva, od 2. 1. 2027) se počítá úplně stejně jako kurz včetně svátků. V listu KURZY sloupec M Druh = „Sport“; v ZÁPIS se zapíše Sport, na kartě FPD „Sport FPD“ / „Sport VZS“. Jednotlivé ruční zápisy Sport v ZÁPIS zůstávají bez hodin.
 
 ## Kde se kurz zapisuje
 

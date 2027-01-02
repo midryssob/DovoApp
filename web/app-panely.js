@@ -266,7 +266,7 @@ function codeSheet(pid, date, target) {
       if (!c.allowed.length) html += '<div class="note">Na tento den nelze osobě zapsat žádný kód.</div>';
       else if (!target)
         html +=
-          '<div class="grp">Kurz / ozdravný pobyt</div><button class="btn sec block" id="kurzOd">Kurz nebo OP od–do (od ' +
+          '<div class="grp">Kurz / ozdravný pobyt / Sport</div><button class="btn sec block" id="kurzOd">Kurz, OP nebo Sport od–do (od ' +
           esc(czd(c.date)) +
           ')</button>';
       sheetBody(html);
@@ -739,7 +739,7 @@ function kurzNahledHtml(k) {
     (k.vzs.length
       ? '<div>VZS za svátek ve všední den: <b>+' + esc(num(k.vzsHours)) + ' h</b> (' + esc(k.vzs.map(czd).join(', ')) + ')</div>'
       : '') +
-    '<div class="muted" style="font-size:13px;margin-top:4px">Služby v té době (K / OP): ' +
+    '<div class="muted" style="font-size:13px;margin-top:4px">Služby v té době: ' +
     (k.services.length ? esc(k.services.map(czd).join(', ')) : 'žádná') +
     (k.saturday ? '<br>Sobota ' + esc(czd(k.saturday)) + ' po skončení: omluvená nepřítomnost (bez hodin).' : '') +
     (k.cut ? '<br>Kurz je zkrácen na evidovaný rok – část v dalším roce tabulky zapíšou samy po přechodu roku.' : '') +
@@ -759,7 +759,7 @@ function kurzNahledHtml(k) {
   );
 }
 function courseSheet(pid, from, kind) {
-  loadingSheet('Kurz / ozdravný pobyt');
+  loadingSheet('Kurz / ozdravný pobyt / Sport');
   Promise.all([call('people'), call('courses')])
     .then(function (r) {
       var people = r[0].filter(function (p) {
@@ -770,10 +770,12 @@ function courseSheet(pid, from, kind) {
         d0 = from || S.date,
         od = d0 >= y + '-01-01' && d0 <= y + '-12-31' ? d0 : y + '-01-01';
       sheetBody(
-        '<h3>Kurz / ozdravný pobyt</h3><div class="sh-sub">Za každý měsíc se do FPD zapíše N × 7,5 h (Po–Pá) − S × 16 h (služby v té době). Svátek ve všední den: u kurzu 7,5 h VZS, u ozdravného pobytu 7,5 h FPD jako běžný den. Svátek o víkendu nic. Když to končí v pátek, sobota po něm je omluvená nepřítomnost bez hodin. Do dnů služby se zapíše K (kurz) nebo OP (ozdravný pobyt).</div>' +
+        '<h3>Kurz / ozdravný pobyt / Sport</h3><div class="sh-sub">Za každý měsíc se do FPD zapíše N × 7,5 h (Po–Pá) − S × 16 h (služby v té době). Svátek ve všední den: u kurzu a Sportu 7,5 h VZS, u ozdravného pobytu 7,5 h FPD jako běžný den. Svátek o víkendu nic. Když to končí v pátek, sobota po něm je omluvená nepřítomnost bez hodin. Do dnů služby se zapíše K (kurz), OP (ozdravný pobyt) nebo Sport (soustředění).</div>' +
           '<label class="f">Druh</label><select class="sel" id="kdr"><option value="Kurz">Kurz</option><option value="Ozdravný pobyt"' +
           (kind === 'Ozdravný pobyt' ? ' selected' : '') +
-          '>Ozdravný pobyt</option></select>' +
+          '>Ozdravný pobyt</option><option value="Sport"' +
+          (kind === 'Sport' ? ' selected' : '') +
+          '>Sport – soustředění</option></select>' +
           '<label class="f">Osoba</label><select class="sel" id="kp">' +
           people
             .map(function (p) {
@@ -805,7 +807,7 @@ function courseSheet(pid, from, kind) {
           '<label class="f">Poznámka (název kurzu, místo pobytu)</label><input class="inp" id="kn" maxlength="120">' +
           '<div id="knahled"></div>' +
           '<div class="row2"><button class="btn sec" id="kbk">Zavřít</button><button class="btn" id="kok">Zapsat</button></div><div id="kmsg"></div>' +
-          '<h2 class="sec">Kurzy a ozdravné pobyty směny ' +
+          '<h2 class="sec">Kurzy, ozdravné pobyty a Sport směny ' +
           esc(kurzy.station + ' ' + kurzy.shift) +
           '</h2>' +
           (kurzy.list.length
@@ -816,7 +818,7 @@ function courseSheet(pid, from, kind) {
                     '<div class="item"><div class="main"><div class="t">' +
                     esc(k.name) +
                     ' · ' +
-                    (k.kind === 'Ozdravný pobyt' ? 'OP · ' : 'kurz · ') +
+                    (k.kind === 'Ozdravný pobyt' ? 'OP · ' : k.kind === 'Sport' ? 'Sport · ' : 'kurz · ') +
                     esc(k.day) +
                     '</div><div class="s" style="white-space:normal">' +
                     esc(k.cancelled ? 'Zrušeno' : k.status || 'Čeká na zpracování') +
@@ -835,7 +837,7 @@ function courseSheet(pid, from, kind) {
                 })
                 .join('') +
               '</div>'
-            : '<div class="muted">Žádné kurzy ani ozdravné pobyty.</div>')
+            : '<div class="muted">Žádné kurzy, ozdravné pobyty ani soustředění.</div>')
       );
       var t = null;
       function nahled() {
@@ -867,7 +869,10 @@ function courseSheet(pid, from, kind) {
         call('courseAdd', { pid: $('#kp').value, from: $('#kod').value, to: $('#kdo').value, note: $('#kn').value, kind: druh })
           .then(function () {
             closeSheet();
-            toast((druh === 'Kurz' ? 'Kurz zapsán. Tabulky doplní K' : 'Ozdravný pobyt zapsán. Tabulky doplní OP') + ' a FPD do 1–2 minut.');
+            toast(
+              ({ 'Ozdravný pobyt': 'Ozdravný pobyt zapsán. Tabulky doplní OP', Sport: 'Soustředění zapsáno. Tabulky doplní Sport' }[druh] || 'Kurz zapsán. Tabulky doplní K') +
+                ' a FPD do 1–2 minut.'
+            );
             go(S.tab);
           })
           .catch(function (e) {
@@ -877,7 +882,7 @@ function courseSheet(pid, from, kind) {
       };
       Array.prototype.forEach.call(document.querySelectorAll('[data-kz]'), function (b) {
         b.onclick = function () {
-          if (!window.confirm('Zrušit? Tabulky odeberou K/OP i řádky FPD a VZS.')) return;
+          if (!window.confirm('Zrušit? Tabulky odeberou K/OP/Sport i řádky FPD a VZS.')) return;
           b.disabled = true;
           call('courseCancel', { station: kurzy.station, shift: kurzy.shift, row: +b.getAttribute('data-kz'), id: b.getAttribute('data-kid') })
             .then(function () {
@@ -898,6 +903,12 @@ function courseSheet(pid, from, kind) {
 
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
+  {
+    d: '2027-01-02',
+    t: [
+      'Soustředění sportovního družstva se nově zapisuje od–do a počítá stejně jako kurz: Směna → Plán. nepřítomnost → Sport. Za měsíc N × 7,5 h (Po–Pá) − S × 16 h (služby) do FPD, svátek ve všední den 7,5 h VZS. Do dnů služby se zapíše Sport. Dřívější jednotlivé zápisy Sport se nemění.'
+    ]
+  },
   {
     d: '2027-01-02',
     t: [
@@ -1342,7 +1353,8 @@ function planSheet(station, shift, ym0) {
             ['D 1', 'Dovolená'],
             ['Nemoc', 'Nemoc'],
             ['@Kurz', 'Kurz (od–do)'],
-            ['@Ozdravný pobyt', 'Ozdravný pobyt (od–do)']
+            ['@Ozdravný pobyt', 'Ozdravný pobyt (od–do)'],
+            ['@Sport', 'Sport – soustředění (od–do)']
           ]
             .map(function (t) {
               return '<option value="' + t[0] + '">' + esc(t[1]) + '</option>';
@@ -1358,7 +1370,7 @@ function planSheet(station, shift, ym0) {
       };
       $('#ltype').onchange = function () {
         if (this.value.charAt(0) === '@') {
-          // kurz a ozdravný pobyt se plánují jako celek od–do (list KURZY), ne po dnech
+          // kurz, ozdravný pobyt a soustředění (Sport) se plánují jako celek od–do (list KURZY), ne po dnech
           var od = st.ym && st.ym + '-01' > S.date ? st.ym + '-01' : S.date;
           courseSheet(st.pid, od, this.value.slice(1));
           return;

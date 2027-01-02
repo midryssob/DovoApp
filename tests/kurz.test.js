@@ -117,3 +117,35 @@ test('ozdravný pobyt: svátek ve všední den jde do FPD, VZS nevzniká, o vík
   assert.strictEqual(vik.months.reduce((s, o) => s + o.N, 0), 10);
   assert.strictEqual(vik.vzs.length, 0);
 });
+
+test('Sport (soustředění) od–do: stejná pravidla jako kurz; jednotlivý Sport zůstává (2. 1. 2027)', () => {
+  const data = (records) => ({
+    settings: { year: 2027, anchorShift: 'B', anchorDate: '2027-01-01', shiftHours: 16, dayHours: 7.5, leave: 14 },
+    codes: [{ code: 'Sport', desc: 'Soustředění', type: 'Mimořádná přítomnost', fpd: 0, dov: 0, abs: 1 }],
+    holidays: [{ date: '2027-03-26', name: 'Velký pátek' }],
+    persons: [{ id: 'P', name: 'Novák', station: 'Chrudim', shift: 'A' }], records
+  });
+  const m = new Logic.Model(data([])), p = m.persons.P;
+  const js = (x) => JSON.stringify(x);
+  assert.strictEqual(js(m.kurzPlan(p, '2027-03-22', '2027-04-09', 'Sport')), js(m.kurzPlan(p, '2027-03-22', '2027-04-09', 'Kurz')));
+  assert.strictEqual(Logic.kurzDruh('Sport'), 'Sport');
+  assert.strictEqual(Logic.kurzDruh(''), 'Kurz');
+  assert.strictEqual(Logic.kurzDruh('toString'), 'Kurz');
+  const s = new Logic.Model(data([
+    { id: '1', pid: 'P', date: '2027-03-22', code: 'Sport FPD', hours: -8.5 },
+    { id: '2', pid: 'P', date: '2027-03-26', code: 'Sport VZS', hours: 7.5 },
+    { id: '3', pid: 'P', date: '2027-03-23', code: 'Sport', hours: 0 }
+  ])).ledger(p, '2027-03-31'), bez = m.ledger(p, '2027-03-31');
+  assert.strictEqual(s.fpd - bez.fpd, -8.5);
+  assert.strictEqual(s.vzs - bez.vzs, 7.5);
+  // ručně přepsaný kód na kartě FPD se zápornými hodinami se počítá jako v tabulkách a není to kód ve službě
+  const z = new Logic.Model(data([{ id: '1', pid: 'P', date: '2027-02-21', code: 'Sport', hours: -1 }]));
+  assert.strictEqual(z.ledger(p, '2027-12-31').fpd - m.ledger(p, '2027-12-31').fpd, -1);
+  assert.strictEqual(z.shiftCode('P', '2027-02-21'), null);
+  const den = ['2027-01-02', '2027-01-03', '2027-01-04'].filter((x) => m.shiftOn(x) === 'A')[0];
+  assert.strictEqual(m.validate({ role: 'Správce' }, p, den, 'Sport', 0), '');
+  assert.ok(!m.isCourseCode('Sport') && m.isCourseCode('Sport FPD') && m.isCourseCode('Sport VZS'));
+  // ruční Sport ve dnech soustředění je střet, stejně jako ve Správě stanic
+  const k = new Logic.Model(data([{ id: '1', pid: 'P', date: '2027-03-23', code: 'Sport', hours: 0 }])).kurzPlan(p, '2027-03-22', '2027-03-25', 'Sport');
+  assert.strictEqual(k.conflicts.length, 1);
+});

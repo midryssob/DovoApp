@@ -9,7 +9,16 @@ var Logic = (function () {
   var EXTRA_TYPE = 'Mimořádná přítomnost';
   var KURZ_KOD = 'K', KURZ_FPD = 'Kurz FPD', KURZ_VZS = 'Kurz VZS'; // zápisy kurzu dělá Správa stanic z listu KURZY
   var OP_KOD = 'OP', OP_FPD = 'OP FPD', OP_VZS = 'OP VZS'; // ozdravný pobyt: stejný výpočet jako kurz (22. 12. 2026), list KURZY sl. M Druh
-  var KURZ_FPD_K = { 'Kurz FPD': 'Kurz', 'OP FPD': 'Ozdravný pobyt' }, KURZ_VZS_K = { 'Kurz VZS': 'kurzu', 'OP VZS': 'ozdravného pobytu' };
+  var SPORT_KOD = 'Sport'; // soustředění sportovního družstva od–do: stejná pravidla jako kurz včetně svátků (2. 1. 2027); jednotlivý zápis Sport zůstává možný
+  var KURZ_FPD_K = { 'Kurz FPD': 'Kurz', 'OP FPD': 'Ozdravný pobyt', 'Sport FPD': 'Sport' };
+  var KURZ_VZS_K = { 'Kurz VZS': 'kurzu', 'OP VZS': 'ozdravného pobytu', 'Sport VZS': 'soustředění' };
+  /* Druhy zápisu od–do (list KURZY sl. M Druh): kod = ZÁPIS, co = 1. a 4. pád, na = 6. pád do hlášek. */
+  var KURZ_DRUHY = {
+    'Kurz': { kod: KURZ_KOD, co: 'kurz', na: 'kurzu' },
+    'Ozdravný pobyt': { kod: OP_KOD, co: 'ozdravný pobyt', na: 'ozdravném pobytu' },
+    'Sport': { kod: SPORT_KOD, co: 'soustředění', na: 'soustředění' }
+  };
+  function kurzDruh(x) { x = String(x || '').trim(); return Object.prototype.hasOwnProperty.call(KURZ_DRUHY, x) ? x : 'Kurz'; }
   var KURZ_HODINY_DEN = 7.5;
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -68,7 +77,7 @@ var Logic = (function () {
     return a && b ? 16 : a ? 15 : b ? 1 : 0;
   };
   M.recs = function (pid, date) { return this.byPD[pid + '|' + date] || []; };
-  M.isExtra = function (r) { var c = this.codes[r.code]; return !!c && c.type === EXTRA_TYPE && +r.hours > 0; };
+  M.isExtra = function (r) { var c = this.codes[r.code]; return !!c && c.type === EXTRA_TYPE && !!+r.hours; }; // hodiny z karty FPD i záporné (tabulky je také započtou)
   M.shiftCode = function (pid, date) {
     var self = this;
     return this.recs(pid, date).filter(function (r) { return !self.isExtra(r) && r.code !== 'DOPL'; })[0] || null;
@@ -372,7 +381,7 @@ var Logic = (function () {
   M.isCourseCode = function (code) { return code === KURZ_KOD || code === OP_KOD || !!KURZ_FPD_K[code] || !!KURZ_VZS_K[code]; };
 
   return {
-    KURZ_KOD: KURZ_KOD, KURZ_FPD: KURZ_FPD, KURZ_VZS: KURZ_VZS, OP_KOD: OP_KOD, OP_FPD: OP_FPD, OP_VZS: OP_VZS,
+    KURZ_DRUHY: KURZ_DRUHY, kurzDruh: kurzDruh, SPORT_KOD: SPORT_KOD, KURZ_KOD: KURZ_KOD, KURZ_FPD: KURZ_FPD, KURZ_VZS: KURZ_VZS, OP_KOD: OP_KOD, OP_FPD: OP_FPD, OP_VZS: OP_VZS,
     Model: Model, addDays: addDays, addMonths: addMonths, czDate: czDate, czDay: czDay,
     weekday: weekday, diffDays: diffDays, pad: pad, round: round, ORDER: ORDER, EXTRA_TYPE: EXTRA_TYPE, countCrew: countCrew
   };

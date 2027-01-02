@@ -1,5 +1,11 @@
 # CHANGELOG – DovoApp
 
+## 2027-01-02 – Sport (soustředění) od–do jako kurz (0.7.4)
+- **Nové pravidlo (správce):** třetí druh v listu KURZY „Sport“ – stejná pravidla jako kurz včetně svátků (N × 7,5 − S × 16 za měsíc, svátek ve všední den 7,5 h VZS, sobota po pátečním konci bez hodin). V ZÁPIS kód Sport, na kartě FPD „Sport FPD“ / „Sport VZS“.
+- Druhy jsou na jednom místě (`Logic.KURZ_DRUHY`, `Logic.kurzDruh`). Zápis Sport patřící k soustředění nejde stornovat samostatně; jednotlivé zápisy Sport (v den služby i hodiny mimo směnu) zůstávají možné a dřívější se nemění.
+- **Oprava:** záporné hodiny kódu mimořádné přítomnosti na kartě FPD (např. ručně přepsané „Sport“ −1 h) aplikace vynechávala, tabulky je započetly → rozdíly v kontrole shody. Nově je počítá i aplikace.
+- Stejná změna ve Správě stanic (`kurzDruh_`) a v kontrole karty FPD (IMP FPD F2). Testy v `tests/kurz.test.js`.
+
 ## 2027-01-02 – ozdravný pobyt: svátek jde do FPD (0.7.3)
 - **Změna pravidla (správce):** svátek ve všední den ozdravného pobytu se počítá do N jako běžný den (7,5 h FPD), VZS za něj nevzniká. Svátek o víkendu nedává nic. Kurz beze změny (7,5 h VZS).
 - `Logic.kurzPlan` má nový parametr druh, náhled (`coursePreview`) ho dostává z formuláře a přepočítá se i při změně druhu. Testy v `tests/kurz.test.js`.

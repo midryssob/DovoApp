@@ -334,7 +334,7 @@ function tabKurzy_(key) {
   vals.forEach(function (r, i) {
     var nm = String(r[0] || '').trim(); if (!nm || typeof r[1] !== 'number' || typeof r[2] !== 'number') return;
     out.push({ row: i + 2, name: nm, from: serialDate_(r[1]), to: serialDate_(r[2]), note: String(r[3] || ''), by: String(r[4] || ''), cancelled: r[5] === true,
-      status: String(r[6] || ''), result: String(r[7] || ''), id: String(r[9] || ''), kind: String(r[12] || '').trim() === 'Ozdravný pobyt' ? 'Ozdravný pobyt' : 'Kurz' });
+      status: String(r[6] || ''), result: String(r[7] || ''), id: String(r[9] || ''), kind: Logic.kurzDruh(r[12]) });
   });
   return out;
 }
@@ -358,8 +358,8 @@ function tabKurzZapis_(p, od, dd, note, by, druh) {
   var d1 = od.split('-'), d2 = dd.split('-');
   sh.getRange(r, 1, 1, 6).setValues([[p.name, new Date(+d1[0], +d1[1] - 1, +d1[2]), new Date(+d2[0], +d2[1] - 1, +d2[2]), String(note || ''), by || '', false]]);
   sh.getRange(r, 7, 1, 2).setValues([['Čeká na zpracování', '']]);
-  if (sh.getMaxColumns() >= 13) sh.getRange(r, 13).setValue(druh === 'Ozdravný pobyt' ? druh : '');
-  tabAudit_('kurz', p.station, p.shift, { date: od, pid: p.name, code: druh === 'Ozdravný pobyt' ? 'OP' : 'Kurz', note: od + ' – ' + dd + (note ? ' (' + note + ')' : ''), by: by }, sh.getParent().getName(), 'KURZY!A' + r + ':F' + r);
+  if (sh.getMaxColumns() >= 13) sh.getRange(r, 13).setValue(Logic.kurzDruh(druh) === 'Kurz' ? '' : druh);
+  tabAudit_('kurz', p.station, p.shift, { date: od, pid: p.name, code: Logic.kurzDruh(druh) === 'Kurz' ? 'Kurz' : Logic.KURZ_DRUHY[druh].kod, note: od + ' – ' + dd + (note ? ' (' + note + ')' : ''), by: by }, sh.getParent().getName(), 'KURZY!A' + r + ':F' + r);
   tabSignalTab_(sh.getParent().getId(), 'KURZY!A' + r);
   tabKurzyAktSmaz_();
   return { row: r };
