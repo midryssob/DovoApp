@@ -7,7 +7,7 @@ Pravidlo (správce, 21. 12. 2026), pro každý měsíc, do kterého kurz zasahuj
 - **Svátek ve všední den kurzu = +7,5 h VZS** (k datu svátku, propadá datum + 3 měsíce, čerpání od nejstarších). Svátek o víkendu nic.
 - **Sobota po kurzu končícím v pátek**: pokud na ni připadá služba, je to omluvená nepřítomnost bez hodin (v ZÁPIS K, nepočítá se do S). Neděle už je běžná.
 - Délka kurzu libovolná (týdenní, třítýdenní…).
-- **Ozdravný pobyt** se počítá stejně (od 22. 12. 2026): v listu KURZY sloupec M Druh = „Ozdravný pobyt“; v ZÁPIS se zapíše OP, na kartě FPD „OP FPD“ / „OP VZS“.
+- **Ozdravný pobyt** (od 22. 12. 2026) se počítá stejně **kromě svátků**: od 2. 1. 2027 se svátek ve všední den počítá do N (7,5 h FPD) a VZS nevzniká; svátek o víkendu nic. V listu KURZY sloupec M Druh = „Ozdravný pobyt“; v ZÁPIS se zapíše OP, na kartě FPD „OP FPD“ („OP VZS“ se od 2. 1. 2027 nezapisuje).
 
 ## Kde se kurz zapisuje
 
@@ -20,7 +20,7 @@ Spouští se při úpravě listu KURZY (`smenaOnEdit`), po signálu z DovoApp (`
 
 1. Ověří řádek (osoba je v ZÁPIS v měsících se službou, dny služby v kurzu jsou prázdné, na kartě FPD je místo).
 2. Do dnů služby v kurzu (a soboty po pátečním konci) zapíše **K**.
-3. Na kartu FPD zapíše za každý měsíc řádek **Kurz FPD** (hodiny N × 7,5 − S × 16, i záporné) a za každý svátek ve všední den **Kurz VZS** 7,5 h. Poznámka nese značku `KURZ#<id>`, podle které se při změně nebo zrušení řádky najdou a odstraní.
+3. Na kartu FPD zapíše za každý měsíc řádek **Kurz FPD** (hodiny N × 7,5 − S × 16, i záporné) a za každý svátek ve všední den **Kurz VZS** 7,5 h (jen u kurzu). Poznámka nese značku `KURZ#<id>`, podle které se při změně nebo zrušení řádky najdou a odstraní.
 4. Do listu KURZY zapíše stav, výsledek po měsících a otisk (změna jména/dat/zrušení = přepočet).
 
 ## Vzorce ve SPRÁVCI (DovoTab)

@@ -401,7 +401,7 @@ var Api = (function () {
     /* Náhled výpočtu kurzu (bez zápisu). */
     coursePreview: function (ctx, a) {
       var p = osobaKUprave(ctx, a.pid);
-      var k = ctx.model.kurzPlan(p, String(a.from || ''), String(a.to || ''));
+      var k = ctx.model.kurzPlan(p, String(a.from || ''), String(a.to || ''), String(a.kind || ''));
       k.person = pub(p);
       return k;
     },
@@ -411,7 +411,7 @@ var Api = (function () {
       var m = ctx.model, u = ctx.user, p = osobaKUprave(ctx, a.pid), od = String(a.from || ''), dd = String(a.to || '');
       var druh = a.kind === 'Ozdravný pobyt' ? 'Ozdravný pobyt' : 'Kurz';
       if (L.ORDER.indexOf(p.shift) < 0) throw new Error('Osoba nemá směnu A/B/C.');
-      var k = m.kurzPlan(p, od, dd);
+      var k = m.kurzPlan(p, od, dd, druh);
       if (!ctx.backend.courses || !ctx.backend.courseAdd) throw new Error('Kurzy nejsou v tomto prostředí dostupné.');
       var stret = ctx.backend.courses(p.station, p.shift).filter(function (x) { return !x.cancelled && x.name === p.name && x.from <= dd && x.to >= od; })[0];
       if (stret) throw new Error(p.name + ' už má v tomto období ' + (stret.kind === 'Ozdravný pobyt' ? 'ozdravný pobyt ' : 'kurz ') + L.czDate(stret.from) + ' – ' + L.czDate(stret.to) + '.');

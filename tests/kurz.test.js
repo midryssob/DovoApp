@@ -98,3 +98,22 @@ test('ozdravný pobyt: OP FPD do FPD, OP VZS do VZS, OP nejde ručně', () => {
   assert.match(m.validate({ role: 'Správce' }, p, den, 'OP', 0), /Ozdravný pobyt se zapisuje/);
   assert.ok(!m.allowedCodes({ role: 'Správce' }, p, den).some((c) => c.code === 'OP'));
 });
+
+test('ozdravný pobyt: svátek ve všední den jde do FPD, VZS nevzniká, o víkendu nic (2. 1. 2027)', () => {
+  const m = new Logic.Model({
+    settings: { year: 2027, anchorShift: 'B', anchorDate: '2027-01-01', shiftHours: 16, dayHours: 7.5, leave: 14 }, codes: [],
+    holidays: [{ date: '2027-09-28', name: 'Den české státnosti' }, { date: '2027-05-01', name: 'Svátek práce' }, { date: '2027-05-08', name: 'Den vítězství' }],
+    persons: [{ id: 'P', name: 'Novák', station: 'Chrudim', shift: 'A' }], records: []
+  }), p = m.persons.P;
+  const souhrn = (k) => JSON.parse(JSON.stringify(k.months.map((o) => [o.m, o.N, o.S, o.h])));
+  const op = m.kurzPlan(p, '2027-09-20', '2027-10-03', 'Ozdravný pobyt');
+  assert.deepStrictEqual(souhrn(op), [[9, 9, 4, 3.5], [10, 1, 1, -8.5]]);
+  assert.strictEqual(op.vzs.length, 0);
+  assert.strictEqual(op.vzsHours, 0);
+  const kurz = m.kurzPlan(p, '2027-09-20', '2027-10-03', 'Kurz');
+  assert.deepStrictEqual(souhrn(kurz), [[9, 8, 4, -4], [10, 1, 1, -8.5]]);
+  assert.strictEqual(kurz.vzsHours, 7.5);
+  const vik = m.kurzPlan(p, '2027-04-26', '2027-05-09', 'Ozdravný pobyt'); // 1. 5. a 8. 5. jsou soboty
+  assert.strictEqual(vik.months.reduce((s, o) => s + o.N, 0), 10);
+  assert.strictEqual(vik.vzs.length, 0);
+});

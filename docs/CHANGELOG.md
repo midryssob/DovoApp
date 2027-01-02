@@ -1,5 +1,10 @@
 # CHANGELOG – DovoApp
 
+## 2027-01-02 – ozdravný pobyt: svátek jde do FPD (0.7.3)
+- **Změna pravidla (správce):** svátek ve všední den ozdravného pobytu se počítá do N jako běžný den (7,5 h FPD), VZS za něj nevzniká. Svátek o víkendu nedává nic. Kurz beze změny (7,5 h VZS).
+- `Logic.kurzPlan` má nový parametr druh, náhled (`coursePreview`) ho dostává z formuláře a přepočítá se i při změně druhu. Testy v `tests/kurz.test.js`.
+- Stejná změna je ve Správě stanic (`kurzPlan_`), popis `docs/kurzy-dovotab.md`.
+
 ## 2027-01-02 – tisk žádosti o výměnu směny (web)
 - Obrazovka Výměny směn: u převzaté a schválené výměny tlačítko „Vytisknout žádost“ (nad tlačítky Zrušit / Schválit) – náhled a tisk papírového formuláře „Žádost o výměnu směny“, dvě žádosti na A4 na výšku: horní za žadatele, dolní za přebírajícího (jména i dny prohozené).
 - Předvyplní se jména (`byName`, `takerName`), řádná a odsloužená směna (`date`, `ret`) a pracoviště „ÚO Chrudim“. OEČ, podpisy a jejich data zůstávají prázdné. Mezi stanicemi a na přelomu roku server druhý den nezná, jeho kolonka zůstane v obou žádostech prázdná.

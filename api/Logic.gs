@@ -330,19 +330,20 @@ var Logic = (function () {
 
   /*
    * Kurz od–do (stejné pravidlo jako Správa stanic, kurzPlan_): za každý měsíc N = Po–Pá kurzu bez svátků, S = služby osoby v době kurzu,
-   * výsledek N × 7,5 − S × 16 h. Svátek ve všední den kurzu = 7,5 h VZS. Sobota po kurzu končícím v pátek = omluvená nepřítomnost (K, mimo S).
+   * výsledek N × 7,5 − S × 16 h. Svátek ve všední den kurzu = 7,5 h VZS. Ozdravný pobyt (od 2. 1. 2027): svátek ve všední den se počítá
+   * do N jako běžný den (7,5 h FPD), VZS nevzniká. Svátek o víkendu nedává nic (kurz i OP). Sobota po kurzu končícím v pátek = omluvená nepřítomnost (K, mimo S).
    * Jen pro náhled v aplikaci – zápis dělá Správa stanic.
    */
-  M.kurzPlan = function (p, od, dd) {
+  M.kurzPlan = function (p, od, dd, druh) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(od || '') || !/^\d{4}-\d{2}-\d{2}$/.test(dd || '')) throw new Error('Vyberte datum od a do.');
     if (dd < od) throw new Error('Datum do je před datem od.');
     var a = od < this.yearStart() ? this.yearStart() : od, e = dd > this.yearEnd() ? this.yearEnd() : dd;
     if (a > e) throw new Error('Kurz je mimo evidovaný rok ' + this.s.year + '.');
     if (diffDays(a, e) > 184) throw new Error('Kurz delší než půl roku – zkontrolujte data.');
-    var mes = {}, vzs = [], sluzby = [], self = this;
+    var mes = {}, vzs = [], sluzby = [], self = this, op = druh === 'Ozdravný pobyt';
     for (var d = a; d <= e; d = addDays(d, 1)) {
       var mi = +d.slice(5, 7); mes[mi] = mes[mi] || { m: mi, N: 0, S: 0 };
-      if (weekday(d) < 5) { if (this.isHol(d)) vzs.push(d); else mes[mi].N++; }
+      if (weekday(d) < 5) { if (!op && this.isHol(d)) vzs.push(d); else mes[mi].N++; }
       if (this.isServiceDay(p, d)) { mes[mi].S++; sluzby.push(d); }
     }
     var sobota = '';

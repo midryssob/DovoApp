@@ -714,7 +714,7 @@ function extraSheet(station, shift) {
 
 /*
  * Kurz od–do: aplikace zapíše řádek do listu KURZY v tabulce směny, K do dnů služby a výsledek na kartu FPD
- * (za měsíc N × 7,5 − S × 16, svátek ve všední den kurzu = 7,5 h VZS) doplní tabulky do 1–2 minut.
+ * (za měsíc N × 7,5 − S × 16, svátek ve všední den kurzu = 7,5 h VZS, u ozdravného pobytu 7,5 h FPD) doplní tabulky do 1–2 minut.
  */
 var KURZ_MESICE = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
 function kurzNahledHtml(k) {
@@ -770,7 +770,7 @@ function courseSheet(pid, from, kind) {
         d0 = from || S.date,
         od = d0 >= y + '-01-01' && d0 <= y + '-12-31' ? d0 : y + '-01-01';
       sheetBody(
-        '<h3>Kurz / ozdravný pobyt</h3><div class="sh-sub">Za každý měsíc se do FPD zapíše N × 7,5 h (Po–Pá bez svátků) − S × 16 h (služby v té době). Svátek ve všední den = 7,5 h VZS. Když to končí v pátek, sobota po něm je omluvená nepřítomnost bez hodin. Do dnů služby se zapíše K (kurz) nebo OP (ozdravný pobyt).</div>' +
+        '<h3>Kurz / ozdravný pobyt</h3><div class="sh-sub">Za každý měsíc se do FPD zapíše N × 7,5 h (Po–Pá) − S × 16 h (služby v té době). Svátek ve všední den: u kurzu 7,5 h VZS, u ozdravného pobytu 7,5 h FPD jako běžný den. Svátek o víkendu nic. Když to končí v pátek, sobota po něm je omluvená nepřítomnost bez hodin. Do dnů služby se zapíše K (kurz) nebo OP (ozdravný pobyt).</div>' +
           '<label class="f">Druh</label><select class="sel" id="kdr"><option value="Kurz">Kurz</option><option value="Ozdravný pobyt"' +
           (kind === 'Ozdravný pobyt' ? ' selected' : '') +
           '>Ozdravný pobyt</option></select>' +
@@ -842,7 +842,7 @@ function courseSheet(pid, from, kind) {
         clearTimeout(t);
         t = setTimeout(function () {
           if (!$('#kod').value || !$('#kdo').value) return;
-          call('coursePreview', { pid: $('#kp').value, from: $('#kod').value, to: $('#kdo').value })
+          call('coursePreview', { pid: $('#kp').value, from: $('#kod').value, to: $('#kdo').value, kind: $('#kdr').value })
             .then(function (k) {
               if ($('#knahled')) $('#knahled').innerHTML = kurzNahledHtml(k);
             })
@@ -852,6 +852,7 @@ function courseSheet(pid, from, kind) {
         }, 300);
       }
       $('#kp').onchange = nahled;
+      $('#kdr').onchange = nahled;
       $('#kod').onchange = function () {
         if ($('#kdo').value < this.value) $('#kdo').value = this.value;
         nahled();
@@ -897,6 +898,12 @@ function courseSheet(pid, from, kind) {
 
 /* Novinky pro uživatele (nejnovější nahoře). Při každé uživatelsky viditelné změně doplnit sem i do docs/CHANGELOG.md. */
 var NOVINKY = [
+  {
+    d: '2027-01-02',
+    t: [
+      'Ozdravný pobyt: svátek ve všední den se nově počítá jako běžný den, tedy 7,5 h do FPD. Hodiny volna za svátek (VZS) za něj nevznikají. Za svátek o víkendu se nepřipisuje nic. U kurzů se nic nemění.'
+    ]
+  },
   {
     d: '2027-01-02',
     t: [
